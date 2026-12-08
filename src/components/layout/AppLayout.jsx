@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import Spinner from '../common/Spinner.jsx';
 import {
   LayoutDashboard, Package, Store, Receipt, Wallet, Settings, LogOut, Menu, X,
 } from 'lucide-react';
@@ -79,7 +80,9 @@ export default function AppLayout() {
           <span className="font-bold text-primary">Untung Beneran</span>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-          <Outlet />
+          <Suspense fallback={<div className="py-16"><Spinner /></div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

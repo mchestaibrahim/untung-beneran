@@ -7,9 +7,10 @@ import StatCard from '../components/common/StatCard.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { validateRupiah } from '../utils/validators.js';
+import { toLocalISODate } from '../utils/date.js';
 import { currentPeriod, getWalletSummary, listWithdrawals, withdrawSalary } from '../services/walletService.js';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalISODate();
 
 /** "2026-12" -> periode bulan tsb. */
 function periodFromMonth(month) {

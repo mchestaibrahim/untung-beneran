@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../contexts/AuthContext.jsx';
 import StatCard from '../components/common/StatCard.jsx';
 import Spinner from '../components/common/Spinner.jsx';
+import { useToast } from '../components/common/Toast.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import { businessHealth, calculateProfitMargin } from '../utils/calculations.js';
 import { getWalletSummary, currentPeriod } from '../services/walletService.js';
@@ -22,6 +23,7 @@ const HEALTH = {
 
 export default function DashboardPage() {
   const { business } = useAuth();
+  const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState(null);
   const [sales, setSales] = useState([]);
@@ -38,6 +40,8 @@ export default function DashboardPage() {
         ]);
         setSummary(sum);
         setSales(salesRows);
+      } catch (e) {
+        toast.error(`Gagal memuat data: ${e.message || 'periksa koneksi internet'}`);
       } finally {
         setLoading(false);
       }

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Untung Beneran -- Data demo
--- Jalankan di Supabase SQL Editor SETELAH migrasi 0001-0003.
+-- Jalankan di Supabase SQL Editor SETELAH semua migrasi (0001-0005).
 --
 -- Aman dijalankan berulang: data usaha demo dihapus lalu dibuat ulang,
 -- jadi skrip ini juga berfungsi sebagai "reset demo".

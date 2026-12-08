@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { calculateHPP } from '../utils/calculations.js';
+import { toLocalISODate } from '../utils/date.js';
 
 /**
  * Catat transaksi penjualan. Menyimpan SNAPSHOT biaya saat transaksi
@@ -17,7 +18,7 @@ export async function createSale(businessId, { product, channel, quantity, trans
     packaging_cost_snapshot: Number(channel.packaging_cost) || 0,
     seller_promotion_snapshot: Number(channel.seller_promotion) || 0,
     hpp_snapshot: hpp,
-    transaction_date: transactionDate || new Date().toISOString().slice(0, 10),
+    transaction_date: transactionDate || toLocalISODate(),
     notes: notes || null,
   };
   const { data, error } = await supabase.from('sales').insert(row).select().single();

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogIn, PlayCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { friendlyAuthError } from '../services/authService.js';
@@ -39,6 +39,18 @@ export default function LoginPage() {
     toast.success('Masuk sebagai akun demo…');
     doLogin(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
   };
+
+  // Dari tombol "Coba Demo" di landing (/masuk?demo=1): langsung login demo.
+  // Ref mencegah login dobel saat React StrictMode menjalankan efek dua kali.
+  const [params] = useSearchParams();
+  const demoStarted = useRef(false);
+  useEffect(() => {
+    if (params.get('demo') === '1' && !demoStarted.current) {
+      demoStarted.current = true;
+      onDemo();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <AuthShell title="Masuk" subtitle="Lanjut kelola keuangan usahamu.">

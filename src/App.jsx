@@ -1,53 +1,65 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
-import AppLayout from './components/layout/AppLayout.jsx';
+import Spinner from './components/common/Spinner.jsx';
 
+// Landing dimuat langsung (halaman pertama juri). Halaman lain dipecah per
+// rute supaya unduhan awal kecil; Recharts ikut terpisah bersama Dashboard.
 import LandingPage from './pages/LandingPage.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import RegisterPage from './pages/RegisterPage.jsx';
-import OnboardingPage from './pages/OnboardingPage.jsx';
-import DashboardPage from './pages/DashboardPage.jsx';
-import ProductsPage from './pages/ProductsPage.jsx';
-import ChannelsPage from './pages/ChannelsPage.jsx';
-import SalesPage from './pages/SalesPage.jsx';
-import WalletPage from './pages/WalletPage.jsx';
-import SettingsPage from './pages/SettingsPage.jsx';
+const AppLayout = lazy(() => import('./components/layout/AppLayout.jsx'));
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage.jsx'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'));
+const ChannelsPage = lazy(() => import('./pages/ChannelsPage.jsx'));
+const SalesPage = lazy(() => import('./pages/SalesPage.jsx'));
+const WalletPage = lazy(() => import('./pages/WalletPage.jsx'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
+
+const PageFallback = () => (
+  <div className="flex h-screen items-center justify-center">
+    <Spinner />
+  </div>
+);
 
 export default function App() {
   return (
-    <Routes>
-      {/* Publik */}
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/masuk" element={<LoginPage />} />
-      <Route path="/daftar" element={<RegisterPage />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        {/* Publik */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/masuk" element={<LoginPage />} />
+        <Route path="/daftar" element={<RegisterPage />} />
 
-      {/* Login tapi belum perlu usaha */}
-      <Route
-        path="/onboarding"
-        element={
-          <ProtectedRoute requireBusiness={false}>
-            <OnboardingPage />
-          </ProtectedRoute>
-        }
-      />
+        {/* Login tapi belum perlu usaha */}
+        <Route
+          path="/onboarding"
+          element={
+            <ProtectedRoute requireBusiness={false}>
+              <OnboardingPage />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Butuh login + usaha, pakai layout bersidebar */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <AppLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/produk" element={<ProductsPage />} />
-        <Route path="/kanal" element={<ChannelsPage />} />
-        <Route path="/penjualan" element={<SalesPage />} />
-        <Route path="/dompet" element={<WalletPage />} />
-        <Route path="/pengaturan" element={<SettingsPage />} />
-      </Route>
+        {/* Butuh login + usaha, pakai layout bersidebar */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/produk" element={<ProductsPage />} />
+          <Route path="/kanal" element={<ChannelsPage />} />
+          <Route path="/penjualan" element={<SalesPage />} />
+          <Route path="/dompet" element={<WalletPage />} />
+          <Route path="/pengaturan" element={<SettingsPage />} />
+        </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

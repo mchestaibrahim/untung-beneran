@@ -74,6 +74,7 @@ Butuh **Node.js 18+** dan akun **Supabase** (gratis).
    2. `supabase/migrations/0002_rls.sql`
    3. `supabase/migrations/0003_rpc.sql`
    4. `supabase/migrations/0004_revoke_anon.sql`
+   5. `supabase/migrations/0005_rls_same_business.sql`
 4. **Isi data demo.** Jalankan `supabase/seed.sql` di SQL Editor. Skrip ini membuat akun `demo@untungbeneran.id` beserta datanya.
 5. **Isi environment.**
    ```bash
@@ -109,8 +110,8 @@ src/
                 Products, Channels, Sales, Wallet, Settings
   routes/       ProtectedRoute
   services/     supabaseClient, auth, business, product, channel, sales, wallet
-  utils/        calculations (+ test), currency, validators
+  utils/        calculations (+ test), date (+ test), currency, validators
 supabase/
-  migrations/   0001_init, 0002_rls, 0003_rpc
+  migrations/   0001_init, 0002_rls, 0003_rpc, 0004_revoke_anon, 0005_rls_same_business
   seed.sql      data demo
 ```

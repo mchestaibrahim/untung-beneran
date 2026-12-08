@@ -6,11 +6,12 @@ import { useToast } from '../components/common/Toast.jsx';
 import { formatRupiah, parseRupiah } from '../utils/currency.js';
 import { calculateHPP, calculateChannelProfit } from '../utils/calculations.js';
 import { validateQuantity } from '../utils/validators.js';
+import { toLocalISODate } from '../utils/date.js';
 import { listProducts, priceForChannel } from '../services/productService.js';
 import { listChannels } from '../services/channelService.js';
 import { createSale, listSales, deleteSale, saleNetProfit, saleGrossRevenue } from '../services/salesService.js';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalISODate();
 
 export default function SalesPage() {
   const { business } = useAuth();

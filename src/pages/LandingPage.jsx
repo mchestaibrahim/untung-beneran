@@ -42,7 +42,7 @@ export default function LandingPage() {
               <Link to="/daftar" className="ub-btn-primary">
                 Mulai Sekarang <ArrowRight size={18} />
               </Link>
-              <Link to="/masuk" className="ub-btn-secondary">Coba Demo</Link>
+              <Link to="/masuk?demo=1" className="ub-btn-secondary">Coba Demo</Link>
             </div>
           </div>
 
