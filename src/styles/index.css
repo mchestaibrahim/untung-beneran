@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #0B3C5D;
+  --color-secondary: #1CA7A6;
+  --color-profit: #2E9E5B;
+  --color-loss: #D64545;
+  --color-warning: #F2A93B;
+  --color-canvas: #F5F8FA;
+  --color-ink: #1F2933;
+  --color-muted: #6B7785;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .ub-card {
+    @apply bg-white rounded-card shadow-card border border-slate-100;
+  }
+  .ub-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .ub-btn-primary {
+    @apply ub-btn bg-primary text-white hover:bg-[#0a3350];
+  }
+  .ub-btn-secondary {
+    @apply ub-btn bg-secondary text-white hover:bg-[#178f8e];
+  }
+  .ub-btn-ghost {
+    @apply ub-btn bg-transparent text-primary hover:bg-slate-100;
+  }
+  .ub-input {
+    @apply w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary;
+  }
+  .ub-label {
+    @apply block text-sm font-medium text-ink mb-1.5;
+  }
+}
