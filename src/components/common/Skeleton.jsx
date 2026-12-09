@@ -14,13 +14,16 @@ function Loading({ children, className = '' }) {
 }
 
 // Ringkasan: header, panel untung (blok hijau + pembagian), kartu kanal + grafik, transaksi.
-export function DashboardSkeleton() {
+// withHeader=false: hanya isi (dipakai saat ganti bulan; header + pemilih bulan tetap tampil).
+export function DashboardSkeleton({ withHeader = true }) {
   return (
     <Loading className="space-y-6">
-      <div className="space-y-2">
-        <Bone className="h-4 w-32" />
-        <Bone className="h-8 w-56" />
-      </div>
+      {withHeader && (
+        <div className="space-y-2">
+          <Bone className="h-4 w-32" />
+          <Bone className="h-8 w-56" />
+        </div>
+      )}
       <div className="ub-card grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="space-y-4 bg-profit-strong/90 p-6 sm:p-8">
           <span aria-hidden="true" className="ub-skel-dark block h-4 w-40 rounded-lg" />

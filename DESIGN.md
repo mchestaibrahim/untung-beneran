@@ -18,28 +18,51 @@ Mode per surface:
 | `brand` | `#EA580C` | aksi utama, logo, highlight (isian) |
 | `brand.strong` | `#9A3412` | teks terracotta (AA di atas putih/linen) |
 | `brand.deep` | `#7C2D12` | hover tombol utama |
+| `brand.action` | `#C2410C` | isian tombol utama bertulisan putih (5,2:1) |
+| `brand.light` | `#FDBA74` | kata kunci di atas permukaan gelap (ink) saja |
 | `profit` / `.strong` | `#10B981` / `#047857` | isian & teks "untung" |
 | `loss` / `.strong` | `#E11D48` / `#BE123C` | isian & teks "rugi" |
-| `warning` / `.strong` | `#F59E0B` / `#854D0E` | isian & teks "peringatan", biaya kemasan+promo |
-| `ocean` / `.strong` | `#0E7490` / `#115E67` | aksen pendukung, segmen "sisa untuk usaha" |
+| `warning` / `.strong` | `#F59E0B` / `#854D0E` | **hanya** peringatan |
+| `ocean` / `.strong` | `#0E7490` / `#115E67` | aksen pendukung (sapuan latar) |
 | `canvas` | `#FBF3EC` | latar aplikasi (linen hangat) |
 | `surface` | `#FFFFFF` | kartu |
 | `ink` | `#2A1711` | teks utama (cokelat gelap, bukan hitam) |
-| `muted` | `#8A6A57` | teks sekunder hangat (≥4.7:1) |
+| `muted` | `#7E604E` | teks sekunder hangat (5,2:1 di canvas, 5,7:1 di putih) |
 | `line` | `#EADBCE` | garis/pembatas hangat |
 
 Aturan teks AA: untuk **teks** pakai varian `.strong` (Tailwind `textColor` sudah
 memetakan `text-profit/brand/warning/loss` ke varian gelap). Nada DEFAULT hanya
-untuk isian (bar, tint, ikon di atas gelap).
+untuk isian (bar, tint, ikon di atas gelap). Teks di atas panel hijau/merah:
+putih penuh atau `white/95` (≥ 5:1), jangan di bawah `white/90`.
 
-Warna segmen "pembagian untung" (ProfitPanel) tidak boleh bentrok dengan warna
-biaya di kartu kanal:
-- Dana cadangan → `warning` (kuning kunyit)
-- Gaji (jatah) → `brand` (terracotta)
-- Gaji terpakai → `brand` 40% opacity
-- Sisa untuk usaha → `ocean`
-Biaya kemasan+promo di kartu kanal → tetap `warning`, tapi di konteks berbeda
-(kartu kanal, bukan bar untung), jadi aman.
+### Satu warna = satu arti
+
+Dua keluarga data yang **tidak saling pinjam warna**, termasuk saat bar keduanya tampil
+bertumpuk di Ringkasan. Di JSX selalu lewat `var(--color-*)` atau token Tailwind, tanpa hex.
+
+**Biaya per kanal** (kartu kanal, struk contoh di landing, rincian di form penjualan) —
+cokelat netral bertingkat, hanya untung yang berwarna:
+
+| Arti | Token | Hex |
+|---|---|---|
+| Modal bahan (HPP) | `cost.modal` | `#5E473C` |
+| Komisi platform | `cost.komisi` | `#9A8172` |
+| Kemasan (+ promo di kartu kanal) | `cost.biaya` | `#C9B3A3` |
+| Promo (hanya di struk rincian) | `cost.promo` | `#E2D3C6` |
+| Untung bersih | `profit` | `#10B981` |
+
+**Pembagian untung** (panel Ringkasan, Dompet, pratinjau Onboarding/Pengaturan):
+
+| Arti | Token | Hex |
+|---|---|---|
+| Gaji Aman (masih boleh diambil) — aksen terkuat | `alloc.salary` | `#C2410C` |
+| Gaji sudah diambil | `alloc.taken` | `#F2C4A6` |
+| Dana cadangan | `alloc.reserve` | `#7A4B36` |
+| Sisa untuk usaha | `alloc.business` | `#0E7490` |
+
+Encoding gaji sama di semua layar: pucat = sudah diambil, solid = sisa (Gaji Aman).
+Segmen berkontras rendah (pucat) selalu didampingi legenda + rupiah, jadi warna bukan
+satu-satunya penanda.
 
 ## Tipografi
 
@@ -80,7 +103,16 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 | `RupiahInput` | Semua input uang: tampil `15.000`, nilai tetap integer. Kursor dijaga. |
 | `FieldError` + `errorProps` + `focusFirstError` | Validasi inline di bawah field (`aria-invalid`, `aria-describedby`), fokus ke error pertama. |
 | `LoadError` | Gagal muat: pesan + "Coba lagi". Jangan pernah tampilkan Rp0/daftar kosong. |
-| `Toast` | `aria-live`; error tidak hilang sendiri; di HP muncul di atas (tidak menutupi sheet). |
+| `Toast` | Dua wilayah: error `role="alert"`, sukses `role="status"`; error tidak hilang sendiri; di HP muncul di atas (tidak menutupi sheet). |
+| `MonthPicker` | ‹ bulan › + daftar 12 bulan, label selalu bahasa Indonesia (bukan `<input type="month">`). `size="lg"` = judul halaman Ringkasan. |
+| `ConfirmDialog` | Pengganti `confirm()` (hapus penjualan/produk/kanal). `role="alertdialog"`, fokus awal di Batal. |
+| `SalaryStateNote` | Kondisi Gaji Aman hampir habis (< 10% jatah) / habis / belum ada untung: kotak penjelasan + ajakan catat penjualan (bulan berjalan saja). Dipakai Ringkasan & Dompet. |
+| `Skeleton` (`DashboardSkeleton`, `PageSkeleton`, `AppShellSkeleton`) | Memuat berbentuk halaman asli; ganti bulan memakai `withHeader={false}`. |
+
+Istilah: **Gaji Aman** = yang masih boleh diambil bulan ini; **jatah gaji** = % gaji × untung (total).
+Angka hero memakai `[container-type:inline-size]` + `font-size: clamp(…, 10cqi, …)` agar
+"−Rp 123.456.789" muat dari 360 px sampai kolom setengah di desktop.
+Shortcut **N** = Catat Penjualan (`useShortcut`; diabaikan saat mengetik, saat dialog terbuka, atau dengan Ctrl/Alt/Cmd).
 
 Pesan error server selalu lewat `friendlyError()` (`src/services/errorMessage.js`), tidak pernah `e.message` mentah.
 

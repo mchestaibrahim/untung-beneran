@@ -4,16 +4,14 @@ import { formatRupiah } from '../../utils/currency.js';
 // komisi platform, kemasan + promo, dan untung bersih. Tujuannya menunjukkan
 // inti produk: omzet besar belum tentu untung besar, karena komisi ikut memotong.
 //
-// Palet divalidasi dengan dataviz validate_palette.js (mode light, permukaan putih):
-// lolos CVD & normal-vision; amber di bawah 3:1 sehingga setiap baris memakai
-// label angka yang terlihat + legenda (warna tidak pernah jadi satu-satunya penanda).
-// Warna dari token "Sambal Matah": modal=ocean, komisi=terracotta, kemasan+promo=kunyit,
-// untung=emerald. Setiap baris tetap punya label angka + legenda (warna bukan satu-satunya penanda).
+// Biaya memakai keluarga cokelat netral bertingkat (gelap -> pucat); hanya untung yang
+// berwarna (emerald). Tidak meminjam warna bar pembagian untung di panel atas.
+// Setiap baris tetap punya label angka + legenda (warna bukan satu-satunya penanda).
 const SEGMENTS = [
-  { key: 'modal', label: 'Modal bahan', color: '#0E7490' },   // ocean
-  { key: 'komisi', label: 'Komisi platform', color: '#EA580C' }, // brand
-  { key: 'biaya', label: 'Kemasan + promo', color: '#F59E0B' },  // warning
-  { key: 'untung', label: 'Untung bersih', color: '#10B981' },   // profit
+  { key: 'modal', label: 'Modal bahan', color: 'var(--color-cost-modal)' },
+  { key: 'komisi', label: 'Komisi platform', color: 'var(--color-cost-komisi)' },
+  { key: 'biaya', label: 'Kemasan + promo', color: 'var(--color-cost-biaya)' },
+  { key: 'untung', label: 'Untung bersih', color: 'var(--color-profit)' },
 ];
 
 /** Ringkas transaksi (snapshot) menjadi angka per kanal. */
@@ -40,24 +38,24 @@ export function summarizeChannels(sales) {
         perPorsi: r.porsi > 0 ? Math.round(untung / r.porsi) : 0,
       };
     })
-    .sort((a, b) => b.margin - a.margin);
+    // Satu metrik untuk urutan, insight, dan angka tebal di header baris: total untung (Rp).
+    .sort((a, b) => b.untung - a.untung);
 }
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 
+// Insight memakai metrik yang sama dengan urutan baris (total untung): baris teratas vs terbawah.
 function Insight({ rows }) {
   if (rows.length < 2) return null;
-  const byPorsi = [...rows].sort((a, b) => b.perPorsi - a.perPorsi);
-  const best = byPorsi[0];
-  const worst = byPorsi[byPorsi.length - 1];
-  if (best.perPorsi === worst.perPorsi) return null;
+  const best = rows[0];
+  const worst = rows[rows.length - 1];
+  if (best.untung === worst.untung) return null;
   const worstCommission = worst.omzet > 0 ? worst.komisi / worst.omzet : 0;
   return (
     <p className="mt-1 text-sm text-ink">
-      Per porsi, <strong>{best.name}</strong> untung {formatRupiah(best.perPorsi)}, sedangkan{' '}
-      <strong>{worst.name}</strong> {worst.perPorsi < 0 ? 'rugi' : 'hanya'}{' '}
-      {formatRupiah(Math.abs(worst.perPorsi))}
-      {worstCommission > 0 && <>; komisinya saja memotong {pct(worstCommission)} omzet</>}.
+      <strong>{best.name}</strong> menyumbang untung terbesar, {formatRupiah(best.untung)}. <strong>{worst.name}</strong>{' '}
+      {worst.untung < 0 ? 'malah rugi' : 'hanya'} {formatRupiah(Math.abs(worst.untung))}
+      {worstCommission > 0 && <>, dan komisinya saja memotong {pct(worstCommission)} omzet</>}.
     </p>
   );
 }
@@ -86,23 +84,20 @@ export default function ChannelBreakdown({ sales }) {
           const summary = SEGMENTS.map((s) => `${s.label} ${pct(r.omzet ? r[s.key] / r.omzet : 0)}`).join(', ');
           return (
             <li key={r.name}>
+              {/* Header baris: angka tebal = total untung (metrik urutan). Detail di baris kecil. */}
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-semibold text-ink">{r.name}</span>
-                <span className="whitespace-nowrap tabular-nums text-muted">
-                  <span className={`font-semibold ${r.untung < 0 ? 'text-loss' : 'text-ink'}`}>
-                    {r.untung < 0 ? 'Rugi ' : 'Untung '}{pct(Math.abs(r.margin))}
+                <span className="min-w-0 truncate font-semibold text-ink">{r.name}</span>
+                <span className="whitespace-nowrap tabular-nums">
+                  <span className="text-muted">{r.untung < 0 ? 'Rugi ' : 'Untung '}</span>
+                  <span className={`font-bold ${r.untung < 0 ? 'text-loss' : 'text-profit'}`}>
+                    {formatRupiah(Math.abs(r.untung))}
                   </span>
-                  {' · '}{formatRupiah(r.perPorsi)}/porsi
                 </span>
               </div>
-              {/* Omzet & untung total per kanal, terbaca langsung (bukan hanya hover/aria). */}
-              <div className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-muted">
-                <span className="tabular-nums">Omzet {formatRupiah(r.omzet)}</span>
+              <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted">
+                <span className="tabular-nums">Omzet {formatRupiah(r.omzet)} · {r.porsi} porsi</span>
                 <span className="tabular-nums">
-                  {r.untung < 0 ? 'Rugi ' : 'Untung '}
-                  <span className={`font-semibold ${r.untung < 0 ? 'text-loss' : 'text-profit'}`}>
-                    {formatRupiah(r.untung)}
-                  </span>
+                  margin {r.margin < 0 ? '−' : ''}{pct(Math.abs(r.margin))} · {formatRupiah(r.perPorsi)}/porsi
                 </span>
               </div>
               <div

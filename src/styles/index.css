@@ -43,8 +43,21 @@
   --color-canvas: #FBF3EC;
   --color-surface: #FFFFFF;
   --color-ink: #2A1711;
-  --color-muted: #8A6A57;
+  --color-muted: #7E604E; /* 5.2:1 di canvas, 5.7:1 di putih */
   --color-line: #EADBCE;
+
+  /* Satu warna = satu arti. Dua keluarga yang tidak saling pinjam:
+     biaya per kanal = cokelat netral bertingkat (hanya untung yang berwarna),
+     pembagian untung = terracotta (gaji) + bata (cadangan) + laut (sisa usaha).
+     Kunyit (--color-warning) khusus peringatan. */
+  --color-cost-modal: #5E473C;
+  --color-cost-komisi: #9A8172;
+  --color-cost-biaya: #C9B3A3;
+  --color-cost-promo: #E2D3C6; /* promo dipisah dari kemasan hanya di struk rincian */
+  --color-alloc-salary: #C2410C;
+  --color-alloc-taken: #F2C4A6;
+  --color-alloc-reserve: #7A4B36;
+  --color-alloc-business: #0E7490;
 }
 
 html,

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown } from 'lucide-react';
+import SalaryStateNote, { salaryStateOf } from './SalaryStateNote.jsx';
 import { formatRupiah, formatPercent } from '../../utils/currency.js';
 import { useCountUp } from '../../hooks/useCountUp.js';
 
@@ -8,23 +9,25 @@ import { useCountUp } from '../../hooks/useCountUp.js';
 // rumus RPC wallet_summary (cadangan = untung × %cadangan, jatah gaji = untung × %gaji,
 // sisa untuk usaha = sisanya; gaji aman = jatah gaji − yang sudah diambil).
 // Warna segmen tidak berdiri sendiri: setiap segmen punya baris legenda dengan nama dan rupiahnya.
-// Dunia "Sambal Matah": cadangan=kunyit, jatah gaji=terracotta (brand), gaji terpakai=terracotta
-// pudar, sisa untuk usaha=ocean. Tidak bentrok dengan warna biaya di kartu kanal.
+// Keluarga "pembagian untung" (DESIGN.md): gaji yang masih boleh diambil = terracotta solid
+// (aksen terkuat), gaji sudah diambil = terracotta pucat, cadangan = bata, sisa usaha = laut.
+// Biaya di kartu kanal memakai keluarga cokelat netral, jadi tidak ada warna yang dipakai dua arti.
 const SEG = {
-  reserve: '#854D0E',      // warning.strong (kunyit)
-  salaryTaken: '#F0B894',  // brand pudar
-  salaryLeft: '#EA580C',   // brand (terracotta)
-  business: '#0E7490',     // ocean
+  reserve: 'var(--color-alloc-reserve)',
+  salaryTaken: 'var(--color-alloc-taken)',
+  salaryLeft: 'var(--color-alloc-salary)',
+  business: 'var(--color-alloc-business)',
 };
-const GHOST_BTN = 'ub-btn-secondary px-3.5 py-2 text-sm';
-// Di bawah 10% jatah tersisa, tombol berhenti mengajak menarik nominal yang nyaris habis.
-const SALARY_NOTE = {
-  low: 'Jatah gaji bulan ini hampir habis.',
-  empty: 'Jatah gaji bulan ini sudah habis. Sisa untung tetap untuk usaha.',
-  none: 'Belum ada untung untuk dibagi bulan ini.',
+// Saat Gaji Aman terbuka, tombol mengajak "Ambil gaji"; di bawah 10% jatah atau habis,
+// tombol turun jadi tautan biasa "Lihat dompet" dan penjelasannya ada di SalaryStateNote.
+const CTA = {
+  open: { cls: 'ub-btn-secondary min-h-[44px] px-3.5 py-2 text-sm', label: 'Ambil gaji' },
+  rest: { cls: 'ub-btn-ghost min-h-[44px] px-3 py-2 text-sm', label: 'Lihat dompet' },
 };
 
-export default function ProfitPanel({ net, gross, margin, summary, business, justSaved }) {
+export default function ProfitPanel({
+  net, gross, margin, summary, business, justSaved, comparison, monthTitle, canRecord = true,
+}) {
   const allocNet = Math.max(0, summary?.net_profit ?? net);
   const reserve = summary?.reserve_fund ?? 0;
   const salaryAlloc = summary?.salary_allocation ?? 0;
@@ -36,18 +39,21 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
   const salaryPct = pct(business?.salary_percentage);
   const share = (v) => (allocNet > 0 ? `${(v / allocNet) * 100}%` : '0%');
   const takenInAlloc = Math.min(taken, salaryAlloc);
-  const salaryState = salaryAlloc <= 0 ? 'none' : safe <= 0 ? 'empty' : safe < salaryAlloc * 0.1 ? 'low' : 'open';
+  const salaryState = salaryStateOf({ salaryAlloc, safe });
+  const cta = salaryState === 'open' ? CTA.open : CTA.rest;
   const parts = [
     { key: 'reserve', label: reservePct ? `Dana cadangan (${reservePct})` : 'Dana cadangan', value: reserve, color: SEG.reserve },
     { key: 'taken', label: 'Gaji sudah diambil', value: takenInAlloc, color: SEG.salaryTaken },
-    { key: 'left', label: 'Gaji masih boleh diambil', value: Math.max(0, salaryAlloc - takenInAlloc), color: SEG.salaryLeft },
+    { key: 'left', label: 'Gaji Aman (masih boleh diambil)', value: Math.max(0, salaryAlloc - takenInAlloc), color: SEG.salaryLeft },
     { key: 'business', label: 'Sisa untuk usaha', value: rest, color: SEG.business },
   ];
   const loss = net < 0;
   const marginLabel = `${(margin * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
   // Dua angka utama menghitung naik saat panel tampil (versi animasi aria-hidden, nilai akhir untuk pembaca layar).
-  const netShown = useCountUp(net);
-  const safeShown = useCountUp(safe, { duration: 1100 });
+  // `key`: hitungan lanjut dari angka terakhir yang tampil (mis. setelah kembali dari mencatat
+  // penjualan), bukan mulai lagi dari Rp 0.
+  const netShown = useCountUp(net, { key: 'dashboard-net' });
+  const safeShown = useCountUp(safe, { duration: 1100, key: 'dashboard-safe' });
 
   return (
     <section
@@ -57,12 +63,15 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
       {/* Angka utama. Satu-satunya permukaan berwarna penuh di halaman: hijau tua (profit.strong)
           saat untung, merah tua (loss.strong) saat rugi, jadi warnanya sendiri adalah kabarnya.
           Teks putih di atasnya 6.1:1 (hijau) / 5.3:1 (merah). */}
-      <div className={`relative flex flex-col justify-center p-6 text-white sm:p-8 ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
-        <h2 id="profit-title" className="text-sm font-semibold tracking-normal text-white/85">
-          {loss ? 'Rugi bersih bulan ini' : 'Untung bersih bulan ini'}
+      <div className={`relative flex flex-col justify-center p-6 text-white [container-type:inline-size] sm:p-8 ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
+        <h2 id="profit-title" className="text-sm font-semibold tracking-normal text-white">
+          {loss ? 'Rugi bersih' : 'Untung bersih'} {monthTitle || 'bulan ini'}
         </h2>
-        <p className="mt-2 whitespace-nowrap text-[2.5rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-5xl xl:text-[3.5rem]">
-          <span aria-hidden="true">{formatRupiah(netShown)}</span>
+        {/* Ukuran ikut lebar kartu (cqi): "−Rp 123.456.789" (±9,3em) tetap muat dari 360px sampai kolom
+            setengah di desktop. Browser tanpa container query memakai kelas text-[2.5rem] sebagai cadangan. */}
+        <p className="mt-2 whitespace-nowrap text-[2.5rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums"
+          style={{ fontSize: 'clamp(1.5rem, 10cqi, 3.5rem)' }}>
+          <span aria-hidden="true">{loss ? '−' : ''}{formatRupiah(Math.abs(netShown))}</span>
           <span className="sr-only">{formatRupiah(net)}</span>
         </p>
 
@@ -72,11 +81,13 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
             aria-label={`Untung bersih ${marginLabel} dari omzet ${formatRupiah(gross)}.`}>
             <span className="ub-bar-in rounded-full bg-white" style={{ width: `${Math.max(0, Math.min(1, margin)) * 100}%` }} />
           </div>
-          <p className="mt-2.5 text-sm text-white/85">
+          <p className="mt-2.5 text-sm text-white/95">
             <span className="font-bold text-white tabular-nums">{marginLabel}</span> dari omzet{' '}
             <span className="font-semibold text-white tabular-nums">{formatRupiah(gross)}</span> jadi untung
           </p>
         </div>
+
+        {comparison && <Comparison {...comparison} />}
 
         {justSaved && (
           <p role="status" className="mt-4">
@@ -89,16 +100,18 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
       </div>
 
       {/* Kanan: gaji pemilik (angka kedua halaman), lalu ke mana seluruh untung dibagi. */}
-      <div className="flex flex-col gap-6 border-t border-line p-6 sm:p-8 xl:border-l xl:border-t-0">
+      <div className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
         <div>
-          <h2 className="text-sm font-semibold tracking-normal text-ink">Gaji yang masih boleh kamu ambil</h2>
+          <h2 className="text-sm font-bold tracking-normal text-ink">Gaji Aman</h2>
+          <p className="text-xs text-muted">masih boleh kamu ambil {monthTitle ? `di ${monthTitle}` : 'bulan ini'}</p>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-            <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink sm:text-4xl">
+            <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink"
+              style={{ fontSize: 'clamp(1.4rem, 9cqi, 2.25rem)' }}>
               <span aria-hidden="true">{formatRupiah(safeShown)}</span>
               <span className="sr-only">{formatRupiah(safe)}</span>
             </p>
-            <Link to="/dompet" className={salaryState === 'open' ? 'ub-btn-secondary px-3.5 py-2 text-sm' : GHOST_BTN}>
-              {salaryState === 'open' ? 'Ambil gaji' : 'Lihat dompet'} <ArrowRight size={16} aria-hidden="true" />
+            <Link to="/dompet" className={cta.cls}>
+              {cta.label} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
           {salaryAlloc > 0 && (
@@ -107,9 +120,9 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
               {taken > 0 && <> · sudah diambil <span className="tabular-nums">{formatRupiah(taken)}</span></>}
             </p>
           )}
-          {SALARY_NOTE[salaryState] && (
-            <p className="mt-1.5 text-xs font-semibold text-warning">{SALARY_NOTE[salaryState]}</p>
-          )}
+          <div className={salaryState === 'open' ? '' : 'mt-3'}>
+            <SalaryStateNote state={salaryState} safe={safe} salaryAlloc={salaryAlloc} canRecord={canRecord} />
+          </div>
         </div>
 
         {allocNet > 0 && (
@@ -138,10 +151,53 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
                 </div>
               ))}
             </dl>
+
+            {/* Rumus dalam bahasa biasa, mengikuti RPC wallet_summary. */}
+            <details className="group mt-4 rounded-xl bg-canvas px-3.5 text-sm">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-ink">
+                Cara hitung
+                <ChevronDown size={16} aria-hidden="true" className="text-muted transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="space-y-2 pb-3.5 text-muted">
+                <li><b className="text-ink">Untung bersih</b> = omzet − modal bahan − komisi kanal − kemasan − promo yang kamu tanggung.</li>
+                <li><b className="text-ink">Modal bahan (HPP)</b> = biaya bahan untuk satu porsi, dari harga tiap bahan dikali takarannya.</li>
+                <li><b className="text-ink">Dana cadangan</b> = untung bersih × {reservePct || '% cadangan'}. Simpanan untuk keadaan darurat usaha.</li>
+                <li><b className="text-ink">Jatah gaji</b> = untung bersih × {salaryPct || '% gaji'}. <b className="text-ink">Gaji Aman</b> = jatah gaji − yang sudah kamu ambil bulan ini.</li>
+                <li><b className="text-ink">Sisa untuk usaha</b> = untung bersih − dana cadangan − jatah gaji. Untuk belanja bahan dan modal berikutnya.</li>
+                <li>
+                  <Link to="/pengaturan" className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-brand hover:underline">
+                    Ubah persentase di Pengaturan <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </li>
+              </ul>
+            </details>
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+// Perbandingan dengan bulan sebelumnya: ikon + kata "Naik/Turun/Sama" + rupiah (+ persen bila
+// bulan lalu tidak nol). Di atas panel berwarna, jadi arah dibaca dari ikon & kata, bukan warna.
+function Comparison({ label, hasData, delta, pct }) {
+  if (!hasData) {
+    return <p className="mt-4 text-sm text-white/95">Belum ada penjualan di {label} untuk dibandingkan.</p>;
+  }
+  const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus;
+  const word = delta > 0 ? 'Naik' : delta < 0 ? 'Turun' : 'Sama dengan';
+  const pctText = pct != null && delta !== 0
+    ? ` (${Math.abs(pct * 100).toLocaleString('id-ID', { maximumFractionDigits: 0 })}%)`
+    : '';
+  return (
+    <p className="mt-4">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25">
+        <Icon size={14} aria-hidden="true" />
+        <span className="tabular-nums">
+          {delta === 0 ? `${word} ${label}` : `${word} ${formatRupiah(Math.abs(delta))}${pctText} dari ${label}`}
+        </span>
+      </span>
+    </p>
   );
 }
 

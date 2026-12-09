@@ -50,7 +50,7 @@ export default function Preloader({ onDone }) {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">Untuk UMKM kuliner</p>
         <p className="text-[clamp(3rem,13vw,9rem)] font-extrabold leading-[0.92] tracking-[-0.045em]">
           <span className="ub-line"><span style={{ animationDelay: '80ms' }}>Untung</span></span>
-          <span className="ub-line"><span className="text-[#FDBA74]" style={{ animationDelay: '200ms' }}>Beneran</span></span>
+          <span className="ub-line"><span className="text-brand-light" style={{ animationDelay: '200ms' }}>Beneran</span></span>
         </p>
         <div>
           <div className="flex items-end justify-between gap-4">
@@ -58,7 +58,7 @@ export default function Preloader({ onDone }) {
             <p className="text-5xl font-extrabold tabular-nums tracking-[-0.04em] sm:text-7xl">{count}%</p>
           </div>
           <div className="mt-4 h-px bg-white/20">
-            <div className="h-full origin-left bg-[#FDBA74]" style={{ transform: `scaleX(${count / 100})` }} />
+            <div className="h-full origin-left bg-brand-light" style={{ transform: `scaleX(${count / 100})` }} />
           </div>
         </div>
       </div>

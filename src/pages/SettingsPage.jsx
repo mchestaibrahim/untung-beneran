@@ -100,19 +100,19 @@ export default function SettingsPage() {
 
       <Section icon={Wallet} title="Alokasi Dompet Usaha" desc="Pembagian untung bersih tiap bulan.">
         <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
-          <span className="h-full bg-warning transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, Number(reserve) || 0))}%` }} />
-          <span className="h-full bg-brand transition-[width] duration-300" style={{ width: `${Math.min(100 - Math.min(100, Number(reserve) || 0), Math.max(0, Number(salary) || 0))}%` }} />
-          <span className="h-full bg-profit transition-[width] duration-300" style={{ width: `${remaining}%` }} />
+          <span className="h-full bg-alloc-reserve transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, Number(reserve) || 0))}%` }} />
+          <span className="h-full bg-alloc-salary transition-[width] duration-300" style={{ width: `${Math.min(100 - Math.min(100, Number(reserve) || 0), Math.max(0, Number(salary) || 0))}%` }} />
+          <span className="h-full bg-alloc-business transition-[width] duration-300" style={{ width: `${remaining}%` }} />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div><label htmlFor="set-reserve" className="ub-label flex items-center gap-2">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-warning" /> Dana cadangan (%)</label>
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-reserve" /> Dana cadangan (%)</label>
             <input id="set-reserve" type="number" inputMode="decimal" min="0" max="100" className="ub-input tabular-nums" value={reserve} onChange={(e) => setReserve(e.target.value)} /></div>
           <div><label htmlFor="set-salary" className="ub-label flex items-center gap-2">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-brand" /> Gaji pemilik (%)</label>
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-salary" /> Gaji pemilik (%)</label>
             <input id="set-salary" type="number" inputMode="decimal" min="0" max="100" className="ub-input tabular-nums" value={salary} onChange={(e) => setSalary(e.target.value)} /></div>
           <div><p className="ub-label flex items-center gap-2">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-profit" /> Sisa untuk usaha</p>
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-business" /> Sisa untuk usaha</p>
             <p className="ub-input bg-canvas font-bold tabular-nums text-ink" aria-live="polite">{remaining}%</p></div>
         </div>
         <div className="mt-4 flex justify-end">

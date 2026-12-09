@@ -10,12 +10,14 @@ import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
 import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
 import { formatRupiah, formatRupiahCompact } from '../utils/currency.js';
-import { formatShortDate, formatMonthYear, toLocalISODate } from '../utils/date.js';
+import { formatShortDate, toLocalISODate } from '../utils/date.js';
 import { businessHealth, calculateProfitMargin } from '../utils/calculations.js';
-import { getWalletSummary, currentPeriod } from '../services/walletService.js';
+import { getWalletSummary } from '../services/walletService.js';
+import MonthPicker, { thisMonth, shiftMonth, periodOfMonth, monthLabel, monthName } from '../components/common/MonthPicker.jsx';
 import { listSales, saleNetProfit, saleGrossRevenue } from '../services/salesService.js';
 import { listProducts } from '../services/productService.js';
 import { friendlyError } from '../services/errorMessage.js';
+import { useShortcut } from '../hooks/useShortcut.js';
 
 const HEALTH = {
   sehat: { label: 'Sehat', tone: 'bg-profit/10 text-profit', desc: 'Margin ≥ 20%. Pertahankan!' },
@@ -25,9 +27,15 @@ const HEALTH = {
 
 export default function DashboardPage() {
   const { business } = useAuth();
+  const [month, setMonth] = useState(thisMonth);
+  const isCurrentMonth = month === thisMonth();
+  const prevMonth = shiftMonth(month, -1);
   const [loading, setLoading] = useState(true);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [summary, setSummary] = useState(null);
   const [sales, setSales] = useState([]);
+  // Penjualan bulan sebelumnya: untuk chip "vs bulan lalu" dan ringkasan saat bulan ini masih kosong.
+  const [prevSales, setPrevSales] = useState([]);
   // Hanya diisi saat bulan ini belum ada penjualan: menentukan langkah awal mana yang sudah selesai.
   const [productCount, setProductCount] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -46,28 +54,38 @@ export default function DashboardPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const period = currentPeriod();
-      const [sum, salesRows] = await Promise.all([
+      const period = periodOfMonth(month);
+      const prevPeriod = periodOfMonth(prevMonth);
+      const [sum, salesRows, prevRows] = await Promise.all([
         getWalletSummary(business.id, period),
         listSales(business.id, { from: period.start, to: period.end }),
+        listSales(business.id, { from: prevPeriod.start, to: prevPeriod.end }),
       ]);
       setSummary(sum);
       setSales(salesRows);
+      setPrevSales(prevRows);
       setProductCount(salesRows.length ? null : (await listProducts(business.id)).length);
     } catch (e) {
       // Ditampilkan inline lewat <LoadError>, bukan toast yang hilang sendiri.
       setLoadError(friendlyError(e, 'Data ringkasan belum bisa dimuat. Coba lagi sebentar lagi.'));
     } finally {
       setLoading(false);
+      setLoadedOnce(true);
     }
   };
 
   useEffect(() => {
     if (business) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [business]);
+  }, [business, month]);
 
-  if (loading) return <DashboardSkeleton />;
+  // Shortcut "N" = Catat Penjualan (hanya bulan berjalan, dan hanya kalau sudah ada produk).
+  useShortcut('n', () => navigate('/penjualan?baru=1'), {
+    enabled: isCurrentMonth && loadedOnce && !loading && !loadError && productCount !== 0,
+  });
+
+  // Muat pertama: kerangka penuh. Ganti bulan: header + pemilih bulan tetap, hanya isi yang berkerangka.
+  if (loading && !loadedOnce) return <DashboardSkeleton />;
 
   const hasSales = sales.length > 0;
   const needsProduct = !loadError && !hasSales && productCount === 0;
@@ -75,14 +93,24 @@ export default function DashboardPage() {
   const primary = needsProduct
     ? { to: '/produk', label: 'Tambah Produk' }
     : { to: '/penjualan?baru=1', label: 'Catat Penjualan' };
+  // Penjualan hanya dicatat untuk bulan berjalan; saat melihat bulan lalu tombolnya nonaktif.
+  const canAct = isCurrentMonth || needsProduct;
 
   const gross = sales.reduce((s, r) => s + saleGrossRevenue(r), 0);
   const net = sales.reduce((s, r) => s + saleNetProfit(r), 0);
   const margin = calculateProfitMargin(net, gross);
   const health = HEALTH[businessHealth(margin)];
+  const prevNet = prevSales.reduce((s, r) => s + saleNetProfit(r), 0);
+  const prevGross = prevSales.reduce((s, r) => s + saleGrossRevenue(r), 0);
+  const comparison = {
+    label: monthName(prevMonth),
+    hasData: prevSales.length > 0,
+    delta: net - prevNet,
+    pct: prevSales.length > 0 && prevNet !== 0 ? (net - prevNet) / Math.abs(prevNet) : null,
+  };
 
-  // Tren untung harian: setiap tanggal dalam periode diisi (hari tanpa penjualan = 0),
-  // supaya bar "bolong" terlihat sebagai hari sepi, bukan hilang dari grafik.
+  // Tren untung harian sampai hari ini (bulan berjalan) atau akhir bulan (bulan lalu).
+  // Hari tanpa penjualan = 0, supaya hari sepi terlihat, bukan hilang dari grafik.
   const perDate = {};
   for (const r of sales) {
     const d = r.transaction_date;
@@ -90,23 +118,31 @@ export default function DashboardPage() {
     perDate[d].omzet += saleGrossRevenue(r);
     perDate[d].untung += saleNetProfit(r);
   }
-  const period = currentPeriod();
+  const period = periodOfMonth(month);
+  const lastDay = isCurrentMonth ? toLocalISODate() : period.end;
   const trendData = [];
-  for (let dt = new Date(period.start); toLocalISODate(dt) <= period.end; dt.setDate(dt.getDate() + 1)) {
+  for (let dt = new Date(`${period.start}T00:00:00`); toLocalISODate(dt) <= lastDay; dt.setDate(dt.getDate() + 1)) {
     const iso = toLocalISODate(dt);
     const row = perDate[iso] || { omzet: 0, untung: 0 };
     trendData.push({ tanggal: formatShortDate(iso), omzet: row.omzet, untung: row.untung });
   }
+
+  const ctaContent = <><Plus size={18} aria-hidden="true" /> {primary.label}</>;
 
   return (
     // pb-24 di HP: ruang untuk tombol "Catat Penjualan" yang menempel di bawah layar.
     <div className="space-y-6 pb-24 sm:pb-0">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-muted">{business?.business_name}</p>
-          <h1 className="mt-0.5 text-2xl font-bold">{formatMonthYear(currentPeriod().start)}</h1>
-          {/* Status kesehatan keluar dari h1; aturannya tampil inline, bukan hanya tooltip. */}
-          {hasSales && (
+          {/* Nama usaha sudah ada di sidebar desktop; di sini hanya untuk HP. */}
+          <p className="truncate text-sm font-medium text-muted lg:hidden">{business?.business_name}</p>
+          <h1 className="sr-only">Ringkasan {monthLabel(month)}</h1>
+          {/* Pemilih bulan sekaligus judul halaman. */}
+          <div className="-ml-3 mt-0.5">
+            <MonthPicker value={month} onChange={setMonth} size="lg" id="dashboard-month" />
+          </div>
+          {/* Status kesehatan; aturannya tampil inline, bukan hanya tooltip. */}
+          {hasSales && !loading && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <span className={`ub-pill ${health.tone}`}>
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" /> {health.label}
@@ -116,21 +152,53 @@ export default function DashboardPage() {
           )}
         </div>
         {/* Aksi utama. Di HP diganti tombol menempel di bawah (lihat akhir halaman). */}
-        <Link to={primary.to} className="ub-btn-primary hidden shrink-0 sm:inline-flex">
-          <Plus size={18} aria-hidden="true" /> {primary.label}
-        </Link>
+        {canAct ? (
+          <Link to={primary.to} className="ub-btn-primary hidden shrink-0 sm:inline-flex"
+            title={needsProduct ? undefined : 'Catat Penjualan (tombol N)'}
+            aria-keyshortcuts={needsProduct ? undefined : 'n'}>
+            {ctaContent}
+            {!needsProduct && (
+              <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-[11px] font-semibold leading-5 lg:inline">N</kbd>
+            )}
+          </Link>
+        ) : (
+          <span className="hidden shrink-0 text-right text-sm text-muted sm:block">
+            Melihat bulan lalu.<br />
+            <button type="button" onClick={() => setMonth(thisMonth())} className="font-semibold text-brand hover:underline">
+              Kembali ke {monthName(thisMonth())}
+            </button>
+          </span>
+        )}
       </div>
 
-      {loadError ? (
+      {loading ? (
+        <DashboardSkeleton withHeader={false} />
+      ) : loadError ? (
         <LoadError message={loadError} onRetry={load} />
       ) : !hasSales ? (
-        <EmptyDashboard productCount={productCount} />
+        <>
+          {/* Awal bulan berjalan masih kosong: ringkasan bulan lalu tetap terlihat di atas langkah awal. */}
+          {isCurrentMonth && prevSales.length > 0 && (
+            <PrevMonthSummary label={monthLabel(prevMonth)} net={prevNet} gross={prevGross}
+              count={prevSales.length} onOpen={() => setMonth(prevMonth)} />
+          )}
+          {isCurrentMonth ? (
+            <EmptyDashboard productCount={productCount} />
+          ) : (
+            <section className="ub-card p-5 sm:p-6">
+              <h2 className="text-lg font-bold">Tidak ada penjualan di {monthLabel(month)}</h2>
+              <p className="mt-1 text-sm text-muted">Pilih bulan lain di atas, atau kembali ke bulan berjalan.</p>
+            </section>
+          )}
+        </>
       ) : (
       <>
 
       {/* Satu panel memimpin halaman: untung bersih bulan ini, lalu ke mana untung itu dibagi. */}
       <Reveal>
-        <ProfitPanel net={net} gross={gross} margin={margin} summary={summary} business={business} justSaved={justSaved} />
+        <ProfitPanel net={net} gross={gross} margin={margin} summary={summary} business={business}
+          justSaved={isCurrentMonth ? justSaved : null} comparison={comparison} monthTitle={monthName(month)}
+          canRecord={isCurrentMonth} />
       </Reveal>
 
       {/* Status "Sehat" cukup lewat pill di header. Banner hanya muncul saat perlu tindakan. */}
@@ -152,7 +220,9 @@ export default function DashboardPage() {
         {/* flex-col + flex-1: grafik mengisi tinggi kartu agar sejajar dengan kartu kanal di desktop. */}
         <Reveal delay={120} className="ub-card flex flex-col p-5 lg:col-span-2">
           <h2 className="text-base font-bold">Untung Harian</h2>
-          <p className="text-xs text-muted">Bar = untung bersih per hari. Hari tanpa penjualan = Rp 0.</p>
+          <p className="text-xs text-muted">
+            Bar = untung bersih per hari{isCurrentMonth ? ' sampai hari ini' : ''}. Hari tanpa penjualan = Rp 0. Omzet ada di keterangan saat bar disentuh.
+          </p>
           {trendData.length === 0 ? <EmptyChart /> : <DailyProfitChart data={trendData} />}
         </Reveal>
       </div>
@@ -190,11 +260,36 @@ export default function DashboardPage() {
 
       {/* HP: tombol aksi utama menempel di bawah, dalam jangkauan jempol. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
-        <Link to={primary.to} className="ub-btn-primary w-full py-3">
-          <Plus size={18} aria-hidden="true" /> {primary.label}
-        </Link>
+        {canAct ? (
+          <Link to={primary.to} className="ub-btn-primary w-full py-3">{ctaContent}</Link>
+        ) : (
+          <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary w-full py-3">
+            Kembali ke {monthLabel(thisMonth())}
+          </button>
+        )}
       </div>
     </div>
+  );
+}
+
+// Tanggal 1 / awal bulan: bulan berjalan belum ada penjualan, tapi bulan lalu ada.
+function PrevMonthSummary({ label, net, gross, count, onOpen }) {
+  const loss = net < 0;
+  return (
+    <section className="ub-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6" aria-labelledby="prev-month-title">
+      <div className="min-w-0">
+        <h2 id="prev-month-title" className="text-sm font-semibold text-muted">Ringkasan {label}</h2>
+        <p className={`mt-1 text-3xl font-extrabold tracking-[-0.03em] tabular-nums ${loss ? 'text-loss' : 'text-profit'}`}>
+          {loss ? 'Rugi ' : ''}{formatRupiah(Math.abs(net))}
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          {loss ? 'rugi' : 'untung'} bersih dari omzet <span className="tabular-nums">{formatRupiah(gross)}</span>, {count} transaksi
+        </p>
+      </div>
+      <button type="button" onClick={onOpen} className="ub-btn-secondary min-h-[44px]">
+        Lihat {label} <ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </section>
   );
 }
 
@@ -225,7 +320,7 @@ function EmptyDashboard({ productCount }) {
       </h2>
       <p className="mt-1 max-w-prose text-sm text-muted">
         Setelah penjualan tercatat, di sini muncul untung bersih per kanal setelah komisi,
-        gaji yang aman kamu ambil, dan dana cadangan usaha.
+        Gaji Aman yang masih boleh kamu ambil, dan dana cadangan usaha.
       </p>
       <ol className="mt-5 space-y-3">
         {steps.map((s, i) => {
@@ -288,28 +383,26 @@ function DailyProfitChart({ data }) {
   const [ref, inView] = useInView();
   const animate = typeof window !== 'undefined'
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Ringkasan untuk pembaca layar: total, hari terbaik, jumlah hari rugi.
+  const total = data.reduce((s, d) => s + d.untung, 0);
+  const best = data.reduce((b, d) => (d.untung > b.untung ? d : b), data[0]);
+  const lossDays = data.filter((d) => d.untung < 0).length;
+  const summary = `Untung bersih harian, ${data.length} hari. Total ${formatRupiah(total)}.`
+    + (best.untung > 0 ? ` Hari terbaik ${best.tanggal}, ${formatRupiah(best.untung)}.` : '')
+    + (lossDays ? ` ${lossDays} hari rugi.` : ' Tidak ada hari rugi.');
+
   return (
-    <div ref={ref} className="mt-2 min-h-[260px] flex-1" role="img"
-      aria-label={`Untung bersih harian selama ${data.length} hari.`}>
+    <div ref={ref} className="mt-2 min-h-[260px] flex-1" role="img" aria-label={summary}>
       {inView && (
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap="-100%" barCategoryGap="18%">
+          {/* Hanya untung yang digambar, jadi skala Y mengikuti untung (omzet cukup di tooltip). */}
+          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-line)" />
             <XAxis dataKey="tanggal" tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false}
               axisLine={{ stroke: 'var(--color-line)' }} minTickGap={12} />
             <YAxis width={52} tick={{ fontSize: 11, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false}
               tickFormatter={formatRupiahCompact} />
-            <Tooltip
-              cursor={{ fill: 'rgba(234,88,12,0.06)' }}
-              contentStyle={{
-                borderRadius: 12, border: '1px solid var(--color-line)', background: 'var(--color-surface)',
-                color: 'var(--color-ink)', fontSize: 13, boxShadow: '0 8px 24px -8px rgba(74,34,18,0.18)',
-              }}
-              labelStyle={{ fontWeight: 700, color: 'var(--color-ink)' }}
-              formatter={(v, name) => [formatRupiah(v), name]}
-            />
-            <Bar name="Omzet" dataKey="omzet" fill="var(--color-line)" radius={[3, 3, 0, 0]} maxBarSize={28}
-              isAnimationActive={animate} animationDuration={700} />
+            <Tooltip cursor={{ fill: 'rgba(234,88,12,0.06)' }} content={<DayTooltip />} />
             <Bar name="Untung bersih" dataKey="untung" radius={[3, 3, 0, 0]} maxBarSize={28}
               isAnimationActive={animate} animationBegin={150} animationDuration={900} animationEasing="ease-out">
               {data.map((d, i) => (
@@ -319,6 +412,21 @@ function DailyProfitChart({ data }) {
           </BarChart>
         </ResponsiveContainer>
       )}
+    </div>
+  );
+}
+
+function DayTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[13px] shadow-card-lg">
+      <p className="font-bold text-ink">{label}</p>
+      <p className="tabular-nums">
+        <span className="text-muted">{d.untung < 0 ? 'Rugi' : 'Untung'} </span>
+        <b className={d.untung < 0 ? 'text-loss' : 'text-profit'}>{formatRupiah(Math.abs(d.untung))}</b>
+      </p>
+      <p className="tabular-nums text-muted">Omzet {formatRupiah(d.omzet)}</p>
     </div>
   );
 }

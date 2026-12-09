@@ -10,6 +10,8 @@ import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { validateRupiah } from '../utils/validators.js';
 import { toLocalISODate, formatShortDate } from '../utils/date.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
+import MonthPicker, { monthLabel } from '../components/common/MonthPicker.jsx';
+import SalaryStateNote, { salaryStateOf } from '../components/dashboard/SalaryStateNote.jsx';
 import FieldError, { errorProps } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import { currentPeriod, getWalletSummary, listWithdrawals, withdrawSalary } from '../services/walletService.js';
@@ -58,11 +60,7 @@ export default function WalletPage() {
           <h1 className="text-2xl font-bold">Dompet Usaha</h1>
           <p className="text-sm text-muted">Pisahkan uang usaha dan gaji kamu, dihitung dari untung bersih.</p>
         </div>
-        <div>
-          <label htmlFor="wallet-month" className="sr-only">Bulan</label>
-          <input id="wallet-month" type="month" className="ub-input w-auto py-2" value={month} max={today().slice(0, 7)}
-            onChange={(e) => e.target.value && setMonth(e.target.value)} />
-        </div>
+        <MonthPicker value={month} onChange={setMonth} id="wallet-month" />
       </div>
 
       {loading ? (
@@ -87,29 +85,46 @@ export default function WalletPage() {
         </section>
       ) : (
         <>
-          {n('net_profit') <= 0 && (
-            <div className="ub-card flex items-start gap-3 border-l-4 border-warning p-4 text-sm">
-              <Info size={18} className="mt-0.5 shrink-0 text-warning" />
-              <p>Belum ada untung bersih di periode ini, jadi gaji aman <b>Rp0</b>. Gaji tidak pernah dihitung dari omzet kotor.</p>
-            </div>
-          )}
-
-          {/* Gaji aman: kartu utama */}
+          {/* Gaji Aman: kartu utama. Kondisi kosong/hampir habis dijelaskan SalaryStateNote di bawahnya. */}
           <div className="ub-card bg-ink p-5 text-white sm:p-6">
-            <p className="text-sm text-white/70">Gaji aman yang bisa diambil</p>
-            <p className="mt-1 text-3xl font-bold sm:text-4xl">{formatRupiah(n('safe_salary'))}</p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${salaryUsedPct * 100}%` }} />
+            <h2 className="text-sm font-bold text-white">Gaji Aman</h2>
+            <p className="text-xs text-white/80">masih boleh kamu ambil {isCurrentMonth ? 'bulan ini' : `di ${monthLabel(month)}`}</p>
+            <p className="mt-1.5 text-3xl font-bold tabular-nums sm:text-4xl">{formatRupiah(n('safe_salary'))}</p>
+            {/* Encoding sama dengan panel Ringkasan: pucat = sudah diambil, terracotta solid = Gaji Aman (sisa). */}
+            <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+              {salaryUsedPct > 0 && (
+                <span className="h-full bg-alloc-taken" style={{ width: `${salaryUsedPct * 100}%` }} />
+              )}
+              {n('salary_allocation') > 0 && salaryUsedPct < 1 && (
+                <span className="h-full bg-alloc-salary" style={{ width: `${(1 - salaryUsedPct) * 100}%` }} />
+              )}
             </div>
-            <p className="mt-2 text-xs text-white/70">
-              Sudah diambil {formatRupiah(n('total_withdrawals'))} dari jatah {formatRupiah(n('salary_allocation'))}
-            </p>
-            <button onClick={() => setShowForm(true)} disabled={!isCurrentMonth || n('safe_salary') <= 0}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand disabled:opacity-50">
-              <HandCoins size={18} /> Ambil Gaji
+            <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/80">
+              <div className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-taken" />
+                <dt>Sudah diambil</dt>
+                <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('total_withdrawals'))}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-salary" />
+                <dt>Gaji Aman</dt>
+                <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('safe_salary'))}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt>Jatah gaji</dt>
+                <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('salary_allocation'))}</dd>
+              </div>
+            </dl>
+            <button type="button" onClick={() => setShowForm(true)} disabled={!isCurrentMonth || n('safe_salary') <= 0}
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand disabled:cursor-not-allowed disabled:opacity-50">
+              <HandCoins size={18} aria-hidden="true" /> Ambil Gaji
             </button>
-            {!isCurrentMonth && <p className="mt-2 text-xs text-white/70">Penarikan hanya untuk bulan berjalan.</p>}
+            {!isCurrentMonth && <p className="mt-2 text-xs text-white/80">Penarikan hanya untuk bulan berjalan.</p>}
           </div>
+
+          <SalaryStateNote
+            state={salaryStateOf({ salaryAlloc: n('salary_allocation'), safe: n('safe_salary') })}
+            safe={n('safe_salary')} salaryAlloc={n('salary_allocation')} canRecord={isCurrentMonth} />
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
             <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} icon={Wallet} tone="profit" />
@@ -167,7 +182,7 @@ function WithdrawForm({ businessId, max, onClose, onSaved }) {
     const v = validateRupiah(amount, { field: 'Jumlah', allowZero: false });
     const value = Math.round(Number(amount));
     const message = !v.valid ? 'Isi jumlah gaji yang mau diambil, minimal Rp 1.'
-      : value > max ? `Melebihi gaji aman. Paling banyak ${formatRupiah(max)} bulan ini.` : '';
+      : value > max ? `Melebihi Gaji Aman. Paling banyak ${formatRupiah(max)} bulan ini.` : '';
     setError(message);
     if (message) {
       document.getElementById('withdraw-amount')?.focus();

@@ -8,6 +8,7 @@ import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import {
@@ -42,10 +43,19 @@ export default function ChannelsPage() {
   };
   useEffect(() => { if (business) load(); }, [business]);
 
-  const onDelete = async (c) => {
-    if (!confirm(`Hapus kanal "${c.name}"?`)) return;
-    try { await deleteChannel(c.id); toast.success('Kanal dihapus.'); load(); }
-    catch (e) { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); }
+  // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const onDelete = (c) => setPendingDelete(c);
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteChannel(pendingDelete.id);
+      toast.success('Kanal dihapus.');
+      setPendingDelete(null);
+      load();
+    } catch (e) { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); }
+    finally { setDeleting(false); }
   };
 
   const savePrice = async (productId, channelId, value) => {
@@ -178,6 +188,13 @@ export default function ChannelsPage() {
         )}
       </Reveal>
       </>
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog title={`Hapus kanal "${pendingDelete.name}"?`} busy={deleting}
+          onConfirm={confirmDelete} onCancel={() => !deleting && setPendingDelete(null)}>
+          Komisi, biaya kemasan, dan harga produk khusus kanal ini akan dihapus.
+        </ConfirmDialog>
       )}
 
       {editing !== null && (

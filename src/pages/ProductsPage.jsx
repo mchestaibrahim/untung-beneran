@@ -8,6 +8,7 @@ import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import { calculateHPP, calculateProfitMargin } from '../utils/calculations.js';
@@ -36,13 +37,19 @@ export default function ProductsPage() {
   };
   useEffect(() => { if (business) load(); }, [business]);
 
-  const onDelete = async (p) => {
-    if (!confirm(`Hapus produk "${p.name}"?`)) return;
+  // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const onDelete = (p) => setPendingDelete(p);
+  const confirmDelete = async () => {
+    setDeleting(true);
     try {
-      await deleteProduct(p.id);
+      await deleteProduct(pendingDelete.id);
       toast.success('Produk dihapus.');
+      setPendingDelete(null);
       load();
     } catch (e) { toast.error(friendlyError(e, 'Produk belum terhapus. Coba lagi.')); }
+    finally { setDeleting(false); }
   };
 
   if (loading) return <PageSkeleton />;
@@ -106,6 +113,13 @@ export default function ProductsPage() {
             );
           })}
         </div>
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog title={`Hapus produk "${pendingDelete.name}"?`} busy={deleting}
+          onConfirm={confirmDelete} onCancel={() => !deleting && setPendingDelete(null)}>
+          Produk dan daftar bahannya akan dihapus. Penjualan yang sudah tercatat tetap tersimpan.
+        </ConfirmDialog>
       )}
 
       {editing !== null && (

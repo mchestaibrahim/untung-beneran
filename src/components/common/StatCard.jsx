@@ -6,8 +6,8 @@
 // `icon` masih diterima demi kompatibilitas pemanggil, tetapi tidak dirender.
 export default function StatCard({ label, value, tone = 'primary', hint, featured = false }) {
   const featuredMap = {
-    profit: 'border-profit/30 bg-[#F1F8F4]',
-    loss: 'border-loss/30 bg-[#FCF3F3]',
+    profit: 'border-profit/30 bg-profit/[0.06]',
+    loss: 'border-loss/30 bg-loss/[0.06]',
   };
   const surface = featured ? featuredMap[tone] || '' : '';
   return (

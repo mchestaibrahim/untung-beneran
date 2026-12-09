@@ -22,7 +22,8 @@ export default {
       colors: {
         // Identitas: terracotta. Dipakai untuk aksi utama, logo, highlight.
         // action: isi tombol bertulisan putih (#EA580C + putih hanya 3,6:1; #C2410C ≈ 5,2:1).
-        brand: { DEFAULT: '#EA580C', action: '#C2410C', strong: strong.brand, deep: '#7C2D12' },
+        // light: aksen terracotta muda khusus di atas permukaan gelap (ink), mis. kata kunci judul.
+        brand: { DEFAULT: '#EA580C', action: '#C2410C', strong: strong.brand, deep: '#7C2D12', light: '#FDBA74' },
         // Status (selalu didampingi teks/ikon, bukan warna saja).
         profit: { DEFAULT: '#10B981', strong: strong.profit }, // untung
         loss: { DEFAULT: '#E11D48', strong: strong.loss },     // rugi
@@ -33,8 +34,11 @@ export default {
         canvas: '#FBF3EC',  // linen hangat (latar aplikasi)
         surface: '#FFFFFF', // kartu
         ink: '#2A1711',     // teks utama (cokelat gelap, bukan hitam netral)
-        muted: '#8A6A57',   // teks sekunder hangat (4.7:1 di atas putih & linen)
+        muted: '#7E604E',   // teks sekunder hangat (5.2:1 di linen, 5.7:1 di putih)
         line: '#EADBCE',    // garis/pembatas hangat
+        // Keluarga biaya per kanal (netral bertingkat) dan pembagian untung. Lihat DESIGN.md.
+        cost: { modal: '#5E473C', komisi: '#9A8172', biaya: '#C9B3A3', promo: '#E2D3C6' },
+        alloc: { salary: '#C2410C', taken: '#F2C4A6', reserve: '#7A4B36', business: '#0E7490' },
       },
       // text-brand / text-profit / text-warning / text-loss otomatis varian gelap.
       // Ditulis sebagai objek agar text-*-strong tetap ada (string polos menimpa seluruh grup).

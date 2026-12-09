@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Minus, X, Trash2, Search, Receipt } from 'lucide-react';
+import { Plus, Minus, X, Trash2, Search, Receipt, ChevronUp } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
-import { formatRupiah } from '../utils/currency.js';
+import { formatRupiah, formatPercent } from '../utils/currency.js';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import { useShortcut } from '../hooks/useShortcut.js';
 import { calculateHPP, calculateChannelProfit } from '../utils/calculations.js';
 import { validateQuantity } from '../utils/validators.js';
 import { toLocalISODate, formatShortDate } from '../utils/date.js';
@@ -17,6 +19,9 @@ import { listChannels } from '../services/channelService.js';
 import { createSale, listSales, deleteSale, saleNetProfit, saleGrossRevenue } from '../services/salesService.js';
 
 const today = () => toLocalISODate();
+// "2026-12-09" -> "Rabu, 9 Desember 2026" (selalu bahasa Indonesia).
+const formatLongDate = (iso) => new Date(`${iso}T00:00:00`)
+  .toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function SalesPage() {
   const { business } = useAuth();
@@ -77,11 +82,24 @@ export default function SalesPage() {
     if (!again) finishForm();
   };
 
-  const onDelete = async (s) => {
-    if (!confirm('Hapus transaksi ini?')) return;
-    try { await deleteSale(s.id); toast.success('Transaksi dihapus.'); loadSales(); }
-    catch (e) { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); }
+  // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteSale(pendingDelete.id);
+      toast.success('Transaksi dihapus.');
+      setPendingDelete(null);
+      loadSales();
+    } catch (e) { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); }
+    finally { setDeleting(false); }
   };
+
+  const canRecord = products.length > 0 && channels.length > 0;
+  const openForm = () => { session.current = { net: 0, count: 0 }; setShowForm(true); };
+  // Shortcut "N" = buka form Catat Penjualan.
+  useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !pendingDelete });
 
   if (loading) return <PageSkeleton />;
 
@@ -92,8 +110,10 @@ export default function SalesPage() {
           <h1 className="text-2xl font-bold">Penjualan</h1>
           <p className="text-sm text-muted">Input cepat, untung langsung terhitung.</p>
         </div>
-        <button type="button" onClick={() => { session.current = { net: 0, count: 0 }; setShowForm(true); }} disabled={!products.length || !channels.length} className="ub-btn-primary">
+        <button type="button" onClick={openForm} disabled={!canRecord} className="ub-btn-primary min-h-[44px]"
+          title="Catat Penjualan (tombol N)" aria-keyshortcuts="n">
           <Plus size={18} aria-hidden="true" /> Catat Penjualan
+          <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-[11px] font-semibold leading-5 lg:inline">N</kbd>
         </button>
       </div>
 
@@ -141,7 +161,7 @@ export default function SalesPage() {
                 </div>
                 <div className="flex items-center gap-1">
                   <span className={`font-semibold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(untung)}</span>
-                  <button type="button" onClick={() => onDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
+                  <button type="button" onClick={() => setPendingDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
                     className="flex h-11 w-11 items-center justify-center rounded-lg text-loss hover:bg-loss/10"><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
               </div>
@@ -153,6 +173,18 @@ export default function SalesPage() {
       {showForm && (
         <SaleForm businessId={business.id} products={products} channels={channels}
           onClose={finishForm} onSaved={onSaved} />
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog title="Hapus transaksi ini?" busy={deleting}
+          onConfirm={confirmDelete} onCancel={() => !deleting && setPendingDelete(null)}>
+          <p>
+            <b className="text-ink">{pendingDelete.products?.name || 'Produk'} × {pendingDelete.quantity}</b>{' '}
+            via {pendingDelete.sales_channels?.name} · {formatShortDate(pendingDelete.transaction_date)}.
+          </p>
+          <p className="mt-1">Untung <span className="tabular-nums">{formatRupiah(saleNetProfit(pendingDelete))}</span> akan
+            dikurangi dari ringkasan bulan itu. Ini tidak bisa diurungkan.</p>
+        </ConfirmDialog>
       )}
     </div>
   );
@@ -182,7 +214,19 @@ function SaleForm({ businessId, products, channels, onClose, onSaved }) {
     sellingPrice: price, hpp, commissionRate: channel.commission_percentage,
     packagingCost: channel.packaging_cost, sellerPromotion: channel.seller_promotion,
   }) : 0;
-  const totalNet = perUnit * (Number(quantity) || 0);
+  const qty = Number(quantity) || 0;
+  const totalNet = perUnit * qty;
+  // Rincian untuk struk di footer. Komisi dibulatkan per porsi seperti snapshot penjualan.
+  const omzet = price * qty;
+  const breakdown = channel ? [
+    { key: 'modal', label: 'Modal bahan (HPP)', value: hpp * qty, color: 'var(--color-cost-modal)' },
+    { key: 'komisi', label: `Komisi ${channel.name} ${formatPercent(channel.commission_percentage, 1).replace('.0%', '%').replace('.', ',')}`,
+      value: Math.round(price * (Number(channel.commission_percentage) || 0)) * qty, color: 'var(--color-cost-komisi)' },
+    { key: 'kemasan', label: 'Kemasan', value: (Number(channel.packaging_cost) || 0) * qty, color: 'var(--color-cost-biaya)' },
+    { key: 'promo', label: 'Promo ditanggung kamu', value: (Number(channel.seller_promotion) || 0) * qty, color: 'var(--color-cost-promo)' },
+  ] : [];
+  const marginPct = omzet > 0 ? (totalNet / omzet) * 100 : 0;
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
   const [errors, setErrors] = useState({});
   const clearError = (key) => setErrors((e) => (e[key] ? { ...e, [key]: '' } : e));
@@ -254,23 +298,66 @@ function SaleForm({ businessId, products, channels, onClose, onSaved }) {
             <div><label htmlFor="sale-date" className="ub-label">Tanggal</label>
               <input id="sale-date" type="date" className="ub-input" value={date} max={today()}
                 onChange={(e) => { setDate(e.target.value); clearError('sale-date'); }}
-                {...errorProps('sale-date', errors['sale-date'])} />
+                aria-describedby={errors['sale-date'] ? 'sale-date-error' : 'sale-date-text'}
+                aria-invalid={errors['sale-date'] ? true : undefined} />
+              {/* Tampilan input tanggal mengikuti bahasa browser; ulangi dalam bahasa Indonesia. */}
+              {date && !errors['sale-date'] && (
+                <p id="sale-date-text" className="mt-1 text-xs text-muted">
+                  {date === today() ? 'Hari ini, ' : ''}{formatLongDate(date)}
+                </p>
+              )}
               <FieldError id="sale-date-error" message={errors['sale-date']} /></div>
           </div>
           <div><label htmlFor="sale-notes" className="ub-label">Catatan (opsional)</label>
             <input id="sale-notes" className="ub-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="mis. pesanan grup" /></div>
-
-          <div className="rounded-xl bg-canvas p-3 text-sm">
-            <div className="flex justify-between"><span className="text-muted">Omzet</span><b className="tabular-nums">{formatRupiah(price * quantity)}</b></div>
-            <div className="mt-1 flex justify-between">
-              <span className="text-muted">Untung bersih</span>
-              <b className={`tabular-nums ${totalNet >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(totalNet)}</b>
-            </div>
-          </div>
         </div>
+
+        {/* Footer tetap: ringkasan untung tepat di atas tombol Simpan (selalu terlihat), bisa dibuka
+            jadi rincian bergaya struk. Rincian membesar ke atas; isi form yang menyusut, bukan Simpan. */}
+        <div className="border-t border-line bg-canvas/60">
+          {showBreakdown && (
+            <div id="sale-breakdown" className="max-h-[40dvh] overflow-y-auto border-b border-dashed border-line px-5 pt-3 pb-2 text-sm sm:px-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold">Omzet <span className="font-normal text-muted">({qty} × <span className="tabular-nums">{formatRupiah(price)}</span>)</span></span>
+                <span className="font-bold tabular-nums">{formatRupiah(omzet)}</span>
+              </div>
+              <ul className="mt-2 space-y-1.5">
+                {breakdown.map((b) => (
+                  <li key={b.key} className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2 text-muted">
+                      <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: b.color }} />
+                      <span className="truncate">{b.label}</span>
+                    </span>
+                    <span className="shrink-0 tabular-nums">−{formatRupiah(b.value)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-2">
+                <span className="font-bold">Untung beneran</span>
+                <span className={`font-extrabold tabular-nums ${totalNet >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(totalNet)}</span>
+              </div>
+            </div>
+          )}
+          <button type="button" onClick={() => setShowBreakdown((v) => !v)}
+            aria-expanded={showBreakdown} aria-controls="sale-breakdown"
+            className="flex min-h-[44px] w-full items-center justify-between gap-3 px-5 py-2 text-left sm:px-6">
+            <span className="text-sm">
+              <span className="text-muted">{totalNet >= 0 ? 'Untung' : 'Rugi'} </span>
+              <b className={`tabular-nums ${totalNet >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(Math.abs(totalNet))}</b>
+              {omzet > 0 && (
+                <span className="text-muted tabular-nums"> · {marginPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dari omzet</span>
+              )}
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand">
+              {showBreakdown ? 'Tutup rincian' : 'Rincian'}
+              <ChevronUp size={16} aria-hidden="true" className={`transition-transform ${showBreakdown ? '' : 'rotate-180'}`} />
+            </span>
+          </button>
+        </div>
+
         {/* HP: "Simpan" selebar penuh di atas (jangkauan jempol), Batal & catat lagi di bawahnya.
             Desktop: satu baris, Batal di kiri. */}
-        <div className="grid grid-cols-2 gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:items-center sm:justify-end sm:px-6 sm:pb-4">
+        <div className="grid grid-cols-2 gap-2 px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:items-center sm:justify-end sm:px-6 sm:pb-4">
           <button type="button" onClick={() => save(false)} disabled={busy} className="ub-btn-primary col-span-2 py-3 sm:order-3 sm:py-2.5">
             {busy ? 'Menyimpan…' : 'Simpan'}
           </button>

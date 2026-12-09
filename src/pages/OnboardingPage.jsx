@@ -116,18 +116,18 @@ export default function OnboardingPage() {
               {/* Pratinjau pembagian: ikut berubah saat slider digeser. */}
               <div className="mt-5" aria-hidden="true">
                 <div className="flex h-3 overflow-hidden rounded-full bg-canvas">
-                  <span className="h-full bg-warning transition-[width] duration-300" style={{ width: `${reservePct}%` }} />
-                  <span className="h-full bg-brand transition-[width] duration-300" style={{ width: `${Math.min(salaryPct, 100 - reservePct)}%` }} />
-                  <span className="h-full bg-profit transition-[width] duration-300" style={{ width: `${Math.max(remaining, 0)}%` }} />
+                  <span className="h-full bg-alloc-reserve transition-[width] duration-300" style={{ width: `${reservePct}%` }} />
+                  <span className="h-full bg-alloc-salary transition-[width] duration-300" style={{ width: `${Math.min(salaryPct, 100 - reservePct)}%` }} />
+                  <span className="h-full bg-alloc-business transition-[width] duration-300" style={{ width: `${Math.max(remaining, 0)}%` }} />
                 </div>
               </div>
 
               <div className="mt-5 space-y-5">
-                <Slider id="reserve" label="Dana cadangan" swatch="bg-warning" value={reservePct} onChange={setReservePct} color="accent-warning" />
-                <Slider id="salary" label="Gaji pemilik" swatch="bg-brand" value={salaryPct} onChange={setSalaryPct} color="accent-brand" />
+                <Slider id="reserve" label="Dana cadangan" swatch="bg-alloc-reserve" value={reservePct} onChange={setReservePct} color="accent-alloc-reserve" />
+                <Slider id="salary" label="Gaji pemilik" swatch="bg-alloc-salary" value={salaryPct} onChange={setSalaryPct} color="accent-alloc-salary" />
                 <div className="flex items-center justify-between rounded-xl bg-canvas p-3 text-sm">
                   <span className="flex items-center gap-2 font-medium">
-                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-profit" /> Sisa untuk usaha
+                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-business" /> Sisa untuk usaha
                   </span>
                   <span className={`font-bold tabular-nums ${remaining < 0 ? 'text-loss' : 'text-profit'}`}>
                     {remaining < 0 ? `Kelebihan ${-remaining}%` : `${remaining}%`}

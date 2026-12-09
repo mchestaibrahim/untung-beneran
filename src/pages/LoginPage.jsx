@@ -117,10 +117,10 @@ export function AuthShell({ title, subtitle, children }) {
         <p className="relative text-sm font-semibold uppercase tracking-[0.14em] text-white/70">Untuk UMKM kuliner</p>
         <div className="relative">
           <p className="text-4xl font-extrabold leading-[1.1] tracking-[-0.03em]">
-            Omzet besar belum tentu <span className="text-[#FDBA74]">untung besar.</span>
+            Omzet besar belum tentu <span className="text-brand-light">untung besar.</span>
           </p>
           <ul className="mt-8 space-y-3 text-white/80">
-            {['Untung bersih per kanal setelah komisi', 'Modal per porsi dari harga bahan', 'Gaji yang aman diambil bulan ini'].map((t) => (
+            {['Untung bersih per kanal setelah komisi', 'Modal per porsi dari harga bahan', 'Gaji Aman yang masih boleh diambil'].map((t) => (
               <li key={t} className="flex items-center gap-3">
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-profit" /> {t}
               </li>

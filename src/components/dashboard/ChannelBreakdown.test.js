@@ -29,10 +29,19 @@ describe('summarizeChannels', () => {
     }
   });
 
-  it('menghitung untung per porsi dan mengurutkan dari margin tertinggi', () => {
+  it('menghitung untung per porsi dan mengurutkan dari total untung tertinggi', () => {
     expect(rows.map((r) => r.name)).toEqual(['Toko Offline', 'GoFood']);
     expect(rows[0].perPorsi).toBe(5500);
     expect(rows[1].perPorsi).toBe(22000 - 12500 - 4400 - 1000 - 1900);
+  });
+
+  it('urutan mengikuti total untung, bukan margin', () => {
+    // Offline margin tinggi tapi sedikit porsi; GoFood margin tipis tapi banyak porsi.
+    const mixed = summarizeChannels([
+      sale('Toko Offline', { price: 20000, hpp: 10000, qty: 1 }),             // untung 10.000, margin 50%
+      sale('GoFood', { price: 20000, hpp: 10000, commission: 0.2, qty: 10 }), // untung 60.000, margin 30%
+    ]);
+    expect(mixed.map((r) => r.name)).toEqual(['GoFood', 'Toko Offline']);
   });
 
   it('kanal rugi punya untung negatif', () => {

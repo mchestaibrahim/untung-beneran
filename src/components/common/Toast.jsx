@@ -26,38 +26,42 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* HP: muncul di atas layar, jadi tidak menutupi tombol Simpan di sheet atau tombol yang menempel di bawah. */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:items-end"
-      >
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
-              t.type === 'error' ? 'bg-loss-strong' : 'bg-profit-strong'
-            }`}
-          >
-            {t.type === 'error'
-              ? <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
-              : <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />}
-            <span className="flex-1 py-1.5">
-              <span className="sr-only">{t.type === 'error' ? 'Gagal: ' : 'Berhasil: '}</span>
-              {t.message}
-            </span>
-            <button
-              type="button"
-              onClick={() => remove(t.id)}
-              aria-label="Tutup pemberitahuan"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-80 hover:bg-white/15 hover:opacity-100"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        ))}
+      {/* HP: muncul di atas layar, jadi tidak menutupi tombol Simpan di sheet atau tombol yang menempel di bawah.
+          Dua wilayah pengumuman: error lewat role="alert" (langsung dibacakan), sukses lewat role="status" (sopan). */}
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:items-end">
+        <div role="alert" className="flex w-full flex-col items-center gap-2 sm:items-end">
+          {toasts.filter((t) => t.type === 'error').map((t) => <ToastItem key={t.id} t={t} onClose={remove} />)}
+        </div>
+        <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2 sm:items-end">
+          {toasts.filter((t) => t.type !== 'error').map((t) => <ToastItem key={t.id} t={t} onClose={remove} />)}
+        </div>
       </div>
     </ToastContext.Provider>
+  );
+}
+
+function ToastItem({ t, onClose }) {
+  const error = t.type === 'error';
+  return (
+    <div className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
+      error ? 'bg-loss-strong' : 'bg-profit-strong'
+    }`}>
+      {error
+        ? <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
+        : <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />}
+      <span className="flex-1 py-1.5">
+        <span className="sr-only">{error ? 'Gagal: ' : 'Berhasil: '}</span>
+        {t.message}
+      </span>
+      <button
+        type="button"
+        onClick={() => onClose(t.id)}
+        aria-label="Tutup pemberitahuan"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-80 hover:bg-white/15 hover:opacity-100"
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 

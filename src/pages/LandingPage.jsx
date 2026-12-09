@@ -12,11 +12,12 @@ import { calculateChannelProfit } from '../utils/calculations.js';
 // bukan ditulis tangan, dan selalu diberi label "contoh" di halaman.
 const EXAMPLE = { sellingPrice: 20000, hpp: 9000, commissionRate: 0.2, packagingCost: 1500, sellerPromotion: 1000 };
 const exampleNet = calculateChannelProfit(EXAMPLE);
+// Keluarga warna biaya (cokelat netral bertingkat), sama dengan kartu kanal di Ringkasan.
 const CUTS = [
-  { label: 'Modal bahan (HPP)', value: EXAMPLE.hpp, color: 'var(--color-ocean)' },
-  { label: `Komisi aplikasi ${formatPercent(EXAMPLE.commissionRate)}`, value: EXAMPLE.sellingPrice * EXAMPLE.commissionRate, color: 'var(--color-brand)' },
-  { label: 'Kemasan', value: EXAMPLE.packagingCost, color: 'var(--color-warning)' },
-  { label: 'Promo ditanggung penjual', value: EXAMPLE.sellerPromotion, color: '#B08A74' },
+  { label: 'Modal bahan (HPP)', value: EXAMPLE.hpp, color: 'var(--color-cost-modal)' },
+  { label: `Komisi aplikasi ${formatPercent(EXAMPLE.commissionRate)}`, value: EXAMPLE.sellingPrice * EXAMPLE.commissionRate, color: 'var(--color-cost-komisi)' },
+  { label: 'Kemasan', value: EXAMPLE.packagingCost, color: 'var(--color-cost-biaya)' },
+  { label: 'Promo ditanggung penjual', value: EXAMPLE.sellerPromotion, color: 'var(--color-cost-promo)' },
 ];
 const pct = (v) => `${(v / EXAMPLE.sellingPrice) * 100}%`;
 
@@ -64,7 +65,7 @@ export default function LandingPage() {
             </h1>
             <p className="ub-after mt-6 max-w-lg text-lg leading-relaxed text-muted" style={{ transitionDelay: '350ms' }}>
               Lihat untung asli tiap penjualan setelah modal bahan, komisi GoFood, GrabFood, ShopeeFood, kemasan, dan promo.
-              Plus berapa gaji yang aman kamu ambil bulan ini.
+              Plus Gaji Aman: berapa yang masih boleh kamu ambil bulan ini.
             </p>
             <div className="ub-after mt-8 flex flex-wrap gap-3" style={{ transitionDelay: '450ms' }}>
               <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
@@ -94,7 +95,7 @@ export default function LandingPage() {
           label="Kanal yang dihitung"
           className="border-y border-ink bg-ink py-4 text-xl font-extrabold tracking-[-0.02em] text-white sm:py-5 sm:text-3xl"
           items={['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee',
-            <span key="t" className="text-[#FDBA74]">Omzet ≠ untung</span>]}
+            <span key="t" className="text-brand-light">Omzet ≠ untung</span>]}
         />
 
         {/* Tesis dalam satu kalimat besar, lalu penyebabnya sebagai daftar bernomor. */}
@@ -170,7 +171,7 @@ export default function LandingPage() {
               [Store, 'Untung per kanal', 'Untung bersih tiap kanal setelah komisi, kemasan, dan promo, berdampingan dengan jualan langsung.'],
               [PackageCheck, 'HPP otomatis', 'Masukkan bahan dan takarannya. Modal per porsi terhitung sendiri.'],
               [Calculator, 'Harga jual minimum', 'Harga terendah yang masih memenuhi target margin di tiap kanal.'],
-              [PiggyBank, 'Gaji aman', 'Berapa yang boleh kamu ambil bulan ini tanpa mengganggu modal dan dana cadangan.'],
+              [PiggyBank, 'Gaji Aman', 'Berapa yang masih boleh kamu ambil bulan ini tanpa mengganggu modal dan dana cadangan.'],
             ].map(([Icon, title, desc], i) => (
               <Reveal key={title} delay={i * 70} className="border-t-2 border-ink pt-5">
                 <h3 className="flex items-center gap-2.5 text-lg font-bold">
@@ -194,7 +195,7 @@ export default function LandingPage() {
               {[
                 ['Catat produk dan modal', 'Produk beserta bahan dan harganya.'],
                 ['Atur kanal penjualan', 'Komisi, kemasan, dan promo tiap kanal.'],
-                ['Lihat untung dan gaji aman', 'Ringkasan langsung menampilkan angka sebenarnya.'],
+                ['Lihat untung dan Gaji Aman','Ringkasan langsung menampilkan angka sebenarnya.'],
               ].map(([title, desc], i) => (
                 <Reveal as="li" key={title} delay={i * 120} className="relative">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-lg font-bold text-white ring-8 ring-surface">
