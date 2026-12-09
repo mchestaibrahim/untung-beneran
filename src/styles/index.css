@@ -191,6 +191,29 @@ p, li {
 }
 .ub-loadbar { animation: ub-loadbar 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
 
+/* Skeleton memuat: kilau hangat menyapu (terang di permukaan biasa, transparan di permukaan gelap). */
+@keyframes ub-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.ub-skel,
+.ub-skel-dark {
+  background-size: 200% 100%;
+  animation: ub-shimmer 1.5s ease-in-out infinite;
+}
+.ub-skel { background-image: linear-gradient(90deg, #F1E4D8 0%, #FBF3EC 50%, #F1E4D8 100%); }
+.ub-skel-dark { background-image: linear-gradient(90deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.10) 100%); }
+
+/* Bar yang tumbuh dari kiri saat pertama tampil (panel untung). */
+@keyframes ub-bar-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.ub-bar-in {
+  transform-origin: left center;
+  animation: ub-bar-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
 /* Pita teks berjalan. */
 @keyframes ub-marquee {
   from { transform: translateX(0); }
@@ -209,6 +232,8 @@ p, li {
   .ub-marquee-track { animation: none; }
   .ub-kenburns { animation: none; transform: scale(1.08); }
   .ub-loadbar { animation: none; width: 100%; opacity: 0.5; }
+  .ub-skel, .ub-skel-dark { animation: none; }
+  .ub-bar-in { animation: none; }
 }
 
 /* Scrollbar, caret, dan seleksi ikut palet hangat (bukan abu-abu bawaan browser). */

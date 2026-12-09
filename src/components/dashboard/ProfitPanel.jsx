@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { formatRupiah, formatPercent } from '../../utils/currency.js';
+import { useCountUp } from '../../hooks/useCountUp.js';
 
 // Panel pembuka dashboard. Kiri: satu angka yang memimpin (untung bersih bulan ini)
 // dengan omzet & margin sebagai konteksnya. Kanan: ke mana untung itu dibagi, mengikuti
@@ -44,6 +45,9 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
   ];
   const loss = net < 0;
   const marginLabel = `${(margin * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+  // Dua angka utama menghitung naik saat panel tampil (versi animasi aria-hidden, nilai akhir untuk pembaca layar).
+  const netShown = useCountUp(net);
+  const safeShown = useCountUp(safe, { duration: 1100 });
 
   return (
     <section
@@ -58,14 +62,15 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
           {loss ? 'Rugi bersih bulan ini' : 'Untung bersih bulan ini'}
         </h2>
         <p className="mt-2 whitespace-nowrap text-[2.5rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-5xl xl:text-[3.5rem]">
-          {formatRupiah(net)}
+          <span aria-hidden="true">{formatRupiah(netShown)}</span>
+          <span className="sr-only">{formatRupiah(net)}</span>
         </p>
 
         {/* Tesis produk dalam satu bar: dari seluruh omzet, segini yang benar-benar jadi untung. */}
         <div className="mt-6">
           <div className="flex h-2.5 overflow-hidden rounded-full bg-white/20" role="img"
             aria-label={`Untung bersih ${marginLabel} dari omzet ${formatRupiah(gross)}.`}>
-            <span className="rounded-full bg-white" style={{ width: `${Math.max(0, Math.min(1, margin)) * 100}%` }} />
+            <span className="ub-bar-in rounded-full bg-white" style={{ width: `${Math.max(0, Math.min(1, margin)) * 100}%` }} />
           </div>
           <p className="mt-2.5 text-sm text-white/85">
             <span className="font-bold text-white tabular-nums">{marginLabel}</span> dari omzet{' '}
@@ -89,7 +94,8 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
           <h2 className="text-sm font-semibold tracking-normal text-ink">Gaji yang masih boleh kamu ambil</h2>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink sm:text-4xl">
-              {formatRupiah(safe)}
+              <span aria-hidden="true">{formatRupiah(safeShown)}</span>
+              <span className="sr-only">{formatRupiah(safe)}</span>
             </p>
             <Link to="/dompet" className={salaryState === 'open' ? 'ub-btn-secondary px-3.5 py-2 text-sm' : GHOST_BTN}>
               {salaryState === 'open' ? 'Ambil gaji' : 'Lihat dompet'} <ArrowRight size={16} aria-hidden="true" />
@@ -113,7 +119,7 @@ export default function ProfitPanel({ net, gross, margin, summary, business, jus
             </h3>
             {/* Lebar segmen sebanding nilainya (flex-grow); segmen bukan nol minimal 6px agar tetap terlihat. */}
             <div
-              className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded"
+              className="ub-bar-in mt-3 flex h-3 gap-0.5 overflow-hidden rounded"
               role="img"
               aria-label={`Dari untung ${formatRupiah(allocNet)}: ${parts.map((p) => `${p.label} ${formatRupiah(p.value)}`).join(', ')}.`}
             >

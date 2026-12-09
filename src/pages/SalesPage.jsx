@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Minus, X, Trash2, Search, Receipt } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import Spinner from '../components/common/Spinner.jsx';
+import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
@@ -83,7 +83,7 @@ export default function SalesPage() {
     catch (e) { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); }
   };
 
-  if (loading) return <div className="py-16"><Spinner /></div>;
+  if (loading) return <PageSkeleton />;
 
   return (
     <div className="space-y-5">

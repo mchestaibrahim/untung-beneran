@@ -40,6 +40,13 @@ export default function LoginPage() {
     doLogin(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
   };
 
+  // Unduh kerangka aplikasi & Ringkasan selagi pengguna mengisi form, supaya setelah
+  // login tidak ada jeda memuat kode. Gagal diam-diam: nanti tetap diunduh saat dibutuhkan.
+  useEffect(() => {
+    import('../components/layout/AppLayout.jsx').catch(() => {});
+    import('./DashboardPage.jsx').catch(() => {});
+  }, []);
+
   // Dari tombol "Coba Demo" di landing (/masuk?demo=1): langsung login demo.
   // Ref mencegah login dobel saat React StrictMode menjalankan efek dua kali.
   const [params] = useSearchParams();

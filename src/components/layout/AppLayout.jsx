@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import Spinner from '../common/Spinner.jsx';
+import { DashboardSkeleton, PageSkeleton } from '../common/Skeleton.jsx';
 import {
   LayoutDashboard, Package, Store, Receipt, Wallet, Settings, LogOut, Menu, X,
 } from 'lucide-react';
@@ -99,7 +99,7 @@ export default function AppLayout() {
           <span className="font-bold text-brand-strong">Untung Beneran</span>
         </header>
         <main id="konten" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
-          <Suspense fallback={<div className="py-16"><Spinner /></div>}>
+          <Suspense fallback={pathname.startsWith('/dashboard') ? <DashboardSkeleton /> : <PageSkeleton />}>
             <Outlet />
           </Suspense>
         </main>

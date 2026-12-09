@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, X, PackagePlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import Spinner from '../components/common/Spinner.jsx';
+import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
@@ -45,7 +45,7 @@ export default function ProductsPage() {
     } catch (e) { toast.error(friendlyError(e, 'Produk belum terhapus. Coba lagi.')); }
   };
 
-  if (loading) return <div className="py-16"><Spinner /></div>;
+  if (loading) return <PageSkeleton />;
 
   return (
     <div className="space-y-5">

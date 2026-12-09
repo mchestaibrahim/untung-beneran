@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Store, Calculator } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import Spinner from '../components/common/Spinner.jsx';
+import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
@@ -63,7 +63,7 @@ export default function ChannelsPage() {
     } catch (e) { toast.error(friendlyError(e, 'Harga kanal belum tersimpan. Coba lagi.')); }
   };
 
-  if (loading) return <div className="py-16"><Spinner /></div>;
+  if (loading) return <PageSkeleton />;
 
   const product = products.find((p) => p.id === calcProduct);
   const hpp = product ? calculateHPP(product.ingredients) : 0;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Wallet, ShieldCheck, User, Store, HandCoins, X, Info, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import Spinner from '../components/common/Spinner.jsx';
+import { Bone } from '../components/common/Skeleton.jsx';
 import StatCard from '../components/common/StatCard.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
@@ -65,7 +65,19 @@ export default function WalletPage() {
         </div>
       </div>
 
-      {loading ? <div className="py-16"><Spinner /></div> : loadError ? (
+      {loading ? (
+        <div role="status" className="space-y-4">
+          <span className="sr-only">Memuat…</span>
+          <div className="ub-card space-y-4 bg-ink p-5 sm:p-6">
+            <span aria-hidden="true" className="ub-skel-dark block h-4 w-44 rounded-lg" />
+            <span aria-hidden="true" className="ub-skel-dark block h-10 w-60 max-w-full rounded-lg" />
+            <span aria-hidden="true" className="ub-skel-dark block h-2 w-full rounded-full" />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-24 rounded-card" />)}
+          </div>
+        </div>
+      ) : loadError ? (
         <section className="ub-card p-5 sm:p-6" role="alert">
           <h2 className="text-lg font-bold">Data belum bisa dimuat</h2>
           <p className="mt-1 text-sm text-muted">{loadError}</p>

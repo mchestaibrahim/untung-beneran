@@ -7,7 +7,7 @@ import {
 import ChannelBreakdown from '../components/dashboard/ChannelBreakdown.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
-import Spinner from '../components/common/Spinner.jsx';
+import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
 import { formatRupiah, formatRupiahCompact } from '../utils/currency.js';
 import { formatShortDate, formatMonthYear, toLocalISODate } from '../utils/date.js';
@@ -67,7 +67,7 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [business]);
 
-  if (loading) return <div className="py-16"><Spinner /></div>;
+  if (loading) return <DashboardSkeleton />;
 
   const hasSales = sales.length > 0;
   const needsProduct = !loadError && !hasSales && productCount === 0;

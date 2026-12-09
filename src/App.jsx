@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import Spinner from './components/common/Spinner.jsx';
+import { AppShellSkeleton } from './components/common/Skeleton.jsx';
 
 // Landing dimuat langsung (halaman pertama juri). Halaman lain dipecah per
 // rute supaya unduhan awal kecil; Recharts ikut terpisah bersama Dashboard.
@@ -17,11 +18,21 @@ const SalesPage = lazy(() => import('./pages/SalesPage.jsx'));
 const WalletPage = lazy(() => import('./pages/WalletPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
 
-const PageFallback = () => (
-  <div className="flex h-screen items-center justify-center">
-    <Spinner />
-  </div>
-);
+const APP_PATHS = ['/dashboard', '/produk', '/kanal', '/penjualan', '/dompet', '/pengaturan'];
+
+// Saat potongan kode halaman masih diunduh: rute aplikasi memakai kerangka aplikasi
+// (sama dengan yang tampil saat sesi dicek), rute publik memakai penanda bermerek.
+function PageFallback() {
+  const { pathname } = useLocation();
+  if (APP_PATHS.some((p) => pathname.startsWith(p))) {
+    return <AppShellSkeleton dashboard={pathname.startsWith('/dashboard')} />;
+  }
+  return (
+    <div className="flex h-screen items-center justify-center">
+      <Spinner />
+    </div>
+  );
+}
 
 export default function App() {
   return (
