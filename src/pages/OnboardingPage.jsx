@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Store, Check, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { createBusiness, DEFAULT_CHANNELS } from '../services/businessService.js';
+import { friendlyError } from '../services/errorMessage.js';
 import { validateWalletAllocation } from '../utils/validators.js';
 import { useToast } from '../components/common/Toast.jsx';
 
@@ -42,7 +43,7 @@ export default function OnboardingPage() {
       toast.success('Usaha berhasil dibuat!');
       navigate('/dashboard');
     } catch (e) {
-      setError(e.message || 'Gagal menyimpan. Coba lagi.');
+      setError(friendlyError(e, 'Gagal menyimpan. Coba lagi.'));
     } finally {
       setBusy(false);
     }
@@ -51,84 +52,96 @@ export default function OnboardingPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-lg">
-        <div className="mb-6 text-center">
-          <span className="text-xl font-extrabold text-primary">Untung Beneran</span>
-          <div className="mx-auto mt-4 flex max-w-xs items-center justify-between">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="flex flex-1 items-center">
-                <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-                  step >= n ? 'bg-primary text-white' : 'bg-slate-200 text-muted'
-                }`}>
-                  {step > n ? <Check size={16} /> : n}
-                </span>
-                {n < 3 && <span className={`h-0.5 flex-1 ${step > n ? 'bg-primary' : 'bg-slate-200'}`} />}
-              </div>
-            ))}
+        <div className="mb-6">
+          <span className="text-xl font-extrabold tracking-tight text-brand-strong">Untung Beneran</span>
+          <div className="mt-5 flex items-center gap-3">
+            <ol className="flex flex-1 gap-1.5" aria-hidden="true">
+              {[1, 2, 3].map((n) => (
+                <li key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${step >= n ? 'bg-ink' : 'bg-line'}`} />
+              ))}
+            </ol>
+            <p className="shrink-0 text-sm font-semibold text-muted" aria-live="polite">Langkah {step} dari 3</p>
           </div>
         </div>
 
         <div className="ub-card p-6 sm:p-8">
           {step === 1 && (
-            <>
-              <h1 className="text-xl font-bold">Nama usahamu?</h1>
+            <form key="s1" className="ub-rise" onSubmit={(e) => { e.preventDefault(); if (businessName.trim()) setStep(2); }}>
+              <h1 className="text-2xl font-extrabold tracking-[-0.02em]">
+                <label htmlFor="business-name">Nama usahamu?</label>
+              </h1>
               <p className="mt-1 text-sm text-muted">Contoh: Warung Sambal Bu Rina.</p>
-              <input autoFocus className="ub-input mt-5" value={businessName}
+              <input id="business-name" autoFocus className="ub-input mt-5" value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)} placeholder="Nama usaha" />
               <div className="mt-6 flex justify-end">
-                <button disabled={!businessName.trim()} onClick={() => setStep(2)} className="ub-btn-primary">
-                  Lanjut <ArrowRight size={18} />
+                <button type="submit" disabled={!businessName.trim()} className="ub-btn-primary min-h-[44px]">
+                  Lanjut <ArrowRight size={18} aria-hidden="true" />
                 </button>
               </div>
-            </>
+            </form>
           )}
 
           {step === 2 && (
-            <>
-              <h1 className="text-xl font-bold">Jualan lewat mana saja?</h1>
+            <div key="s2" className="ub-rise">
+              <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Jualan lewat mana saja?</h1>
               <p className="mt-1 text-sm text-muted">Pilih kanal yang kamu pakai. Bisa diubah nanti.</p>
-              <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <div className="mt-5 grid grid-cols-2 gap-2.5" role="group" aria-label="Kanal penjualan">
                 {CHANNEL_OPTIONS.map((name) => {
                   const active = channels.includes(name);
                   return (
-                    <button key={name} type="button" onClick={() => toggleChannel(name)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition-colors ${
-                        active ? 'border-secondary bg-secondary/10 text-secondary' : 'border-slate-200 text-ink hover:bg-slate-50'
+                    <button key={name} type="button" onClick={() => toggleChannel(name)} aria-pressed={active}
+                      className={`flex min-h-[48px] items-center gap-2 rounded-xl border px-3 text-left text-sm font-semibold transition-colors ${
+                        active ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-brand/40'
                       }`}>
-                      <Store size={16} /> {name}
-                      {active && <Check size={16} className="ml-auto" />}
+                      <Store size={16} className="shrink-0" aria-hidden="true" /> {name}
+                      {active && <Check size={16} className="ml-auto shrink-0" aria-hidden="true" />}
                     </button>
                   );
                 })}
               </div>
               <div className="mt-6 flex justify-between">
-                <button onClick={() => setStep(1)} className="ub-btn-ghost"><ArrowLeft size={18} /> Kembali</button>
-                <button disabled={channels.length === 0} onClick={() => setStep(3)} className="ub-btn-primary">
-                  Lanjut <ArrowRight size={18} />
+                <button type="button" onClick={() => setStep(1)} className="ub-btn-ghost min-h-[44px]"><ArrowLeft size={18} aria-hidden="true" /> Kembali</button>
+                <button type="button" disabled={channels.length === 0} onClick={() => setStep(3)} className="ub-btn-primary min-h-[44px]">
+                  Lanjut <ArrowRight size={18} aria-hidden="true" />
                 </button>
               </div>
-            </>
+            </div>
           )}
 
           {step === 3 && (
-            <>
-              <h1 className="text-xl font-bold">Atur pembagian untung</h1>
-              <p className="mt-1 text-sm text-muted">Dari untung bersih, berapa yang disisihkan?</p>
-              <div className="mt-5 space-y-5">
-                <Slider label="Dana Cadangan" value={reservePct} onChange={setReservePct} color="accent-warning" />
-                <Slider label="Gaji Pemilik" value={salaryPct} onChange={setSalaryPct} color="accent-secondary" />
-                <div className="rounded-xl bg-canvas p-3 text-sm">
-                  <span className="text-muted">Sisa untuk Usaha: </span>
-                  <span className={`font-bold ${remaining < 0 ? 'text-loss' : 'text-profit'}`}>{remaining}%</span>
+            <div key="s3" className="ub-rise">
+              <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Atur pembagian untung</h1>
+              <p className="mt-1 text-sm text-muted">Dari setiap untung bersih, berapa yang disisihkan?</p>
+
+              {/* Pratinjau pembagian: ikut berubah saat slider digeser. */}
+              <div className="mt-5" aria-hidden="true">
+                <div className="flex h-3 overflow-hidden rounded-full bg-canvas">
+                  <span className="h-full bg-warning transition-[width] duration-300" style={{ width: `${reservePct}%` }} />
+                  <span className="h-full bg-brand transition-[width] duration-300" style={{ width: `${Math.min(salaryPct, 100 - reservePct)}%` }} />
+                  <span className="h-full bg-profit transition-[width] duration-300" style={{ width: `${Math.max(remaining, 0)}%` }} />
                 </div>
               </div>
-              {error && <p className="mt-4 rounded-lg bg-loss/10 px-3 py-2 text-sm text-loss">{error}</p>}
+
+              <div className="mt-5 space-y-5">
+                <Slider id="reserve" label="Dana cadangan" swatch="bg-warning" value={reservePct} onChange={setReservePct} color="accent-warning" />
+                <Slider id="salary" label="Gaji pemilik" swatch="bg-brand" value={salaryPct} onChange={setSalaryPct} color="accent-brand" />
+                <div className="flex items-center justify-between rounded-xl bg-canvas p-3 text-sm">
+                  <span className="flex items-center gap-2 font-medium">
+                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-profit" /> Sisa untuk usaha
+                  </span>
+                  <span className={`font-bold tabular-nums ${remaining < 0 ? 'text-loss' : 'text-profit'}`}>
+                    {remaining < 0 ? `Kelebihan ${-remaining}%` : `${remaining}%`}
+                  </span>
+                </div>
+              </div>
+              {error && <p role="alert" className="mt-4 rounded-lg bg-loss/10 px-3 py-2 text-sm font-medium text-loss">{error}</p>}
               <div className="mt-6 flex justify-between">
-                <button onClick={() => setStep(2)} className="ub-btn-ghost"><ArrowLeft size={18} /> Kembali</button>
-                <button disabled={busy || remaining < 0} onClick={finish} className="ub-btn-primary">
-                  {busy ? 'Menyimpan…' : 'Selesai'} <Check size={18} />
+                <button type="button" onClick={() => setStep(2)} className="ub-btn-ghost min-h-[44px]"><ArrowLeft size={18} aria-hidden="true" /> Kembali</button>
+                <button type="button" disabled={busy || remaining < 0} onClick={finish} className="ub-btn-primary min-h-[44px]">
+                  {busy ? 'Menyimpan…' : 'Selesai'} <Check size={18} aria-hidden="true" />
                 </button>
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -136,15 +149,17 @@ export default function OnboardingPage() {
   );
 }
 
-function Slider({ label, value, onChange, color }) {
+function Slider({ id, label, swatch, value, onChange, color }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="font-bold text-ink">{value}%</span>
+        <label htmlFor={id} className="flex items-center gap-2 font-medium">
+          <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${swatch}`} /> {label}
+        </label>
+        <span className="font-bold tabular-nums text-ink">{value}%</span>
       </div>
-      <input type="range" min="0" max="100" step="5" value={value}
-        onChange={(e) => onChange(Number(e.target.value))} className={`w-full ${color}`} />
+      <input id={id} type="range" min="0" max="100" step="5" value={value} aria-valuetext={`${value} persen`}
+        onChange={(e) => onChange(Number(e.target.value))} className={`h-11 w-full cursor-pointer ${color}`} />
     </div>
   );
 }

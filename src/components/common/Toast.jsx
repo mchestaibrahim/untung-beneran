@@ -12,7 +12,8 @@ export function ToastProvider({ children }) {
     (message, type = 'success') => {
       const id = Math.random().toString(36).slice(2);
       setToasts((t) => [...t, { id, message, type }]);
-      setTimeout(() => remove(id), 3500);
+      // Error tetap tampil sampai ditutup, supaya tidak terlewat saat pengguna sedang melayani pembeli.
+      if (type !== 'error') setTimeout(() => remove(id), 3500);
     },
     [remove]
   );
@@ -25,18 +26,33 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      {/* HP: muncul di atas layar, jadi tidak menutupi tombol Simpan di sheet atau tombol yang menempel di bawah. */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:items-end"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-white shadow-card ${
-              t.type === 'error' ? 'bg-loss' : 'bg-profit'
+            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
+              t.type === 'error' ? 'bg-loss-strong' : 'bg-profit-strong'
             }`}
           >
-            {t.type === 'error' ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
-            <span>{t.message}</span>
-            <button onClick={() => remove(t.id)} className="ml-2 opacity-80 hover:opacity-100">
-              <X size={16} />
+            {t.type === 'error'
+              ? <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
+              : <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />}
+            <span className="flex-1 py-1.5">
+              <span className="sr-only">{t.type === 'error' ? 'Gagal: ' : 'Berhasil: '}</span>
+              {t.message}
+            </span>
+            <button
+              type="button"
+              onClick={() => remove(t.id)}
+              aria-label="Tutup pemberitahuan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-80 hover:bg-white/15 hover:opacity-100"
+            >
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         ))}

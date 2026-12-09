@@ -1,26 +1,58 @@
 /** @type {import('tailwindcss').Config} */
+
+// ── Dunia visual: "Sambal Matah" ──────────────────────────────────────────
+// Hangat & berani tapi profesional. Latar linen hangat, tinta cokelat gelap,
+// aksen terracotta (brand), untung emerald, peringatan kunyit, rugi merah ceri.
+//
+// Warna ISIAN (bar, tint pill, ikon) memakai nada DEFAULT yang lebih terang.
+// Warna TEKS memakai varian "strong" yang lebih gelap agar lolos WCAG AA
+// (>= 4.5:1) di atas putih, linen, dan tint 10% warna mana pun.
+// Diukur di atas putih: brand 4.9+, profit 5.0+, warning 5.6+, loss 6.4+, muted 4.7+.
+const strong = {
+  brand: '#9A3412',   // terracotta gelap untuk teks  (#C2410C hanya 4.0:1)
+  profit: '#047857',  // emerald
+  warning: '#854D0E', // kunyit gelap
+  loss: '#BE123C',    // merah ceri
+};
+
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        primary: '#0B3C5D', // Dark Ocean Blue
-        secondary: '#1CA7A6', // Teal
-        profit: '#2E9E5B', // Green
-        loss: '#D64545', // Red
-        warning: '#F2A93B', // Yellow Orange
-        canvas: '#F5F8FA', // Background
-        ink: '#1F2933', // Main Text
-        muted: '#6B7785', // Secondary Text
+        // Identitas: terracotta. Dipakai untuk aksi utama, logo, highlight.
+        // action: isi tombol bertulisan putih (#EA580C + putih hanya 3,6:1; #C2410C ≈ 5,2:1).
+        brand: { DEFAULT: '#EA580C', action: '#C2410C', strong: strong.brand, deep: '#7C2D12' },
+        // Status (selalu didampingi teks/ikon, bukan warna saja).
+        profit: { DEFAULT: '#10B981', strong: strong.profit }, // untung
+        loss: { DEFAULT: '#E11D48', strong: strong.loss },     // rugi
+        warning: { DEFAULT: '#F59E0B', strong: strong.warning }, // peringatan
+        // Aksen pendukung: biru laut dalam (nuansa tema lomba "the Deep").
+        ocean: { DEFAULT: '#0E7490', strong: '#115E67' },
+        // Permukaan & teks.
+        canvas: '#FBF3EC',  // linen hangat (latar aplikasi)
+        surface: '#FFFFFF', // kartu
+        ink: '#2A1711',     // teks utama (cokelat gelap, bukan hitam netral)
+        muted: '#8A6A57',   // teks sekunder hangat (4.7:1 di atas putih & linen)
+        line: '#EADBCE',    // garis/pembatas hangat
       },
+      // text-brand / text-profit / text-warning / text-loss otomatis varian gelap.
+      // Ditulis sebagai objek agar text-*-strong tetap ada (string polos menimpa seluruh grup).
+      textColor: Object.fromEntries(
+        Object.entries(strong).map(([k, v]) => [k, { DEFAULT: v, strong: v }]),
+      ),
       borderRadius: {
-        card: '1rem',
+        card: '1.25rem',
+        pill: '999px',
       },
       boxShadow: {
-        card: '0 1px 3px rgba(15,60,93,0.08), 0 4px 12px rgba(15,60,93,0.06)',
+        // Bayangan hangat (bukan abu-abu) dengan offset + blur lembut.
+        card: '0 1px 2px rgba(74,34,18,0.05), 0 8px 24px -8px rgba(74,34,18,0.10)',
+        'card-lg': '0 2px 4px rgba(74,34,18,0.06), 0 16px 40px -12px rgba(74,34,18,0.16)',
+        pop: '0 12px 32px -8px rgba(234,88,12,0.28)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['Manrope', 'Manrope Fallback', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
     },
   },

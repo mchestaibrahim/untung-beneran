@@ -3,7 +3,13 @@ import { Plus, Pencil, Trash2, X, Store, Calculator } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import Spinner from '../components/common/Spinner.jsx';
 import { useToast } from '../components/common/Toast.jsx';
-import { formatRupiah, parseRupiah } from '../utils/currency.js';
+import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
+import RupiahInput from '../components/common/RupiahInput.jsx';
+import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
+import { friendlyError } from '../services/errorMessage.js';
+import LoadError from '../components/common/LoadError.jsx';
+import Reveal from '../components/common/Reveal.jsx';
+import { formatRupiah } from '../utils/currency.js';
 import {
   calculateHPP, calculateChannelProfit, calculateProfitMargin, calculateMinimumSellingPrice,
 } from '../utils/calculations.js';
@@ -20,13 +26,18 @@ export default function ChannelsPage() {
   const [editing, setEditing] = useState(null);
   const [calcProduct, setCalcProduct] = useState('');
 
+  const [loadError, setLoadError] = useState(null);
+
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [ch, pr] = await Promise.all([listChannels(business.id), listProducts(business.id)]);
       setChannels(ch);
       setProducts(pr);
       if (!calcProduct && pr.length) setCalcProduct(pr[0].id);
+    } catch (e) {
+      setLoadError(friendlyError(e, 'Daftar kanal belum bisa dimuat.'));
     } finally { setLoading(false); }
   };
   useEffect(() => { if (business) load(); }, [business]);
@@ -34,7 +45,7 @@ export default function ChannelsPage() {
   const onDelete = async (c) => {
     if (!confirm(`Hapus kanal "${c.name}"?`)) return;
     try { await deleteChannel(c.id); toast.success('Kanal dihapus.'); load(); }
-    catch (e) { toast.error(e.message); }
+    catch (e) { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); }
   };
 
   const savePrice = async (productId, channelId, value) => {
@@ -49,7 +60,7 @@ export default function ChannelsPage() {
         ],
       }));
       toast.success('Harga kanal tersimpan.');
-    } catch (e) { toast.error(e.message); }
+    } catch (e) { toast.error(friendlyError(e, 'Harga kanal belum tersimpan. Coba lagi.')); }
   };
 
   if (loading) return <div className="py-16"><Spinner /></div>;
@@ -60,52 +71,74 @@ export default function ChannelsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Kanal Penjualan</h1>
           <p className="text-sm text-muted">Atur komisi, kemasan, dan promo tiap kanal.</p>
         </div>
-        <button onClick={() => setEditing({})} className="ub-btn-primary"><Plus size={18} /> Tambah</button>
+        {!loadError && (
+          <button type="button" onClick={() => setEditing({})} className="ub-btn-primary min-h-[44px]">
+            <Plus size={18} aria-hidden="true" /> Tambah Kanal
+          </button>
+        )}
       </div>
 
+      {loadError ? <LoadError message={loadError} onRetry={load} /> : (
+      <>
       <div className="grid gap-3 sm:grid-cols-2">
-        {channels.map((c) => (
-          <div key={c.id} className="ub-card p-4">
-            <div className="flex items-start justify-between">
-              <h3 className="flex items-center gap-2 font-semibold"><Store size={16} className="text-secondary" /> {c.name}</h3>
-              <div className="flex gap-1">
-                <button onClick={() => setEditing(c)} className="rounded-lg p-1.5 text-muted hover:bg-slate-100"><Pencil size={16} /></button>
-                <button onClick={() => onDelete(c)} className="rounded-lg p-1.5 text-loss hover:bg-loss/10"><Trash2 size={16} /></button>
+        {channels.map((c, i) => (
+          <Reveal key={c.id} delay={(i % 2) * 80} className="ub-card p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="flex min-w-0 items-center gap-2 font-bold">
+                <Store size={16} className="shrink-0 text-brand" aria-hidden="true" /> <span className="truncate">{c.name}</span>
+              </h3>
+              <div className="-mr-2 -mt-2 flex">
+                <button type="button" onClick={() => setEditing(c)} aria-label={`Ubah kanal ${c.name}`}
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"><Pencil size={16} aria-hidden="true" /></button>
+                <button type="button" onClick={() => onDelete(c)} aria-label={`Hapus kanal ${c.name}`}
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-loss hover:bg-loss/10"><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-              <span>Komisi <b className="text-ink">{(c.commission_percentage * 100).toFixed(1)}%</b></span>
-              <span>Kemasan <b className="text-ink">{formatRupiah(c.packaging_cost)}</b></span>
-              <span>Promo <b className="text-ink">{formatRupiah(c.seller_promotion)}</b></span>
-            </div>
-          </div>
+            <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+              {[
+                ['Komisi', `${(c.commission_percentage * 100).toFixed(1).replace('.', ',')}%`],
+                ['Kemasan', formatRupiah(c.packaging_cost)],
+                ['Promo', formatRupiah(c.seller_promotion)],
+              ].map(([k, v]) => (
+                <div key={k} className="min-w-0 rounded-lg bg-canvas p-2">
+                  <dt className="text-xs text-muted">{k}</dt>
+                  <dd className="whitespace-nowrap font-bold tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
         ))}
       </div>
 
       {/* Simulasi untung per kanal untuk 1 produk */}
-      <div className="ub-card p-5">
-        <h2 className="flex items-center gap-2 font-semibold"><Calculator size={18} className="text-secondary" /> Untung per Kanal</h2>
+      <Reveal className="ub-card p-5">
+        <h2 className="flex items-center gap-2 text-base font-bold"><Calculator size={18} className="text-brand" aria-hidden="true" /> Untung per Kanal</h2>
         {products.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Tambahkan produk dulu untuk melihat simulasi untung.</p>
         ) : (
           <>
-            <select className="ub-input mt-3 max-w-xs" value={calcProduct} onChange={(e) => setCalcProduct(e.target.value)}>
+            <label htmlFor="calc-product" className="ub-label mt-3">Produk</label>
+            <select id="calc-product" className="ub-input max-w-xs" value={calcProduct} onChange={(e) => setCalcProduct(e.target.value)}>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <p className="mt-2 text-sm text-muted">
-              HPP: <b className="text-ink">{formatRupiah(hpp)}</b> · harga dasar {formatRupiah(product?.base_price)}.
-              Ubah harga jual per kanal langsung di tabel (tersimpan saat kolom ditinggalkan).
+              Modal (HPP): <b className="tabular-nums text-ink">{formatRupiah(hpp)}</b> · harga dasar <span className="tabular-nums">{formatRupiah(product?.base_price)}</span>.
+              Ubah harga jual per kanal langsung di tabel; tersimpan saat kolom ditinggalkan.
             </p>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[34rem] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-left text-muted">
-                    <th className="py-2">Kanal</th><th>Harga jual</th><th>Untung/porsi</th><th>Margin</th><th>Harga min. (target {Math.round(targetMargin * 100)}%)</th>
+                  <tr className="border-b border-line text-left text-xs font-semibold text-muted">
+                    <th scope="col" className="py-2 pr-3">Kanal</th>
+                    <th scope="col" className="pr-3">Harga jual</th>
+                    <th scope="col" className="pr-3">Untung/porsi</th>
+                    <th scope="col" className="pr-3">Margin</th>
+                    <th scope="col">Harga min. (target {Math.round(targetMargin * 100)}%)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -122,17 +155,19 @@ export default function ChannelsPage() {
                       commissionRate: c.commission_percentage, targetMargin,
                     });
                     return (
-                      <tr key={c.id} className="border-b border-slate-100">
-                        <td className="py-2">{c.name}</td>
+                      <tr key={c.id} className="border-b border-line">
+                        <th scope="row" className="py-2 pr-3 text-left font-medium">{c.name}</th>
                         <td>
                           <PriceInput key={`${product.id}-${c.id}`} value={price}
+                            aria-label={`Harga ${product.name} di ${c.name}`}
                             onCommit={(v) => savePrice(product.id, c.id, v)} />
                         </td>
-                        <td className={net >= 0 ? 'text-profit font-medium' : 'text-loss font-medium'}>
-                          {formatRupiah(net)}{net < 0 && ' ⚠️'}
+                        <td className={`pr-3 font-bold tabular-nums ${net >= 0 ? 'text-profit' : 'text-loss'}`}>
+                          {formatRupiah(net)}
+                          {net < 0 && <span className="ml-1.5 rounded-pill bg-loss/10 px-1.5 py-0.5 text-[11px]">rugi</span>}
                         </td>
-                        <td>{(margin * 100).toFixed(1)}%</td>
-                        <td>{minPrice === null ? '—' : formatRupiah(minPrice)}</td>
+                        <td className="pr-3 tabular-nums">{(margin * 100).toFixed(1).replace('.', ',')}%</td>
+                        <td className="tabular-nums">{minPrice === null ? '—' : formatRupiah(minPrice)}</td>
                       </tr>
                     );
                   })}
@@ -141,7 +176,9 @@ export default function ChannelsPage() {
             </div>
           </>
         )}
-      </div>
+      </Reveal>
+      </>
+      )}
 
       {editing !== null && (
         <ChannelModal businessId={business.id} channel={editing.id ? editing : null}
@@ -152,17 +189,14 @@ export default function ChannelsPage() {
 }
 
 /** Input harga di tabel; simpan ke server hanya saat nilainya benar-benar berubah. */
-function PriceInput({ value, onCommit }) {
-  const [draft, setDraft] = useState(String(value));
+function PriceInput({ value, onCommit, ...rest }) {
+  const [draft, setDraft] = useState(Number(value) || 0);
   const commit = () => {
-    const v = parseRupiah(draft);
-    if (v !== Number(value)) onCommit(v);
-    setDraft(String(v));
+    if (draft !== Number(value)) onCommit(draft);
   };
   return (
-    <input className="ub-input w-28 py-1.5" inputMode="numeric" value={draft}
-      onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+    <RupiahInput className="w-28 py-1.5" value={draft} onChange={setDraft} onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} {...rest} />
   );
 }
 
@@ -174,14 +208,25 @@ function ChannelModal({ businessId, channel, onClose, onSaved }) {
   const [promo, setPromo] = useState(channel?.seller_promotion || 0);
   const [busy, setBusy] = useState(false);
 
+  const [errors, setErrors] = useState({});
+  const clearError = (key) => setErrors((e) => (e[key] ? { ...e, [key]: '' } : e));
+
   const save = async () => {
-    if (!name.trim()) return toast.error('Nama kanal wajib diisi.');
-    const pc = validatePercentInput(commission, { field: 'Komisi' });
-    if (!pc.valid) return toast.error(pc.message);
+    const pc = validatePercentInput(String(commission).replace(',', '.'), { field: 'Komisi' });
+    const next = {
+      'channel-name': name.trim() ? '' : 'Isi nama kanalnya, mis. GoFood.',
+      'channel-commission': String(commission).trim() === '' ? 'Isi komisi dalam persen, mis. 20.'
+        : pc.valid ? '' : 'Komisi harus angka antara 0 dan 100.',
+    };
+    setErrors(next);
+    if (Object.values(next).some(Boolean)) {
+      focusFirstError(next, ['channel-name', 'channel-commission']);
+      return;
+    }
     setBusy(true);
     const payload = {
       name: name.trim(),
-      commission_percentage: Number(commission) / 100,
+      commission_percentage: Number(String(commission).replace(',', '.')) / 100,
       packaging_cost: Number(packaging) || 0,
       seller_promotion: Number(promo) || 0,
     };
@@ -190,29 +235,42 @@ function ChannelModal({ businessId, channel, onClose, onSaved }) {
       else await createChannel(businessId, payload);
       toast.success('Kanal tersimpan.');
       onSaved();
-    } catch (e) { toast.error(e.message); } finally { setBusy(false); }
+    } catch (e) { toast.error(friendlyError(e, 'Kanal belum tersimpan. Coba lagi.')); } finally { setBusy(false); }
   };
 
+  const dialogRef = useDialog(onClose);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      onMouseDown={closeOnBackdrop(onClose)}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="channel-modal-title"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{channel ? 'Edit Kanal' : 'Kanal Baru'}</h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-slate-100"><X size={20} /></button>
+          <h2 id="channel-modal-title" className="text-lg font-bold">{channel ? 'Edit Kanal' : 'Kanal Baru'}</h2>
+          <button type="button" onClick={onClose} aria-label="Tutup"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
+            <X size={20} aria-hidden="true" />
+          </button>
         </div>
         <div className="mt-4 space-y-3">
-          <div><label className="ub-label">Nama kanal</label>
-            <input className="ub-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="GoFood" /></div>
-          <div><label className="ub-label">Komisi (%)</label>
-            <input className="ub-input" inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="20" /></div>
-          <div><label className="ub-label">Ongkos kemasan (Rp)</label>
-            <input className="ub-input" inputMode="numeric" value={packaging} onChange={(e) => setPackaging(parseRupiah(e.target.value))} placeholder="1000" /></div>
-          <div><label className="ub-label">Promo ditanggung seller (Rp)</label>
-            <input className="ub-input" inputMode="numeric" value={promo} onChange={(e) => setPromo(parseRupiah(e.target.value))} placeholder="0" /></div>
+          <div><label htmlFor="channel-name" className="ub-label">Nama kanal</label>
+            <input id="channel-name" className="ub-input" value={name} placeholder="GoFood"
+              onChange={(e) => { setName(e.target.value); clearError('channel-name'); }}
+              {...errorProps('channel-name', errors['channel-name'])} />
+            <FieldError id="channel-name-error" message={errors['channel-name']} /></div>
+          <div><label htmlFor="channel-commission" className="ub-label">Komisi (%)</label>
+            <input id="channel-commission" className="ub-input tabular-nums" inputMode="decimal" value={commission} placeholder="20"
+              onChange={(e) => { setCommission(e.target.value); clearError('channel-commission'); }}
+              {...errorProps('channel-commission', errors['channel-commission'])} />
+            <FieldError id="channel-commission-error" message={errors['channel-commission']} /></div>
+          <div><label htmlFor="channel-packaging" className="ub-label">Ongkos kemasan (Rp)</label>
+            <RupiahInput id="channel-packaging" value={packaging} onChange={setPackaging} placeholder="1.000" /></div>
+          <div><label htmlFor="channel-promo" className="ub-label">Promo ditanggung seller (Rp)</label>
+            <RupiahInput id="channel-promo" value={promo} onChange={setPromo} placeholder="0" /></div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} className="ub-btn-ghost">Batal</button>
-          <button onClick={save} disabled={busy} className="ub-btn-primary">{busy ? 'Menyimpan…' : 'Simpan'}</button>
+          <button type="button" onClick={onClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
+          <button type="button" onClick={save} disabled={busy} className="ub-btn-primary min-h-[44px]">{busy ? 'Menyimpan…' : 'Simpan'}</button>
         </div>
       </div>
     </div>

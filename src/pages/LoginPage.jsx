@@ -65,40 +65,63 @@ export default function LoginPage() {
           <input id="password" type="password" required className="ub-input" value={password}
             onChange={(e) => setPassword(e.target.value)} placeholder="••••••" />
         </div>
-        {error && <p className="rounded-lg bg-loss/10 px-3 py-2 text-sm text-loss">{error}</p>}
-        <button type="submit" disabled={busy} className="ub-btn-primary w-full">
-          <LogIn size={18} /> {busy ? 'Memproses…' : 'Masuk'}
+        {error && <p role="alert" className="rounded-lg bg-loss/10 px-3 py-2 text-sm font-medium text-loss">{error}</p>}
+        <button type="submit" disabled={busy} className="ub-btn-primary min-h-[48px] w-full">
+          <LogIn size={18} aria-hidden="true" /> {busy ? 'Memproses…' : 'Masuk'}
         </button>
       </form>
 
       <div className="my-4 flex items-center gap-3 text-xs text-muted">
-        <span className="h-px flex-1 bg-slate-200" /> atau <span className="h-px flex-1 bg-slate-200" />
+        <span className="h-px flex-1 bg-line" aria-hidden="true" /> atau <span className="h-px flex-1 bg-line" aria-hidden="true" />
       </div>
 
-      <button onClick={onDemo} disabled={busy} className="ub-btn-secondary w-full">
-        <PlayCircle size={18} /> Coba Demo (tanpa daftar)
+      <button type="button" onClick={onDemo} disabled={busy} className="ub-btn-secondary min-h-[48px] w-full">
+        <PlayCircle size={18} aria-hidden="true" /> Coba Akun Demo (tanpa daftar)
       </button>
 
       <p className="mt-6 text-center text-sm text-muted">
-        Belum punya akun? <Link to="/daftar" className="font-semibold text-secondary">Daftar</Link>
+        Belum punya akun? <Link to="/daftar" className="font-semibold text-brand underline-offset-2 hover:underline">Daftar</Link>
       </p>
     </AuthShell>
   );
 }
 
+// Desktop: form di kiri, panel tinta berisi janji produk di kanan. HP: form saja.
 export function AuthShell({ title, subtitle, children }) {
+  useEffect(() => { document.title = `${title} · Untung Beneran`; }, [title]);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md">
-        <Link to="/" className="mb-6 block text-center text-xl font-extrabold text-primary">
-          Untung Beneran
-        </Link>
-        <div className="ub-card p-6 sm:p-8">
-          <h1 className="text-2xl font-bold">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-          <div className="mt-6">{children}</div>
+    <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(0,34rem)]">
+      <main className="flex items-center justify-center px-4 py-10 sm:px-6">
+        <div className="ub-rise w-full max-w-md">
+          <Link to="/" className="mb-8 inline-block text-xl font-extrabold tracking-tight text-brand-strong">
+            Untung Beneran
+          </Link>
+          <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-muted">{subtitle}</p>}
+          <div className="ub-card mt-6 p-6 sm:p-7">{children}</div>
         </div>
-      </div>
+      </main>
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
+        {/* Foto sate warung (Unsplash) di belakang scrim tinta: teks tetap ≥ 4.5:1. */}
+        <img src="/images/sate-700.webp" srcSet="/images/sate-700.webp 700w, /images/sate-1100.webp 1100w" sizes="34rem"
+          alt="" width={1100} height={1400} decoding="async"
+          className="ub-kenburns absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink via-ink/80 to-ink/40" />
+        <p className="relative text-sm font-semibold uppercase tracking-[0.14em] text-white/70">Untuk UMKM kuliner</p>
+        <div className="relative">
+          <p className="text-4xl font-extrabold leading-[1.1] tracking-[-0.03em]">
+            Omzet besar belum tentu <span className="text-[#FDBA74]">untung besar.</span>
+          </p>
+          <ul className="mt-8 space-y-3 text-white/80">
+            {['Untung bersih per kanal setelah komisi', 'Modal per porsi dari harga bahan', 'Gaji yang aman diambil bulan ini'].map((t) => (
+              <li key={t} className="flex items-center gap-3">
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-profit" /> {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-sm text-white/60">Techcomfest 2027 · Foto: Unsplash</p>
+      </aside>
     </div>
   );
 }

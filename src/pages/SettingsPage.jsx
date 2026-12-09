@@ -4,24 +4,24 @@ import { Store, Wallet, Target, UserCircle, Store as ChannelIcon, ChevronRight, 
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { updateBusiness } from '../services/businessService.js';
+import { friendlyError } from '../services/errorMessage.js';
+import Reveal from '../components/common/Reveal.jsx';
 import { validatePercentInput, validateWalletAllocation } from '../utils/validators.js';
 
 // DB menyimpan rasio (0.1), form memakai persen (10).
 const toPct = (ratio) => Math.round(Number(ratio || 0) * 1000) / 10;
 const toRatio = (pct) => Math.round(Number(pct) * 100) / 10000;
 
+// Satu bagian pengaturan: ikon kecil sebaris dengan judul (tanpa kotak warna).
 function Section({ icon: Icon, title, desc, children }) {
   return (
-    <section className="ub-card p-5">
-      <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Icon size={20} /></span>
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          {desc && <p className="text-sm text-muted">{desc}</p>}
-        </div>
-      </div>
+    <Reveal as="section" className="ub-card p-5 sm:p-6">
+      <h2 className="flex items-center gap-2 text-base font-bold">
+        <Icon size={18} className="shrink-0 text-brand" aria-hidden="true" /> {title}
+      </h2>
+      {desc && <p className="mt-0.5 text-sm text-muted">{desc}</p>}
       <div className="mt-4">{children}</div>
-    </section>
+    </Reveal>
   );
 }
 
@@ -49,7 +49,7 @@ export default function SettingsPage() {
       await updateBusiness(business.id, patch);
       await refreshBusiness();
       toast.success('Pengaturan tersimpan.');
-    } catch (e) { toast.error(e.message); } finally { setBusy(''); }
+    } catch (e) { toast.error(friendlyError(e, 'Pengaturan belum tersimpan. Coba lagi.')); } finally { setBusy(''); }
   };
 
   const saveProfile = () => {
@@ -89,50 +89,65 @@ export default function SettingsPage() {
       </div>
 
       <Section icon={Store} title="Profil Usaha">
-        <label className="ub-label">Nama usaha</label>
+        <label htmlFor="set-name" className="ub-label">Nama usaha</label>
         <div className="flex gap-2">
-          <input className="ub-input" value={name} onChange={(e) => setName(e.target.value)} />
-          <button onClick={saveProfile} disabled={busy === 'profile'} className="ub-btn-primary shrink-0">Simpan</button>
+          <input id="set-name" className="ub-input" value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="button" onClick={saveProfile} disabled={busy === 'profile'} className="ub-btn-primary min-h-[44px] shrink-0">
+            {busy === 'profile' ? 'Menyimpan…' : 'Simpan'}
+          </button>
         </div>
       </Section>
 
       <Section icon={Wallet} title="Alokasi Dompet Usaha" desc="Pembagian untung bersih tiap bulan.">
+        <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
+          <span className="h-full bg-warning transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, Number(reserve) || 0))}%` }} />
+          <span className="h-full bg-brand transition-[width] duration-300" style={{ width: `${Math.min(100 - Math.min(100, Number(reserve) || 0), Math.max(0, Number(salary) || 0))}%` }} />
+          <span className="h-full bg-profit transition-[width] duration-300" style={{ width: `${remaining}%` }} />
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div><label className="ub-label">Dana Cadangan (%)</label>
-            <input type="number" min="0" max="100" className="ub-input" value={reserve} onChange={(e) => setReserve(e.target.value)} /></div>
-          <div><label className="ub-label">Gaji Pemilik (%)</label>
-            <input type="number" min="0" max="100" className="ub-input" value={salary} onChange={(e) => setSalary(e.target.value)} /></div>
-          <div><label className="ub-label">Sisa untuk Usaha</label>
-            <div className="ub-input bg-canvas text-muted">{remaining}%</div></div>
+          <div><label htmlFor="set-reserve" className="ub-label flex items-center gap-2">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-warning" /> Dana cadangan (%)</label>
+            <input id="set-reserve" type="number" inputMode="decimal" min="0" max="100" className="ub-input tabular-nums" value={reserve} onChange={(e) => setReserve(e.target.value)} /></div>
+          <div><label htmlFor="set-salary" className="ub-label flex items-center gap-2">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-brand" /> Gaji pemilik (%)</label>
+            <input id="set-salary" type="number" inputMode="decimal" min="0" max="100" className="ub-input tabular-nums" value={salary} onChange={(e) => setSalary(e.target.value)} /></div>
+          <div><p className="ub-label flex items-center gap-2">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-profit" /> Sisa untuk usaha</p>
+            <p className="ub-input bg-canvas font-bold tabular-nums text-ink" aria-live="polite">{remaining}%</p></div>
         </div>
         <div className="mt-4 flex justify-end">
-          <button onClick={saveWallet} disabled={busy === 'wallet'} className="ub-btn-primary">Simpan Alokasi</button>
+          <button type="button" onClick={saveWallet} disabled={busy === 'wallet'} className="ub-btn-primary min-h-[44px]">
+            {busy === 'wallet' ? 'Menyimpan…' : 'Simpan Alokasi'}
+          </button>
         </div>
       </Section>
 
       <Section icon={Target} title="Target Margin Untung" desc="Dipakai untuk menghitung harga jual minimum per kanal.">
-        <label className="ub-label">Target margin (%)</label>
+        <label htmlFor="set-margin" className="ub-label">Target margin (%)</label>
         <div className="flex gap-2">
-          <input type="number" min="0" max="99" className="ub-input" value={margin} onChange={(e) => setMargin(e.target.value)} />
-          <button onClick={saveMargin} disabled={busy === 'margin'} className="ub-btn-primary shrink-0">Simpan</button>
+          <input id="set-margin" type="number" inputMode="decimal" min="0" max="99" className="ub-input tabular-nums" value={margin} onChange={(e) => setMargin(e.target.value)} />
+          <button type="button" onClick={saveMargin} disabled={busy === 'margin'} className="ub-btn-primary min-h-[44px] shrink-0">
+            {busy === 'margin' ? 'Menyimpan…' : 'Simpan'}
+          </button>
         </div>
       </Section>
 
-      <Link to="/kanal" className="ub-card flex items-center justify-between p-5 transition hover:shadow-md">
-        <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-secondary/10 p-2.5 text-secondary"><ChannelIcon size={20} /></span>
+      <Reveal>
+        <Link to="/kanal" className="ub-card group flex items-center justify-between gap-3 p-5 transition-shadow hover:shadow-card-lg sm:p-6">
           <div>
-            <h2 className="font-semibold">Kanal, Komisi & Biaya Kemasan</h2>
-            <p className="text-sm text-muted">Atur komisi, kemasan, promo, dan harga per kanal.</p>
+            <h2 className="flex items-center gap-2 text-base font-bold">
+              <ChannelIcon size={18} className="shrink-0 text-brand" aria-hidden="true" /> Kanal, Komisi & Biaya Kemasan
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">Atur komisi, kemasan, promo, dan harga per kanal.</p>
           </div>
-        </div>
-        <ChevronRight className="text-muted" />
-      </Link>
+          <ChevronRight className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      </Reveal>
 
       <Section icon={UserCircle} title="Akun">
-        <p className="text-sm"><span className="text-muted">Email:</span> <b>{user?.email}</b></p>
-        <button onClick={onLogout} className="ub-btn-ghost mt-4 text-loss">
-          <LogOut size={18} /> Keluar
+        <p className="text-sm"><span className="text-muted">Email:</span> <b className="break-all">{user?.email}</b></p>
+        <button type="button" onClick={onLogout} className="ub-btn-ghost mt-4 min-h-[44px] text-loss hover:bg-loss/10">
+          <LogOut size={18} aria-hidden="true" /> Keluar
         </button>
       </Section>
     </div>

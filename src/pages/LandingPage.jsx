@@ -1,172 +1,291 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  TrendingDown, Wallet, Calculator, Store, ArrowRight, CheckCircle2,
-  PiggyBank, LineChart, PackageCheck,
-} from 'lucide-react';
-import { formatRupiah } from '../utils/currency.js';
+import { ArrowRight, Store, PackageCheck, Calculator, PiggyBank } from 'lucide-react';
+import Reveal from '../components/common/Reveal.jsx';
+import Preloader, { shouldShowIntro } from '../components/common/Preloader.jsx';
+import ParallaxImage from '../components/common/ParallaxImage.jsx';
+import Marquee from '../components/common/Marquee.jsx';
+import { formatRupiah, formatPercent } from '../utils/currency.js';
+import { calculateChannelProfit } from '../utils/calculations.js';
+
+// Contoh hitungan satu porsi. Angka untung dihitung oleh rumus aplikasi yang sama,
+// bukan ditulis tangan, dan selalu diberi label "contoh" di halaman.
+const EXAMPLE = { sellingPrice: 20000, hpp: 9000, commissionRate: 0.2, packagingCost: 1500, sellerPromotion: 1000 };
+const exampleNet = calculateChannelProfit(EXAMPLE);
+const CUTS = [
+  { label: 'Modal bahan (HPP)', value: EXAMPLE.hpp, color: 'var(--color-ocean)' },
+  { label: `Komisi aplikasi ${formatPercent(EXAMPLE.commissionRate)}`, value: EXAMPLE.sellingPrice * EXAMPLE.commissionRate, color: 'var(--color-brand)' },
+  { label: 'Kemasan', value: EXAMPLE.packagingCost, color: 'var(--color-warning)' },
+  { label: 'Promo ditanggung penjual', value: EXAMPLE.sellerPromotion, color: '#B08A74' },
+];
+const pct = (v) => `${(v / EXAMPLE.sellingPrice) * 100}%`;
+
+// Foto: Unsplash (lisensi bebas pakai), disimpan lokal di public/images. Lihat public/images/CREDITS.md.
+const img = (name, small, large) => ({
+  src: `/images/${name}-${small}.webp`,
+  srcSet: `/images/${name}-${small}.webp ${small}w, /images/${name}-${large}.webp ${large}w`,
+});
 
 export default function LandingPage() {
+  useEffect(() => { document.title = 'Untung Beneran · Hitung untung asli usaha kuliner'; }, []);
+  const [intro, setIntro] = useState(shouldShowIntro);
+  // Hero menahan animasinya sampai layar pembuka terangkat.
+  const ready = !intro;
+
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <span className="text-lg font-extrabold text-primary">Untung Beneran</span>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
-            <a href="#beranda" className="hover:text-ink">Beranda</a>
-            <a href="#fitur" className="hover:text-ink">Fitur</a>
-            <a href="#cara" className="hover:text-ink">Cara Kerja</a>
-            <a href="#tentang" className="hover:text-ink">Tentang</a>
+    <div className={`min-h-screen text-ink ${ready ? 'is-ready' : ''}`}>
+      {intro && <Preloader onDone={() => setIntro(false)} />}
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
+          <span className="text-lg font-extrabold tracking-tight text-brand-strong">Untung Beneran</span>
+          <nav aria-label="Bagian halaman" className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
+            <a href="#hitungan" className="rounded-lg px-3 py-2.5 hover:text-ink">Hitungannya</a>
+            <a href="#fitur" className="rounded-lg px-3 py-2.5 hover:text-ink">Fitur</a>
+            <a href="#cara" className="rounded-lg px-3 py-2.5 hover:text-ink">Cara Kerja</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link to="/masuk" className="ub-btn-ghost text-sm">Masuk</Link>
-            <Link to="/daftar" className="ub-btn-primary text-sm">Coba Gratis</Link>
+          <div className="flex items-center gap-1.5">
+            <Link to="/masuk" className="ub-btn-ghost min-h-[44px] text-sm text-brand-strong">Masuk</Link>
+            <Link to="/daftar" className="ub-btn-primary min-h-[44px] text-sm">Coba Gratis</Link>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section id="beranda" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
+      <main>
+        {/* Hero: tesis di kiri, struk yang terurai di kanan. */}
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-24 lg:pt-20">
           <div>
-            <span className="inline-block rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary">
-              Untuk UMKM Kuliner
-            </span>
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-              Omzet Besar Belum Tentu <span className="text-secondary">Untung Besar.</span>
+            <p className="ub-after text-sm font-semibold uppercase tracking-[0.14em] text-brand-strong">Untuk UMKM kuliner</p>
+            {/* Tiap baris naik dari balik masker, berurutan. aria-label menjaga kalimat utuh untuk pembaca layar. */}
+            <h1 aria-label="Omzet besar belum tentu untung besar."
+              className="mt-4 text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.1rem]">
+              <span className="ub-line" aria-hidden="true"><span style={{ transitionDelay: '0ms' }}>Omzet besar</span></span>
+              <span className="ub-line" aria-hidden="true"><span style={{ transitionDelay: '90ms' }}>belum tentu</span></span>
+              <span className="ub-line" aria-hidden="true"><span className="text-brand" style={{ transitionDelay: '180ms' }}>untung besar.</span></span>
             </h1>
-            <p className="mt-4 max-w-xl text-base text-muted sm:text-lg">
-              Ketahui untung sebenarnya dari setiap penjualan dan berapa gaji yang aman kamu ambil dari usaha.
+            <p className="ub-after mt-6 max-w-lg text-lg leading-relaxed text-muted" style={{ transitionDelay: '350ms' }}>
+              Lihat untung asli tiap penjualan setelah modal bahan, komisi GoFood, GrabFood, ShopeeFood, kemasan, dan promo.
+              Plus berapa gaji yang aman kamu ambil bulan ini.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/daftar" className="ub-btn-primary">
-                Mulai Sekarang <ArrowRight size={18} />
+            <div className="ub-after mt-8 flex flex-wrap gap-3" style={{ transitionDelay: '450ms' }}>
+              <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
+                Mulai Sekarang <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <Link to="/masuk?demo=1" className="ub-btn-secondary">Coba Demo</Link>
+              <Link to="/masuk?demo=1" className="ub-btn-secondary min-h-[48px] px-5">Coba Akun Demo</Link>
             </div>
           </div>
 
-          {/* Ilustrasi preview dashboard */}
-          <div className="ub-card p-5">
-            <p className="text-sm text-muted">Untung Bersih Bulan Ini</p>
-            <p className="mt-1 text-3xl font-extrabold text-profit">{formatRupiah(4875000)}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <MiniStat label="Omzet" value={formatRupiah(18200000)} tone="text-primary" />
-              <MiniStat label="Gaji Aman" value={formatRupiah(2437500)} tone="text-secondary" />
+          {/* Foto gerobak + struk contoh yang menumpuk di sudutnya. */}
+          <div className="relative lg:pl-10">
+            <ParallaxImage
+              {...img('cart-cilor', 800, 1600)}
+              sizes="(min-width: 1024px) 44vw, 100vw"
+              width={1600} height={1067} priority active={ready}
+              alt="Gerobak oranye penjual sempolan dan cilor di pinggir jalan"
+              className="aspect-[4/5] rounded-[1.75rem] sm:aspect-[16/11] lg:aspect-[4/5]"
+            />
+            <div className="relative -mt-28 px-3 sm:-mt-36 sm:px-10 lg:absolute lg:-left-6 lg:bottom-10 lg:mt-0 lg:w-[23rem] lg:px-0">
+              <ReceiptBreakdown active={ready} />
             </div>
-            <div className="mt-4 space-y-2">
-              <ChannelBar name="Offline" pct={92} color="bg-profit" />
-              <ChannelBar name="GoFood" pct={61} color="bg-warning" />
-              <ChannelBar name="ShopeeFood" pct={44} color="bg-loss" />
+          </div>
+        </section>
+
+        {/* Pita berjalan: kanal yang dihitung + tesisnya. */}
+        <Marquee
+          label="Kanal yang dihitung"
+          className="border-y border-ink bg-ink py-4 text-xl font-extrabold tracking-[-0.02em] text-white sm:py-5 sm:text-3xl"
+          items={['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee',
+            <span key="t" className="text-[#FDBA74]">Omzet ≠ untung</span>]}
+        />
+
+        {/* Tesis dalam satu kalimat besar, lalu penyebabnya sebagai daftar bernomor. */}
+        <section id="hitungan" className="border-y border-line bg-surface">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:py-24">
+            <Reveal>
+              <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.03em] sm:text-4xl">
+                Dari <span className="tabular-nums">{formatRupiah(EXAMPLE.sellingPrice)}</span> yang masuk,
+                yang benar-benar jadi milikmu cuma{' '}
+                <span className="tabular-nums text-profit-strong">{formatRupiah(exampleNet)}</span>.
+              </h2>
+              <p className="mt-4 max-w-md text-muted">
+                Itu contoh satu porsi lewat aplikasi pesan-antar. Kalau yang kamu lihat cuma omzet,
+                potongan-potongan ini nggak kelihatan sampai kas usaha terasa seret.
+              </p>
+            </Reveal>
+            <ol className="divide-y divide-line border-y border-line">
+              {[
+                ['Komisi platform menggerus untung', 'Aplikasi pesan-antar umumnya memotong belasan sampai dua puluhan persen dari tiap transaksi.'],
+                ['Uang pribadi dan usaha tercampur', 'Ambil uang dari laci tanpa batas, modal untuk belanja besok ikut terpakai.'],
+                ['Yang dipantau cuma omzet', 'Omzet naik belum tentu untung ikut naik, apalagi kalau penjualan pindah ke kanal berkomisi.'],
+                ['Hitung modal di kertas', 'Harga bahan berubah, HPP lama nggak diperbarui, margin diam-diam menipis.'],
+              ].map(([title, desc], i) => (
+                <Reveal as="li" key={title} delay={i * 80} className="flex gap-5 py-5">
+                  <span className="w-8 shrink-0 pt-0.5 text-sm font-bold tabular-nums text-brand-strong">0{i + 1}</span>
+                  <div>
+                    <h3 className="font-bold">{title}</h3>
+                    <p className="mt-1 text-sm text-muted">{desc}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Pita foto layar penuh dengan kalimat besar di atas scrim gelap. */}
+        <section className="relative" aria-labelledby="band-title">
+          <ParallaxImage
+            {...img('warung-street', 800, 1600)}
+            width={1600} height={1067} speed={0.1}
+            alt="Gerobak warung sederhana di depan tembok, dengan kursi plastik untuk pembeli"
+            className="h-[68vh] min-h-[420px] max-h-[720px]"
+          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/35 to-transparent" />
+          <Reveal className="absolute inset-x-0 bottom-0">
+            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-16">
+              <h2 id="band-title" aria-label="Dicatat di sela melayani pembeli."
+                className="max-w-3xl text-[2.1rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-white sm:text-6xl">
+                <span className="ub-line" aria-hidden="true"><span>Dicatat di sela</span></span>
+                <span className="ub-line" aria-hidden="true"><span style={{ transitionDelay: '100ms' }}>melayani pembeli.</span></span>
+              </h2>
+              <p className="mt-4 max-w-md text-white/85">
+                Pilih produk, pilih kanal, simpan. Untung bersihnya langsung terhitung, bahkan dari HP.
+              </p>
             </div>
+          </Reveal>
+        </section>
+
+        <section id="fitur" className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 lg:py-24">
+          <ParallaxImage
+            {...img('warteg', 800, 1600)}
+            sizes="(min-width: 1024px) 42vw, 100vw"
+            width={1600} height={906}
+            alt="Pembeli memesan di depan etalase warung makan"
+            className="aspect-[4/3] rounded-[1.75rem] lg:sticky lg:top-24 lg:aspect-[4/5] lg:self-start"
+          />
+          <div>
+          <Reveal>
+            <h2 className="max-w-xl text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">Yang kamu dapat</h2>
+          </Reveal>
+          <div className="mt-10 grid gap-y-8">
+            {[
+              [Store, 'Untung per kanal', 'Untung bersih tiap kanal setelah komisi, kemasan, dan promo, berdampingan dengan jualan langsung.'],
+              [PackageCheck, 'HPP otomatis', 'Masukkan bahan dan takarannya. Modal per porsi terhitung sendiri.'],
+              [Calculator, 'Harga jual minimum', 'Harga terendah yang masih memenuhi target margin di tiap kanal.'],
+              [PiggyBank, 'Gaji aman', 'Berapa yang boleh kamu ambil bulan ini tanpa mengganggu modal dan dana cadangan.'],
+            ].map(([Icon, title, desc], i) => (
+              <Reveal key={title} delay={i * 70} className="border-t-2 border-ink pt-5">
+                <h3 className="flex items-center gap-2.5 text-lg font-bold">
+                  <Icon size={20} className="text-brand-strong" aria-hidden="true" /> {title}
+                </h3>
+                <p className="mt-2 max-w-md text-muted">{desc}</p>
+              </Reveal>
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* Problem */}
-      <section className="bg-white py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">Kenapa untung terasa “nggak kerasa”?</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <ProblemCard icon={TrendingDown} title="Komisi platform menggerus untung" desc="GoFood, GrabFood, ShopeeFood potong 15–25% tiap transaksi." />
-            <ProblemCard icon={Wallet} title="Uang pribadi & usaha tercampur" desc="Ambil uang seenaknya, kas usaha jebol tanpa sadar." />
-            <ProblemCard icon={LineChart} title="Cuma lihat omzet" desc="Omzet naik, tapi untung belum tentu ikut naik." />
-            <ProblemCard icon={Calculator} title="Catatan manual ribet" desc="Hitung HPP & margin di kertas, gampang salah." />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Solution / Fitur */}
-      <section id="fitur" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-        <h2 className="text-center text-2xl font-bold sm:text-3xl">Yang kamu dapat</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <FeatureCard icon={Store} title="Untung per kanal" desc="Lihat untung bersih tiap kanal setelah komisi, kemasan, promo." />
-          <FeatureCard icon={PackageCheck} title="HPP otomatis" desc="Masukkan bahan, HPP per porsi dihitung otomatis." />
-          <FeatureCard icon={Calculator} title="Harga jual minimum" desc="Tahu harga terendah yang masih untung di tiap kanal." />
-          <FeatureCard icon={PiggyBank} title="Gaji aman" desc="Tahu berapa yang boleh kamu ambil tanpa bikin kas usaha jebol." />
-        </div>
-      </section>
-
-      {/* Cara kerja */}
-      <section id="cara" className="bg-white py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">Tiga langkah saja</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">
-            <StepCard n={1} title="Catat produk & modal" desc="Masukkan produk dan bahan-bahannya." />
-            <StepCard n={2} title="Masukkan kanal penjualan" desc="Atur komisi, kemasan, dan promo tiap kanal." />
-            <StepCard n={3} title="Lihat untung & gaji aman" desc="Dashboard langsung tampilkan angka sebenarnya." />
+        <section id="cara" className="border-y border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+            <Reveal>
+              <h2 className="text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">Tiga langkah</h2>
+            </Reveal>
+            <ol className="relative mt-10 grid gap-8 sm:grid-cols-3 sm:gap-6">
+              {/* Garis penghubung antar langkah (desktop). */}
+              <span aria-hidden="true" className="absolute left-6 right-6 top-6 hidden h-px bg-line sm:block" />
+              {[
+                ['Catat produk dan modal', 'Produk beserta bahan dan harganya.'],
+                ['Atur kanal penjualan', 'Komisi, kemasan, dan promo tiap kanal.'],
+                ['Lihat untung dan gaji aman', 'Ringkasan langsung menampilkan angka sebenarnya.'],
+              ].map(([title, desc], i) => (
+                <Reveal as="li" key={title} delay={i * 120} className="relative">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-lg font-bold text-white ring-8 ring-surface">
+                    {i + 1}
+                  </span>
+                  <h3 className="mt-4 text-lg font-bold">{title}</h3>
+                  <p className="mt-1 text-muted">{desc}</p>
+                </Reveal>
+              ))}
+            </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="ub-card bg-primary p-8 text-center sm:p-12">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">Siap tahu untung aslimu?</h2>
-          <p className="mx-auto mt-3 max-w-lg text-white/70">
-            Gratis dicoba. Nggak perlu kartu kredit. Langsung bisa pakai data contoh.
-          </p>
-          <Link to="/daftar" className="ub-btn-secondary mx-auto mt-6 w-fit">
-            Buat Akun Sekarang <ArrowRight size={18} />
-          </Link>
-        </div>
-      </section>
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+          <Reveal className="rounded-[1.75rem] bg-ink px-6 py-12 text-center sm:px-12 sm:py-16">
+            <h2 className="text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-4xl">Siap tahu untung aslimu?</h2>
+            <p className="mx-auto mt-3 max-w-md text-white/75">
+              Gratis dicoba. Mau lihat dulu? Buka akun demo yang sudah berisi contoh penjualan.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
+                Buat Akun <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link to="/masuk?demo=1" className="ub-btn min-h-[48px] border border-white/25 px-5 text-white hover:bg-white/10">
+                Coba Akun Demo
+              </Link>
+            </div>
+          </Reveal>
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer id="tentang" className="border-t border-slate-200 bg-white py-8">
-        <div className="mx-auto max-w-6xl px-4 text-center text-sm text-muted sm:px-6">
-          <p className="font-semibold text-primary">Untung Beneran</p>
-          <p className="mt-1">Aplikasi keuangan UMKM kuliner · Techcomfest 2027</p>
+      <footer className="border-t border-line py-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-sm text-muted sm:px-6">
+          <span className="font-bold text-brand-strong">Untung Beneran</span>
+          <span>Aplikasi keuangan UMKM kuliner · Techcomfest 2027 · Foto: Unsplash</span>
         </div>
       </footer>
     </div>
   );
 }
 
-function MiniStat({ label, value, tone }) {
+// Ilustrasi utama: struk satu porsi yang dipotong satu per satu sampai tersisa untung.
+// Saat terlihat, potongan muncul berurutan dan bar mengisi dari kiri.
+function ReceiptBreakdown({ active = true }) {
+  const lastDelay = 500 + CUTS.length * 220;
   return (
-    <div className="rounded-xl bg-canvas p-3">
-      <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-0.5 font-bold ${tone}`}>{value}</p>
-    </div>
-  );
-}
-function ChannelBar({ name, pct, color }) {
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="w-20 shrink-0 text-muted">{name}</span>
-      <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-        <span className={`block h-full ${color}`} style={{ width: `${pct}%` }} />
-      </span>
-    </div>
-  );
-}
-function ProblemCard({ icon: Icon, title, desc }) {
-  return (
-    <div className="ub-card p-5">
-      <span className="inline-flex rounded-xl bg-loss/10 p-2.5 text-loss"><Icon size={20} /></span>
-      <h3 className="mt-3 font-semibold">{title}</h3>
-      <p className="mt-1 text-sm text-muted">{desc}</p>
-    </div>
-  );
-}
-function FeatureCard({ icon: Icon, title, desc }) {
-  return (
-    <div className="ub-card p-5">
-      <span className="inline-flex rounded-xl bg-secondary/10 p-2.5 text-secondary"><Icon size={20} /></span>
-      <h3 className="mt-3 font-semibold">{title}</h3>
-      <p className="mt-1 text-sm text-muted">{desc}</p>
-    </div>
-  );
-}
-function StepCard({ n, title, desc }) {
-  return (
-    <div className="text-center">
-      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">
-        {n}
-      </span>
-      <h3 className="mt-3 font-semibold">{title}</h3>
-      <p className="mt-1 text-sm text-muted">{desc}</p>
+    // Bukan <Reveal>: kartu ini sudah terlihat sejak awal, jadi animasinya ikut sinyal `active`
+    // (setelah layar pembuka) agar tidak selesai diam-diam di balik intro.
+    <div className={`ub-reveal relative ${active ? 'is-in' : ''}`} style={{ transitionDelay: active ? '350ms' : undefined }}>
+      <figure className="ub-card relative overflow-hidden p-5 shadow-card-lg sm:p-6"
+        aria-label={`Contoh hitungan: harga jual ${formatRupiah(EXAMPLE.sellingPrice)}, untung bersih ${formatRupiah(exampleNet)}.`}>
+        <figcaption className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          <span>Contoh hitungan · 1 porsi via aplikasi</span>
+        </figcaption>
+
+        <div className="mt-4 flex items-baseline justify-between gap-3">
+          <span className="font-semibold">Harga jual</span>
+          <span className="text-2xl font-extrabold tabular-nums">{formatRupiah(EXAMPLE.sellingPrice)}</span>
+        </div>
+
+        {/* Bar 100% = harga jual. Tiap potongan mengisi berurutan, untung terakhir. */}
+        <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
+          {CUTS.map((c, i) => (
+            <span key={c.label} className="ub-grow h-full" style={{ '--w': pct(c.value), background: c.color, transitionDelay: `${500 + i * 220}ms` }} />
+          ))}
+          <span className="ub-grow h-full bg-profit" style={{ '--w': pct(exampleNet), transitionDelay: `${lastDelay}ms` }} />
+        </div>
+
+        <ul className="mt-5 space-y-2.5 text-sm">
+          {CUTS.map((c, i) => (
+            <li key={c.label} className="ub-step flex items-center justify-between gap-3" style={{ transitionDelay: `${500 + i * 220}ms` }}>
+              <span className="flex items-center gap-2.5 text-muted">
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: c.color }} />
+                {c.label}
+              </span>
+              <span className="font-semibold tabular-nums">−{formatRupiah(c.value)}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="ub-step mt-5 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-4"
+          style={{ transitionDelay: `${lastDelay}ms` }}>
+          <span className="font-bold">Untung beneran</span>
+          <span className="text-right">
+            <span className="block text-3xl font-extrabold tabular-nums text-profit-strong">{formatRupiah(exampleNet)}</span>
+            <span className="text-xs font-semibold text-muted">
+              {formatPercent(exampleNet / EXAMPLE.sellingPrice, 1).replace('.', ',')} dari harga jual
+            </span>
+          </span>
+        </div>
+      </figure>
     </div>
   );
 }

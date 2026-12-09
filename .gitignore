@@ -7,3 +7,6 @@ dist
 .supabase
 *.log
 .DS_Store
+# Config alat lokal (skill desain, launcher), bukan bagian aplikasi
+.claude/
+.kiro/

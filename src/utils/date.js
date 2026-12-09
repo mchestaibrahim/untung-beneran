@@ -11,6 +11,22 @@ export function toLocalISODate(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+/** "YYYY-MM-DD" -> Date lokal (tanpa geser zona waktu). */
+function fromISODate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** "2026-12-05" -> "5 Des" (sumbu grafik, daftar singkat). */
+export function formatShortDate(iso) {
+  return fromISODate(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+}
+
+/** "2026-12-05" -> "Desember 2026". */
+export function formatMonthYear(iso) {
+  return fromISODate(iso).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
 /** Rentang bulan kalender yang memuat `date`, sebagai { start, end } (YYYY-MM-DD). */
 export function currentPeriod(date = new Date()) {
   const y = date.getFullYear();

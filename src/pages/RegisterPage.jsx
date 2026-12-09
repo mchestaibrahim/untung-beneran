@@ -61,13 +61,13 @@ export default function RegisterPage() {
           <input id="confirm" type="password" required className="ub-input" value={confirm}
             onChange={(e) => setConfirm(e.target.value)} placeholder="••••••" />
         </div>
-        {error && <p className="rounded-lg bg-loss/10 px-3 py-2 text-sm text-loss">{error}</p>}
-        <button type="submit" disabled={busy} className="ub-btn-primary w-full">
-          <UserPlus size={18} /> {busy ? 'Memproses…' : 'Daftar'}
+        {error && <p role="alert" className="rounded-lg bg-loss/10 px-3 py-2 text-sm font-medium text-loss">{error}</p>}
+        <button type="submit" disabled={busy} className="ub-btn-primary min-h-[48px] w-full">
+          <UserPlus size={18} aria-hidden="true" /> {busy ? 'Memproses…' : 'Daftar'}
         </button>
       </form>
       <p className="mt-6 text-center text-sm text-muted">
-        Sudah punya akun? <Link to="/masuk" className="font-semibold text-secondary">Masuk</Link>
+        Sudah punya akun? <Link to="/masuk" className="font-semibold text-brand underline-offset-2 hover:underline">Masuk</Link>
       </p>
     </AuthShell>
   );

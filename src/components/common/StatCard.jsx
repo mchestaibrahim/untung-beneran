@@ -1,25 +1,24 @@
-export default function StatCard({ label, value, icon: Icon, tone = 'primary', hint }) {
-  const toneMap = {
-    primary: 'text-primary bg-primary/10',
-    profit: 'text-profit bg-profit/10',
-    loss: 'text-loss bg-loss/10',
-    warning: 'text-warning bg-warning/10',
-    secondary: 'text-secondary bg-secondary/10',
+// Kartu angka ringkasan. Nilai uang tidak pernah dipotong (truncate):
+// di HP kartu tampil sebagai satu baris "label ... nilai" selebar layar,
+// mulai sm label di atas, angka di bawahnya. Tanpa chip ikon: angka yang memimpin,
+// dan lebar penuh kartu tersedia untuk nominal panjang (Rp 12.345.678).
+// `featured`: kartu angka utama, diberi latar tint sesuai tone agar memimpin baris.
+// `icon` masih diterima demi kompatibilitas pemanggil, tetapi tidak dirender.
+export default function StatCard({ label, value, tone = 'primary', hint, featured = false }) {
+  const featuredMap = {
+    profit: 'border-profit/30 bg-[#F1F8F4]',
+    loss: 'border-loss/30 bg-[#FCF3F3]',
   };
+  const surface = featured ? featuredMap[tone] || '' : '';
   return (
-    <div className="ub-card p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm text-muted">{label}</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold text-ink truncate">{value}</p>
-          {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-        </div>
-        {Icon && (
-          <span className={`shrink-0 rounded-xl p-2.5 ${toneMap[tone] || toneMap.primary}`}>
-            <Icon size={20} />
-          </span>
-        )}
+    <div className={`ub-card px-4 py-3.5 sm:p-5 ${surface}`}>
+      <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+        <p className={`text-sm ${featured ? 'font-semibold text-ink' : 'font-medium text-muted'}`}>{label}</p>
+        <p className="whitespace-nowrap text-lg font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:mt-1.5 sm:text-[1.625rem] sm:leading-tight">
+          {value}
+        </p>
       </div>
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );
 }

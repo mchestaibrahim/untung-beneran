@@ -28,6 +28,19 @@ export function formatNumber(value) {
 }
 
 /**
+ * Format ringkas untuk sumbu grafik: 1400000 -> "1,4 jt", 350000 -> "350 rb".
+ */
+export function formatRupiahCompact(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n === 0) return '0';
+  const abs = Math.abs(n);
+  const fmt = (v) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(v);
+  if (abs >= 1_000_000) return `${fmt(n / 1_000_000)} jt`;
+  if (abs >= 1_000) return `${fmt(n / 1_000)} rb`;
+  return fmt(n);
+}
+
+/**
  * Format persen dari rasio desimal -> 0.2 menjadi "20%".
  * @param {number} ratio rasio desimal (0.2 = 20%)
  * @param {number} digits jumlah angka desimal
