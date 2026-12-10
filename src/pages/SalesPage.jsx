@@ -154,6 +154,8 @@ export default function SalesPage() {
   const openForm = () => { session.current = { net: 0, count: 0 }; setShowForm(true); };
   // Shortcut "N" = buka form Catat Penjualan.
   useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !pendingDelete });
+  // H7: "/" = langsung ke kotak Cari.
+  useShortcut('/', () => document.getElementById('filter-search')?.focus(), { enabled: !loading && !showForm && !pendingDelete });
 
   if (loading) return <PageSkeleton variant="list" />;
 
@@ -213,7 +215,8 @@ export default function SalesPage() {
         <div className="flex-1 min-w-[160px]"><label htmlFor="filter-search" className="ub-label text-xs">Cari</label>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input id="filter-search" type="search" className="ub-input py-2 pl-9" placeholder="Produk / catatan"
+            <input id="filter-search" type="search" className="ub-input py-2 pl-9" placeholder="Produk / catatan  ( / )"
+              aria-keyshortcuts="/"
               value={filters.search} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} />
           </div></div>
       </div>

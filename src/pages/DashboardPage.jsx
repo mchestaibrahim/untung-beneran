@@ -128,6 +128,10 @@ export default function DashboardPage() {
   useShortcut('n', openForm, {
     enabled: isCurrentMonth && loadedOnce && !loading && !loadError && productCount !== 0 && !showForm,
   });
+  // H7: ← / → ganti bulan, dalam rentang yang sama dengan MonthPicker (12 bulan ke belakang).
+  const minMonth = shiftMonth(thisMonth(), -12);
+  useShortcut('arrowleft', () => setMonth(prevMonth), { enabled: loadedOnce && !showForm && month > minMonth });
+  useShortcut('arrowright', () => setMonth(shiftMonth(month, 1)), { enabled: loadedOnce && !showForm && !isCurrentMonth });
 
   // Muat pertama: kerangka penuh. Ganti bulan: header + pemilih bulan tetap, hanya isi yang berkerangka.
   if (loading && !loadedOnce) return <DashboardSkeleton />;

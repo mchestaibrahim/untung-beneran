@@ -2,9 +2,10 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { DashboardSkeleton, PageSkeleton } from '../common/Skeleton.jsx';
 import {
-  LayoutDashboard, Package, Store, Receipt, Wallet, Settings, LogOut, Menu, X,
+  LayoutDashboard, Package, Store, Receipt, Wallet, Settings, LogOut, Menu, X, Keyboard,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useShortcut } from '../../hooks/useShortcut.js';
 import { useDialog, closeOnBackdrop } from '../../hooks/useDialog.js';
 import { useOnline } from '../../hooks/useOnline.js';
 
@@ -23,6 +24,9 @@ export default function AppLayout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const online = useOnline();
+  // H7: "?" membuka daftar shortcut dari halaman mana pun.
+  const [showKeys, setShowKeys] = useState(false);
+  useShortcut('?', () => setShowKeys(true), { enabled: !showKeys });
 
   // Judul tab browser mengikuti halaman yang sedang dibuka.
   useEffect(() => {
@@ -61,6 +65,16 @@ export default function AppLayout() {
       </nav>
       <button
         type="button"
+        onClick={() => { setOpen(false); setShowKeys(true); }}
+        aria-keyshortcuts="?"
+        className="mx-3 hidden min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white lg:flex"
+      >
+        <Keyboard size={18} aria-hidden="true" />
+        Shortcut keyboard
+        <kbd aria-hidden="true" className="ml-auto rounded border border-white/40 px-1.5 text-xs leading-5">?</kbd>
+      </button>
+      <button
+        type="button"
         onClick={handleLogout}
         className="m-3 flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white"
       >
@@ -84,6 +98,7 @@ export default function AppLayout() {
 
       {/* Sidebar HP (drawer) */}
       {open && <MobileDrawer onClose={() => setOpen(false)}>{sidebarContent}</MobileDrawer>}
+      {showKeys && <ShortcutsDialog onClose={() => setShowKeys(false)} />}
 
       {/* Konten */}
       <div className="lg:pl-64">
@@ -111,6 +126,40 @@ export default function AppLayout() {
             <Outlet />
           </Suspense>
         </main>
+      </div>
+    </div>
+  );
+}
+
+const SHORTCUTS = [
+  ['N', 'Catat penjualan', 'Ringkasan (bulan berjalan), Penjualan'],
+  ['/', 'Ke kotak Cari', 'Penjualan'],
+  ['←  →', 'Bulan sebelumnya / berikutnya', 'Ringkasan'],
+  ['Esc', 'Tutup jendela atau form', 'Semua halaman'],
+  ['?', 'Buka daftar ini', 'Semua halaman'],
+];
+
+function ShortcutsDialog({ onClose }) {
+  const ref = useDialog(onClose);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={closeOnBackdrop(onClose)}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="keys-title" className="w-full max-w-md rounded-2xl bg-white p-5 sm:p-6">
+        <div className="flex items-center justify-between">
+          <h2 id="keys-title" className="text-lg font-bold">Shortcut keyboard</h2>
+          <button type="button" onClick={onClose} aria-label="Tutup"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-1 text-sm text-muted">Tidak berlaku saat kamu sedang mengetik di kotak isian.</p>
+        <dl className="mt-4 divide-y divide-line text-sm">
+          {SHORTCUTS.map(([k, what, where]) => (
+            <div key={k} className="flex items-start gap-3 py-2.5">
+              <dt className="w-14 shrink-0"><kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 text-xs font-semibold">{k}</kbd></dt>
+              <dd className="min-w-0"><span className="font-medium text-ink">{what}</span><span className="block text-xs text-muted">{where}</span></dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   );

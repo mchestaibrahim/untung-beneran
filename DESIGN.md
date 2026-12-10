@@ -151,7 +151,15 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 Istilah: **Gaji Aman** = yang masih boleh diambil bulan ini; **jatah gaji** = % gaji × untung (total).
 Angka hero memakai `[container-type:inline-size]` + `font-size: clamp(…, 10cqi, …)` agar
 "−Rp 123.456.789" muat dari 360 px sampai kolom setengah di desktop.
-Shortcut **N** = Catat Penjualan (`useShortcut`; diabaikan saat mengetik, saat dialog terbuka, atau dengan Ctrl/Alt/Cmd).
+Shortcut (`useShortcut`; diabaikan saat mengetik, saat dialog terbuka, atau dengan Ctrl/Alt/Cmd;
+panah juga diabaikan di widget yang memakai panah sendiri: kisi bulan, grup radio, slider):
+**N** catat penjualan, **/** ke kotak Cari (Penjualan), **← →** ganti bulan (Ringkasan),
+**?** daftar shortcut (`ShortcutsDialog` di `AppLayout`, juga lewat tombol di sidebar desktop).
+Daftar di dialog adalah satu-satunya sumber; tambah shortcut baru = tambah barisnya di `SHORTCUTS`.
+
+Form penjualan menampilkan "Sering dicatat": maksimal 3 kombinasi produk + kanal yang muncul
+minimal 2 kali di data yang sudah dimuat halaman (`topCombos` di `utils/combos.js`).
+Riwayat penjualan bisa diunduh sebagai CSV (ikut filter; pemisah `;` + BOM untuk Excel Indonesia).
 
 Pesan error server selalu lewat `friendlyError()` (`src/services/errorMessage.js`), tidak pernah `e.message` mentah.
 

@@ -13,6 +13,9 @@ export function useShortcut(key, handler, { enabled = true } = {}) {
       if (e.key.toLowerCase() !== key) return;
       const el = e.target;
       if (el instanceof HTMLElement && (el.isContentEditable || el.closest('input, textarea, select'))) return;
+      // Widget yang memakai panah sendiri (kisi bulan, grup radio, slider) tidak direbut.
+      if (key.startsWith('arrow') && el instanceof HTMLElement
+        && el.closest('[role="grid"], [role="radiogroup"], [role="listbox"], [role="menu"], [role="slider"], [role="tablist"]')) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       e.preventDefault();
       ref.current();
