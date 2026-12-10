@@ -67,6 +67,38 @@ bar tampil bertumpuk. Setiap segmen tetap didampingi legenda + rupiah, jadi warn
 satu-satunya penanda. Token `alloc.taken #F2C4A6` kini hanya jadi dasar garis, tak dipakai
 sebagai isian penuh.
 
+**Status & aksi** (di luar dua keluarga data di atas):
+
+| Arti | Token | Dipakai untuk | Tidak dipakai untuk |
+|---|---|---|---|
+| Untung | `profit` | angka untung, panel hijau | dekorasi, tombol |
+| Rugi / aksi berbahaya | `loss` | angka rugi, hover/fokus tombol hapus | ikon hapus saat diam (pakai `muted`) |
+| Peringatan | `warning` | Gaji Aman hampir habis, harga di bawah modal | dana cadangan, biaya |
+| Brand / aksi utama | `brand.action` | tombol utama, fokus, bulan berjalan di `MonthPicker` | segmen bar data |
+
+Tombol hapus di semua daftar (penjualan, produk, kanal): ikon `muted` saat diam, merah
+(`loss-strong`) baru saat disorot/difokus.
+
+### Angka uang: `<Money>`
+
+`src/components/common/Money.jsx`. Selalu `tabular-nums`. `signed` = warna mengikuti
+tanda (untung hijau, rugi merah); `abs` = tanpa minus, dipakai bila kata "Rugi" sudah
+tertulis di sebelahnya. Jangan menulis ulang `x >= 0 ? 'text-profit' : 'text-loss'` di halaman.
+Kartu kecil memakai bentuk ringkas (`formatRupiahCompactLabel`, "Rp 2,1 jt") dengan angka
+lengkap di `title`/`aria-label`; angka utama selalu lengkap.
+
+### Istilah baku (satu istilah per konsep)
+
+| Konsep | Tulis | Jangan |
+|---|---|---|
+| Uang masuk sebelum biaya | omzet | pendapatan, penjualan kotor, revenue |
+| Omzet − semua biaya | untung bersih (singkat: untung) | laba, keuntungan, profit |
+| Persen untung yang jadi hak gaji | jatah gaji | gaji pemilik |
+| Jatah gaji − yang sudah diambil | Gaji Aman (huruf besar) | gaji yang aman, sisa gaji |
+| Persen untung yang disisihkan | dana cadangan | dana darurat, tabungan |
+| Sisa setelah cadangan & jatah gaji | sisa untuk usaha | sisa usaha, modal usaha |
+| Biaya bahan per porsi | modal bahan (HPP) | HPP saja tanpa penjelasan |
+
 ## Tipografi
 
 Satu keluarga: **Manrope** (variable 200–800, self-hosted `public/fonts/`).

@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
 import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
+import Money from '../components/common/Money.jsx';
 import { formatRupiah, formatRupiahCompact } from '../utils/currency.js';
 import { formatShortDate, toLocalISODate, sameDayPrevMonthCutoff, timeAgo } from '../utils/date.js';
 import { businessHealth, calculateProfitMargin } from '../utils/calculations.js';
@@ -341,10 +342,8 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <p className="shrink-0 text-right">
-                  <span className="block text-xs text-muted">untung</span>
-                  <span className={`font-bold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>
-                    {formatRupiah(untung)}
-                  </span>
+                  <span className="block text-xs text-muted">{untung < 0 ? 'rugi' : 'untung'}</span>
+                  <Money value={untung} signed className="font-bold" />
                 </p>
               </li>
             );
@@ -384,8 +383,8 @@ function PrevMonthSummary({ label, net, gross, count, onOpen }) {
     <section className="ub-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6" aria-labelledby="prev-month-title">
       <div className="min-w-0">
         <h2 id="prev-month-title" className="text-sm font-semibold text-muted">Ringkasan {label}</h2>
-        <p className={`mt-1 text-3xl font-extrabold tracking-[-0.03em] tabular-nums ${loss ? 'text-loss' : 'text-profit'}`}>
-          {loss ? 'Rugi ' : ''}{formatRupiah(Math.abs(net))}
+        <p className={`mt-1 text-3xl font-extrabold tracking-[-0.03em] ${loss ? 'text-loss' : 'text-profit'}`}>
+          {loss ? 'Rugi ' : ''}<Money value={net} abs />
         </p>
         <p className="mt-1 text-sm text-muted">
           {loss ? 'rugi' : 'untung'} bersih dari omzet <span className="tabular-nums">{formatRupiah(gross)}</span>, {count} transaksi
@@ -529,7 +528,7 @@ function DayTooltip({ active, payload, label }) {
       <p className="font-bold text-ink">{label}</p>
       <p className="tabular-nums">
         <span className="text-muted">{d.untung < 0 ? 'Rugi' : 'Untung'} </span>
-        <b className={d.untung < 0 ? 'text-loss' : 'text-profit'}>{formatRupiah(Math.abs(d.untung))}</b>
+        <Money as="b" value={d.untung} signed abs />
       </p>
       <p className="tabular-nums text-muted">Omzet {formatRupiah(d.omzet)}</p>
     </div>

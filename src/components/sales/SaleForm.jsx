@@ -12,6 +12,7 @@ import { useDialog } from '../../hooks/useDialog.js';
 import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
 import { useOnline } from '../../hooks/useOnline.js';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
+import Money from '../common/Money.jsx';
 import { priceForChannel } from '../../services/productService.js';
 import { createSale } from '../../services/salesService.js';
 
@@ -238,7 +239,7 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
               <span className={showBreakdown ? 'font-bold text-ink' : 'text-muted'}>
                 {totalNet >= 0 ? (showBreakdown ? '= Untung beneran' : 'Untung') : (showBreakdown ? '= Rugi' : 'Rugi')}{' '}
               </span>
-              <b className={`tabular-nums ${totalNet >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(Math.abs(totalNet))}</b>
+              <Money as="b" value={totalNet} signed abs />
               {omzet > 0 && (
                 <span className="text-muted tabular-nums"> · {marginPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dari omzet</span>
               )}

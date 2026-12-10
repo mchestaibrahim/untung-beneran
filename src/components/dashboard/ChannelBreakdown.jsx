@@ -1,4 +1,5 @@
 import { formatRupiah } from '../../utils/currency.js';
+import Money from '../common/Money.jsx';
 
 // Ke mana uang tiap kanal pergi: 100% = omzet kanal, dibagi jadi modal (HPP),
 // komisi platform, kemasan + promo, dan untung bersih. Tujuannya menunjukkan
@@ -97,9 +98,7 @@ export default function ChannelBreakdown({ sales }) {
                 <span className="min-w-0 truncate font-semibold text-ink">{r.name}</span>
                 <span className="whitespace-nowrap tabular-nums">
                   <span className="text-muted">{r.untung < 0 ? 'Rugi ' : 'Untung '}</span>
-                  <span className={`font-bold ${r.untung < 0 ? 'text-loss' : 'text-profit'}`}>
-                    {formatRupiah(Math.abs(r.untung))}
-                  </span>
+                  <Money value={r.untung} signed abs className="font-bold" />
                 </span>
               </div>
               <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted">

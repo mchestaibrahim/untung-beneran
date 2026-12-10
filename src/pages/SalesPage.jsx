@@ -6,6 +6,7 @@ import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import Money from '../components/common/Money.jsx';
 import SaleForm, { formatLongDate } from '../components/sales/SaleForm.jsx';
 import { useShortcut } from '../hooks/useShortcut.js';
 import { primeCatalog } from '../hooks/useCatalog.js';
@@ -202,7 +203,7 @@ export default function SalesPage() {
                 <p className="text-sm font-semibold text-ink">{formatLongDate(group.date)}</p>
                 <p className="text-right text-xs text-muted">
                   untung hari ini{' '}
-                  <span className={`font-semibold tabular-nums ${group.subtotal >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(group.subtotal)}</span>
+                  <Money value={group.subtotal} signed className="font-semibold" />
                 </p>
               </div>
               <div className="divide-y divide-line">
@@ -219,7 +220,7 @@ export default function SalesPage() {
                         {/* M7: label kecil "untung"/"rugi" seperti di dashboard, agar angka hijau/merah jelas artinya. */}
                         <span className="text-right">
                           <span className="block text-xs text-muted">{untung >= 0 ? 'untung' : 'rugi'}</span>
-                          <span className={`font-semibold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(untung)}</span>
+                          <Money value={untung} signed className="block font-semibold" />
                         </span>
                         <button type="button" onClick={() => setPendingDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
                           className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>

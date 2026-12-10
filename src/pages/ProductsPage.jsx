@@ -105,7 +105,7 @@ export default function ProductsPage() {
                     <button type="button" onClick={() => setEditing(p)} aria-label={`Ubah ${p.name}`}
                       className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"><Pencil size={16} aria-hidden="true" /></button>
                     <button type="button" onClick={() => onDelete(p)} aria-label={`Hapus ${p.name}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg text-loss hover:bg-loss/10"><Trash2 size={16} aria-hidden="true" /></button>
+                      className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
@@ -250,7 +250,7 @@ function ProductModal({ businessId, product, onClose, onSaved }) {
                   <input className="ub-input w-16 py-2 text-sm" inputMode="decimal" placeholder="Qty" aria-label={`Jumlah bahan ${idx + 1} per porsi`} value={it.quantity_per_serving}
                     onChange={(e) => setIng(idx, 'quantity_per_serving', Number(e.target.value) || 0)} />
                   <button type="button" onClick={() => removeIng(idx)} aria-label={`Hapus bahan ${idx + 1}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-lg text-loss hover:bg-loss/10"><Trash2 size={16} aria-hidden="true" /></button>
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
               ))}
             </div>

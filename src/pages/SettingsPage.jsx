@@ -59,7 +59,7 @@ export default function SettingsPage() {
   };
 
   const saveWallet = () => {
-    for (const [v, field] of [[reserve, 'Dana cadangan'], [salary, 'Gaji pemilik']]) {
+    for (const [v, field] of [[reserve, 'Dana cadangan'], [salary, 'Jatah gaji']]) {
       const r = validatePercentInput(v, { field });
       if (!r.valid) return toast.error(r.message);
     }

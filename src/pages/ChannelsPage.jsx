@@ -11,6 +11,7 @@ import FieldError, { errorProps, focusFirstError } from '../components/common/Fi
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import Money from '../components/common/Money.jsx';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import {
@@ -115,7 +116,7 @@ export default function ChannelsPage() {
                 <button type="button" onClick={() => setEditing(c)} aria-label={`Ubah kanal ${c.name}`}
                   className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"><Pencil size={16} aria-hidden="true" /></button>
                 <button type="button" onClick={() => onDelete(c)} aria-label={`Hapus kanal ${c.name}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg text-loss hover:bg-loss/10"><Trash2 size={16} aria-hidden="true" /></button>
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </div>
             <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
@@ -181,9 +182,9 @@ export default function ChannelsPage() {
                             aria-label={`Harga ${product.name} di ${c.name}`}
                             onCommit={(v) => savePrice(product.id, c.id, v)} />
                         </td>
-                        <td className={`pr-3 font-bold tabular-nums ${net >= 0 ? 'text-profit' : 'text-loss'}`}>
-                          {formatRupiah(net)}
-                          {net < 0 && <span className="ml-1.5 rounded-pill bg-loss/10 px-1.5 py-0.5 text-xs">rugi</span>}
+                        <td className="pr-3 font-bold">
+                          <Money value={net} signed />
+                          {net < 0 && <span className="ml-1.5 rounded-pill bg-loss/10 px-1.5 py-0.5 text-xs text-loss">rugi</span>}
                         </td>
                         <td className="pr-3 tabular-nums">{(margin * 100).toFixed(1).replace('.', ',')}%</td>
                         <td className="tabular-nums">{minPrice === null ? '—' : formatRupiah(minPrice)}</td>
