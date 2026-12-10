@@ -97,9 +97,54 @@ export function PageSkeleton({ variant = 'grid' }) {
   );
 }
 
+// Dompet: kepala + pemilih bulan, 4 kartu angka, kartu pembagian (bar).
+function WalletSkeleton() {
+  return (
+    <Loading className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-2"><Bone className="h-8 w-48" /><Bone className="h-4 w-72 max-w-full" /></div>
+        <Bone className="h-11 w-52 rounded-full" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="ub-card space-y-2 p-4"><Bone className="h-4 w-28" /><Bone className="h-7 w-32" /></div>
+        ))}
+      </div>
+      <div className="ub-card space-y-3 p-5">
+        <Bone className="h-5 w-40" /><Bone className="h-3 w-full rounded" />
+        {[0, 1, 2].map((i) => <Bone key={i} className="h-4 w-full" />)}
+      </div>
+    </Loading>
+  );
+}
+
+// Pengaturan / Bantuan: judul lalu bagian-bagian bertumpuk.
+function SectionsSkeleton() {
+  return (
+    <Loading className="space-y-5">
+      <div className="space-y-2"><Bone className="h-8 w-48" /><Bone className="h-4 w-64 max-w-full" /></div>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="ub-card space-y-3 p-5">
+          <Bone className="h-5 w-44" />
+          <Bone className="h-4 w-full" /><Bone className="h-4 w-5/6" /><Bone className="h-11 w-full rounded-xl" />
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+// L12: kerangka per rute, supaya bentuk yang tampil selama memuat = bentuk halaman yang dituju.
+export function RouteSkeleton({ pathname = '' }) {
+  if (pathname.startsWith('/dashboard')) return <DashboardSkeleton />;
+  if (pathname.startsWith('/penjualan')) return <PageSkeleton variant="list" />;
+  if (pathname.startsWith('/dompet')) return <WalletSkeleton />;
+  if (pathname.startsWith('/pengaturan') || pathname.startsWith('/bantuan')) return <SectionsSkeleton />;
+  return <PageSkeleton />; // Produk, Kanal: kisi kartu
+}
+
 // Seluruh kerangka aplikasi (sidebar tinta + header HP + isi), dipakai saat sesi login
 // masih dicek, supaya layar setelah login langsung berbentuk aplikasi.
-export function AppShellSkeleton({ dashboard = false }) {
+export function AppShellSkeleton({ pathname = '' }) {
   return (
     <div className="min-h-screen bg-canvas">
       <aside aria-hidden="true" className="fixed inset-y-0 left-0 hidden w-64 bg-ink lg:block">
@@ -117,7 +162,7 @@ export function AppShellSkeleton({ dashboard = false }) {
           <span className="font-bold text-brand-strong">Untung Beneran</span>
         </div>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-          {dashboard ? <DashboardSkeleton /> : <PageSkeleton />}
+          <RouteSkeleton pathname={pathname} />
         </main>
       </div>
     </div>

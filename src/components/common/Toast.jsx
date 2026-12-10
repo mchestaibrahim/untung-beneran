@@ -71,7 +71,7 @@ export function ToastProvider({ children }) {
       {/* Desktop: pojok kanan ATAS, supaya tidak menutupi tombol aksi baris (⋯) di kanan bawah daftar.
           HP: sukses & error di atas (tidak menutupi Simpan di sheet); toast urungkan di bawah, tepat di
           atas tombol yang menempel (jangkauan jempol). Error lewat role="alert", lainnya role="status". */}
-      <div className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-4 sm:items-end">
+      <div data-inert-exempt="" className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-4 sm:items-end">
         <div role="alert" className="flex w-full flex-col items-center gap-2 sm:items-end">
           {byType((t) => t.type === 'error')}
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Store, Calculator } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
@@ -66,20 +66,18 @@ export default function ChannelsPage() {
     });
   };
 
+  // L11: status simpan tampil di baris itu sendiri (PriceInput), bukan toast. Gagal dilempar ke sana.
   const savePrice = async (productId, channelId, value) => {
-    try {
-      const row = await upsertChannelPrice(productId, channelId, value);
-      // Perbarui state lokal supaya untung/margin langsung terhitung ulang tanpa reload.
-      setProducts((list) => list.map((p) => p.id !== productId ? p : {
-        ...p,
-        product_channel_prices: [
-          ...(p.product_channel_prices || []).filter((x) => x.sales_channel_id !== channelId),
-          row,
-        ],
-      }));
-      invalidateCatalog(business.id);
-      toast.success('Harga kanal tersimpan.');
-    } catch (e) { toast.error(friendlyError(e, 'Harga kanal belum tersimpan. Coba lagi.')); }
+    const row = await upsertChannelPrice(productId, channelId, value);
+    // Perbarui state lokal supaya untung/margin langsung terhitung ulang tanpa reload.
+    setProducts((list) => list.map((p) => p.id !== productId ? p : {
+      ...p,
+      product_channel_prices: [
+        ...(p.product_channel_prices || []).filter((x) => x.sales_channel_id !== channelId),
+        row,
+      ],
+    }));
+    invalidateCatalog(business.id);
   };
 
   if (loading) return <PageSkeleton />;
@@ -87,6 +85,23 @@ export default function ChannelsPage() {
   const product = products.find((p) => p.id === calcProduct);
   const hpp = product ? calculateHPP(product.ingredients) : 0;
   const targetMargin = business?.target_margin ?? 0.2;
+  // Angka satu kanal untuk produk terpilih; dipakai tabel (desktop) dan kartu (HP).
+  const rowFor = (c) => {
+    const price = priceForChannel(product, c.id);
+    const net = calculateChannelProfit({
+      sellingPrice: price, hpp,
+      commissionRate: c.commission_percentage,
+      packagingCost: c.packaging_cost, sellerPromotion: c.seller_promotion,
+    });
+    return {
+      price, net,
+      margin: calculateProfitMargin(net, price),
+      minPrice: calculateMinimumSellingPrice({
+        hpp, packagingCost: c.packaging_cost, sellerPromotion: c.seller_promotion,
+        commissionRate: c.commission_percentage, targetMargin,
+      }),
+    };
+  };
 
   return (
     <div className="space-y-5">
@@ -147,11 +162,35 @@ export default function ChannelsPage() {
             </select>
             <p className="mt-2 text-sm text-muted">
               Modal (HPP): <b className="tabular-nums text-ink">{formatRupiah(hpp)}</b> · harga dasar <span className="tabular-nums">{formatRupiah(product?.base_price)}</span>.
-              Ubah harga jual per kanal langsung di tabel; tersimpan saat kolom ditinggalkan.
+              Ubah harga jual per kanal langsung di sini; tersimpan saat kolom ditinggalkan.
             </p>
-            {/* Tabel data boleh digeser mendatar di dalam kotaknya sendiri (WCAG 1.4.10); bisa difokus
-                supaya pengguna keyboard juga bisa menggesernya. */}
-            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`Untung per kanal untuk ${product?.name || 'produk'}`}>
+            {/* L11: HP (di bawah sm): kartu bertumpuk, tidak perlu menggeser tabel. */}
+            <ul className="mt-3 space-y-2 sm:hidden" aria-label={`Untung per kanal untuk ${product?.name || 'produk'}`}>
+              {channels.map((c) => {
+                const r = rowFor(c);
+                return (
+                  <li key={c.id} className="rounded-xl border border-line p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold">{c.name}</p>
+                      <p className="text-right text-sm">
+                        <span className="block text-xs text-muted">{r.net < 0 ? 'rugi' : 'untung'}/porsi</span>
+                        <Money value={r.net} signed abs className="font-bold" />
+                      </p>
+                    </div>
+                    <div className="mt-2">
+                      <PriceInput key={`m-${product.id}-${c.id}`} value={r.price} label={`Harga ${product.name} di ${c.name}`} visibleLabel
+                        onCommit={(v) => savePrice(product.id, c.id, v)} />
+                    </div>
+                    <p className="mt-2 text-xs text-muted tabular-nums">
+                      Margin {(r.margin * 100).toFixed(1).replace('.', ',')}% · harga min. {r.minPrice === null ? '—' : formatRupiah(r.minPrice)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+            {/* sm ke atas: tabel. Boleh digeser mendatar di dalam kotaknya sendiri (WCAG 1.4.10); bisa
+                difokus supaya pengguna keyboard juga bisa menggesernya. */}
+            <div className="mt-3 hidden overflow-x-auto sm:block" tabIndex={0} role="region" aria-label={`Untung per kanal untuk ${product?.name || 'produk'}`}>
               <table className="w-full min-w-[34rem] text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs font-semibold text-muted">
@@ -164,31 +203,21 @@ export default function ChannelsPage() {
                 </thead>
                 <tbody>
                   {channels.map((c) => {
-                    const price = priceForChannel(product, c.id);
-                    const net = calculateChannelProfit({
-                      sellingPrice: price, hpp,
-                      commissionRate: c.commission_percentage,
-                      packagingCost: c.packaging_cost, sellerPromotion: c.seller_promotion,
-                    });
-                    const margin = calculateProfitMargin(net, price);
-                    const minPrice = calculateMinimumSellingPrice({
-                      hpp, packagingCost: c.packaging_cost, sellerPromotion: c.seller_promotion,
-                      commissionRate: c.commission_percentage, targetMargin,
-                    });
+                    const { price, net, margin, minPrice } = rowFor(c);
                     return (
-                      <tr key={c.id} className="border-b border-line">
+                      <tr key={c.id} className="border-b border-line align-top">
                         <th scope="row" className="py-2 pr-3 text-left font-medium">{c.name}</th>
-                        <td>
+                        <td className="py-2 pr-3">
                           <PriceInput key={`${product.id}-${c.id}`} value={price}
-                            aria-label={`Harga ${product.name} di ${c.name}`}
+                            label={`Harga ${product.name} di ${c.name}`}
                             onCommit={(v) => savePrice(product.id, c.id, v)} />
                         </td>
-                        <td className="pr-3 font-bold">
+                        <td className="py-2 pr-3 font-bold leading-[44px]">
                           <Money value={net} signed />
                           {net < 0 && <span className="ml-1.5 rounded-pill bg-loss/10 px-1.5 py-0.5 text-xs text-loss">rugi</span>}
                         </td>
-                        <td className="pr-3 tabular-nums">{(margin * 100).toFixed(1).replace('.', ',')}%</td>
-                        <td className="tabular-nums">{minPrice === null ? '—' : formatRupiah(minPrice)}</td>
+                        <td className="py-2 pr-3 tabular-nums leading-[44px]">{(margin * 100).toFixed(1).replace('.', ',')}%</td>
+                        <td className="py-2 tabular-nums leading-[44px]">{minPrice === null ? '—' : formatRupiah(minPrice)}</td>
                       </tr>
                     );
                   })}
@@ -210,21 +239,52 @@ export default function ChannelsPage() {
   );
 }
 
-/** Input harga di tabel; simpan ke server hanya saat nilainya benar-benar berubah. */
-// Tersimpan otomatis saat keluar dari kotak. H1: selama menyimpan kotak dikunci (aria-busy),
-// jadi tidak terkirim dua kali dan pembaca layar tahu sedang diproses.
-function PriceInput({ value, onCommit, ...rest }) {
+/** Input harga per kanal; simpan ke server hanya saat nilainya benar-benar berubah. */
+// Tersimpan otomatis saat keluar dari kotak. H1: selama menyimpan kotak dikunci (aria-busy), jadi
+// tidak terkirim dua kali. L11: status baris tepat di bawah kotaknya: Menyimpan… / Tersimpan /
+// Gagal · Coba lagi (nilai yang diketik tetap ada untuk dicoba ulang).
+function PriceInput({ value, onCommit, label, visibleLabel = false }) {
   const [draft, setDraft] = useState(Number(value) || 0);
-  const [saving, setSaving] = useState(false);
-  const commit = async () => {
-    if (saving || draft === Number(value)) return;
-    setSaving(true);
-    try { await onCommit(draft); } finally { setSaving(false); }
+  const [status, setStatus] = useState('idle'); // idle | saving | saved | error
+  const [error, setError] = useState('');
+  const saving = status === 'saving';
+  const id = useId();
+  const commit = async (force = false) => {
+    if (saving || (!force && draft === Number(value))) return;
+    setStatus('saving');
+    try {
+      await onCommit(draft);
+      setStatus('saved');
+    } catch (e) {
+      setError(friendlyError(e, 'Harga belum tersimpan.'));
+      setStatus('error');
+    }
   };
+  useEffect(() => {
+    if (status !== 'saved') return undefined;
+    const t = setTimeout(() => setStatus('idle'), 3000);
+    return () => clearTimeout(t);
+  }, [status]);
   return (
-    <RupiahInput className={`w-28 py-1.5 ${saving ? 'opacity-60' : ''}`} value={draft} onChange={setDraft} onBlur={commit}
-      readOnly={saving} aria-busy={saving || undefined}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} {...rest} />
+    <div>
+      {visibleLabel && <label htmlFor={id} className="ub-label text-xs">Harga jual</label>}
+      <RupiahInput id={id} className={`py-1.5 ${visibleLabel ? 'w-full' : 'w-28'} ${saving ? 'opacity-60' : ''}`}
+        value={draft} onChange={setDraft} onBlur={() => commit()}
+        readOnly={saving} aria-busy={saving || undefined} aria-label={visibleLabel ? undefined : label}
+        aria-describedby={`${id}-status`}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <p id={`${id}-status`} aria-live="polite" className="min-h-[1rem] text-xs">
+        {status === 'saving' && <span className="text-muted">Menyimpan…</span>}
+        {status === 'saved' && <span className="text-profit-strong">Tersimpan</span>}
+        {status === 'error' && (
+          <span className="text-loss-strong">
+            Gagal{error ? `: ${error}` : ''} ·{' '}
+            <button type="button" onClick={() => commit(true)}
+              className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2">Coba lagi</button>
+          </span>
+        )}
+      </p>
+    </div>
   );
 }
 

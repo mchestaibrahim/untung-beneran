@@ -36,6 +36,25 @@ function pushEntry(id) {
   window.history.pushState({ ...(window.history.state || {}), ubDialog: id }, '');
 }
 
+// L14: semua di luar dialog dibuat `inert` (tidak bisa difokus/diklik, disembunyikan dari pembaca
+// layar), bukan hanya fokus yang dikunci. Dialog dirender di dalam pohon aplikasi (bukan portal),
+// jadi yang di-inert adalah SAUDARA dari tiap leluhur dialog. Hanya elemen yang belum inert yang
+// ditandai, jadi dialog bertumpuk mengembalikan persis yang ia ubah. Elemen [data-inert-exempt]
+// (wilayah toast: "Coba lagi"/"Urungkan" harus tetap bisa ditekan) dilewati.
+function inertOutside(panel) {
+  const changed = [];
+  for (let node = panel; node && node !== document.body; node = node.parentElement) {
+    const parent = node.parentElement;
+    if (!parent) break;
+    for (const sib of parent.children) {
+      if (sib === node || sib.inert || sib.hasAttribute('data-inert-exempt') || sib.tagName === 'SCRIPT') continue;
+      sib.inert = true;
+      changed.push(sib);
+    }
+  }
+  return () => changed.forEach((el) => { el.inert = false; });
+}
+
 export function useDialog(onClose) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
@@ -48,6 +67,7 @@ export function useDialog(onClose) {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     stack.push(panel);
+    const restoreInert = inertOutside(panel);
 
     const items = () => [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
     // Isian pertama (bukan tombol tutup di header) mendapat fokus awal.
@@ -91,6 +111,7 @@ export function useDialog(onClose) {
         ignoreUntil = Date.now() + IGNORE_MS;
         window.history.back();
       }
+      restoreInert();
       stack.splice(stack.indexOf(panel), 1);
       document.body.style.overflow = prevOverflow;
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });

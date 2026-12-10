@@ -28,7 +28,7 @@ const APP_PATHS = ['/dashboard', '/produk', '/kanal', '/penjualan', '/dompet', '
 function PageFallback() {
   const { pathname } = useLocation();
   if (APP_PATHS.some((p) => pathname.startsWith(p))) {
-    return <AppShellSkeleton dashboard={pathname.startsWith('/dashboard')} />;
+    return <AppShellSkeleton pathname={pathname} />;
   }
   return (
     <div className="flex h-screen items-center justify-center">

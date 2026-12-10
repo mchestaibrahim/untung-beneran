@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 // H10: tur singkat 3 langkah di Ringkasan, sekali per usaha, bisa dilewati, bisa diulang dari Bantuan.
-// Bukan overlay penutup layar: kartu kecil di bawah, dan bagian yang dijelaskan digulir ke tengah
+// Bukan overlay penutup layar: kartu kecil di tepi atas/bawah (mana yang tidak menutupi target), dan bagian yang dijelaskan digulir ke tengah
 // lalu diberi bingkai (kelas ub-tour-target). Target dicari lewat atribut data-tour; langkah yang
 // targetnya tidak ada (mis. belum ada penjualan) dilewati.
 
@@ -30,6 +30,10 @@ export default function DashboardTour({ businessId, onDone }) {
 
   const finish = () => { markDone(businessId); onDone?.(); };
 
+  // L14: kartu menempel di tepi layar (atas atau bawah) yang paling sedikit menutupi target.
+  // Mis. tombol Catat yang menempel di bawah HP -> kartu pindah ke atas.
+  const cardRef = useRef(null);
+  const [edge, setEdge] = useState('bottom');
   useEffect(() => {
     if (!step) return undefined;
     const el = findTarget(step.target);
@@ -38,7 +42,25 @@ export default function DashboardTour({ businessId, onDone }) {
     el.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     el.classList.add('ub-tour-target');
     titleRef.current?.focus();
-    return () => el.classList.remove('ub-tour-target');
+    const place = () => {
+      const r = el.getBoundingClientRect();
+      const h = (cardRef.current?.offsetHeight || 180) + 12;
+      const vh = window.innerHeight;
+      const bottomGap = window.innerWidth < 640 ? 96 : 24; // di HP, di atas tombol yang menempel
+      const coverTop = Math.max(0, Math.min(r.bottom, 12 + h) - Math.max(r.top, 12));
+      const coverBottom = Math.max(0, Math.min(r.bottom, vh - bottomGap) - Math.max(r.top, vh - bottomGap - h));
+      setEdge(coverBottom > coverTop ? 'top' : 'bottom');
+    };
+    // Ukur setelah gulir halus selesai (scrollend belum ada di semua browser: cadangan 450 ms).
+    const t = setTimeout(place, reduce ? 0 : 450);
+    window.addEventListener('scrollend', place);
+    window.addEventListener('resize', place);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('scrollend', place);
+      window.removeEventListener('resize', place);
+      el.classList.remove('ub-tour-target');
+    };
   }, [step]);
 
   useEffect(() => {
@@ -52,8 +74,9 @@ export default function DashboardTour({ businessId, onDone }) {
   const last = i === steps.length - 1;
 
   return (
-    <div role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body"
-      className="ub-pop fixed inset-x-3 bottom-24 z-40 mx-auto max-w-sm rounded-2xl bg-ink p-4 text-white shadow-card-lg sm:bottom-6">
+    <div ref={cardRef} role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body"
+      className={`ub-pop fixed inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-ink p-4 text-white shadow-card-lg ${
+        edge === 'top' ? 'top-3' : 'bottom-24 sm:bottom-6'}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-white/80">Langkah {i + 1} dari {steps.length}</p>

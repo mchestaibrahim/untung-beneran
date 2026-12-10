@@ -15,7 +15,7 @@ export default function ProtectedRoute({ children, requireBusiness = true }) {
 
   if (loading) {
     // Halaman bersidebar: tampilkan kerangka aplikasi, bukan spinner di layar kosong.
-    if (requireBusiness) return <AppShellSkeleton dashboard={location.pathname.startsWith('/dashboard')} />;
+    if (requireBusiness) return <AppShellSkeleton pathname={location.pathname} />;
     return (
       <div className="flex h-screen items-center justify-center">
         <Spinner />
