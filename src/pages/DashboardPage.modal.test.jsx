@@ -37,7 +37,7 @@ beforeAll(() => {
   window.matchMedia ||= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   window.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} };
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear(); });
 
 describe('Catat penjualan dari Ringkasan', () => {
   it('membuka modal di tempat, simpan memuat ulang di latar dan menampilkan chip "+Rp"', async () => {
@@ -70,5 +70,31 @@ describe('Catat penjualan dari Ringkasan', () => {
     expect(listSales.mock.calls.length).toBeGreaterThan(loadsBefore); // dimuat ulang di latar
     expect(screen.getByText(/dari penjualan barusan/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: /Untung bersih/ })).toBeTruthy(); // panel tetap, bukan skeleton
+
+    // H5: penjualan identik kedua dalam 60 detik -> ditanya dulu, tidak langsung tersimpan.
+    fireEvent.click(screen.getAllByRole('button', { name: /Catat Penjualan/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(screen.getByRole('alertdialog', { name: /sama dengan penjualan barusan/ })).toBeTruthy();
+    expect(createSale).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Tetap simpan' }));
+    await flush();
+    expect(createSale).toHaveBeenCalledTimes(2);
+  });
+
+  it('chip kanal menampilkan untung per porsi, dan harga di bawah modal diberi peringatan', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <ToastProvider><Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes></ToastProvider>
+      </MemoryRouter>,
+    );
+    await flush();
+    await flush();
+    fireEvent.click(screen.getAllByRole('button', { name: /Catat Penjualan/ })[0]);
+    // Ayam Geprek Rp 20.000, modal Rp 9.000, Toko Offline tanpa biaya -> untung Rp 11.000/porsi.
+    expect(screen.getByRole('radio', { name: /Toko Offline.*untung Rp\s?11\.000\/porsi/ })).toBeTruthy();
+
+    const priceInput = screen.getByLabelText(/Harga jual per porsi/);
+    fireEvent.change(priceInput, { target: { value: '8000' } });
+    expect(screen.getByText(/Harga ini rugi Rp\s?1\.000 per porsi/)).toBeTruthy();
   });
 });

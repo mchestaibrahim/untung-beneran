@@ -40,6 +40,19 @@ export function sameDayPrevMonthCutoff(todayISO, prevMonth) {
   return `${prevMonth}-${String(Math.min(day, lastDay)).padStart(2, '0')}`;
 }
 
+/**
+ * Waktu relatif singkat untuk "Diperbarui …": "baru saja", "3 menit lalu", "2 jam lalu",
+ * lalu jam saja ("pukul 08.15") setelah 6 jam. `ts` dan `now` dalam milidetik.
+ */
+export function timeAgo(ts, now = Date.now()) {
+  const min = Math.floor(Math.max(0, now - ts) / 60_000);
+  if (min < 1) return 'baru saja';
+  if (min < 60) return `${min} menit lalu`;
+  const hr = Math.floor(min / 60);
+  if (hr < 6) return `${hr} jam lalu`;
+  return `pukul ${new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
 /** Rentang bulan kalender yang memuat `date`, sebagai { start, end } (YYYY-MM-DD). */
 export function currentPeriod(date = new Date()) {
   const y = date.getFullYear();

@@ -52,9 +52,9 @@ describe('Form penjualan saat event auth', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Catat Penjualan/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Catat Penjualan' });
-    fireEvent.click(screen.getByRole('radio', { name: 'ShopeeFood' }));
+    fireEvent.click(screen.getByRole('radio', { name: /ShopeeFood/ }));
     fireEvent.click(screen.getByRole('button', { name: /Rincian/ }));
-    expect(screen.getByRole('radio', { name: 'ShopeeFood' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: /ShopeeFood/ }).checked).toBe(true);
     expect(document.getElementById('sale-breakdown')).not.toBeNull();
     const loadsBefore = listProducts.mock.calls.length;
 
@@ -64,7 +64,7 @@ describe('Form penjualan saat event auth', () => {
 
     expect(getBusiness).toHaveBeenCalledTimes(3);
     expect(screen.getByRole('dialog', { name: 'Catat Penjualan' })).toBe(dialog); // node yang sama, tidak dipasang ulang
-    expect(screen.getByRole('radio', { name: 'ShopeeFood' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: /ShopeeFood/ }).checked).toBe(true);
     expect(document.getElementById('sale-breakdown')).not.toBeNull();
     expect(listProducts.mock.calls.length).toBe(loadsBefore); // tidak ada muat ulang data
   });
@@ -107,7 +107,7 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
 
   it('form kotor + Esc: muncul konfirmasi; "Lanjut isi" mempertahankan isian, "Buang" menutup', async () => {
     const dialog = await openForm();
-    fireEvent.click(screen.getByRole('radio', { name: 'ShopeeFood' }));
+    fireEvent.click(screen.getByRole('radio', { name: /ShopeeFood/ }));
 
     esc();
     expect(screen.getByRole('alertdialog', { name: 'Buang isian penjualan ini?' })).toBeTruthy();
@@ -116,7 +116,7 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
     // Esc kedua hanya menutup konfirmasi (dialog teratas), bukan form di bawahnya.
     esc();
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.getByRole('radio', { name: 'ShopeeFood' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: /ShopeeFood/ }).checked).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
     fireEvent.click(screen.getByRole('button', { name: 'Buang' }));
@@ -125,7 +125,7 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
 
   it('form kotor + klik latar: diabaikan', async () => {
     const dialog = await openForm();
-    fireEvent.click(screen.getByRole('radio', { name: 'ShopeeFood' }));
+    fireEvent.click(screen.getByRole('radio', { name: /ShopeeFood/ }));
     fireEvent.mouseDown(dialog.parentElement);
     expect(screen.getByRole('dialog', { name: 'Catat Penjualan' })).toBe(dialog);
     expect(screen.queryByRole('alertdialog')).toBeNull();

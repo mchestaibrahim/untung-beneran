@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { toLocalISODate, currentPeriod, formatShortDate, formatMonthYear, sameDayPrevMonthCutoff } from './date.js';
+import { toLocalISODate, currentPeriod, formatShortDate, formatMonthYear, sameDayPrevMonthCutoff, timeAgo } from './date.js';
 import { formatRupiahCompact } from './currency.js';
 
 // Uji di WIB (UTC+7), zona tempat bug toISOString() terjadi.
@@ -54,6 +54,18 @@ describe('sameDayPrevMonthCutoff', () => {
 
   it('lewat tahun: 31 Jan 2027 -> 31 Des 2026', () => {
     expect(sameDayPrevMonthCutoff('2027-01-31', '2026-12')).toBe('2026-12-31');
+  });
+});
+
+describe('timeAgo', () => {
+  const t0 = new Date(2026, 11, 10, 8, 15).getTime();
+  it('menit dan jam dalam bahasa Indonesia', () => {
+    expect(timeAgo(t0, t0 + 20_000)).toBe('baru saja');
+    expect(timeAgo(t0, t0 + 3 * 60_000)).toBe('3 menit lalu');
+    expect(timeAgo(t0, t0 + 2 * 3_600_000)).toBe('2 jam lalu');
+  });
+  it('lebih dari 6 jam: tampilkan jamnya', () => {
+    expect(timeAgo(t0, t0 + 7 * 3_600_000)).toMatch(/^pukul 08[.:]15$/);
   });
 });
 

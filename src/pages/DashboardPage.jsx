@@ -10,7 +10,7 @@ import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
 import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
 import { formatRupiah, formatRupiahCompact } from '../utils/currency.js';
-import { formatShortDate, toLocalISODate, sameDayPrevMonthCutoff } from '../utils/date.js';
+import { formatShortDate, toLocalISODate, sameDayPrevMonthCutoff, timeAgo } from '../utils/date.js';
 import { businessHealth, calculateProfitMargin } from '../utils/calculations.js';
 import { getWalletSummary } from '../services/walletService.js';
 import MonthPicker, { thisMonth, shiftMonth, periodOfMonth, monthLabel, monthName } from '../components/common/MonthPicker.jsx';
@@ -54,6 +54,19 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  // Jam kecil untuk teks "Diperbarui X menit lalu" (tiap 30 detik, cukup untuk satuan menit).
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  const refresh = async () => {
+    setRefreshing(true);
+    try { await load({ background: true }); } finally { setRefreshing(false); setNow(Date.now()); }
+  };
+
   // background = true: muat ulang diam-diam (setelah mencatat penjualan), tanpa skeleton.
   const load = async ({ background = false } = {}) => {
     if (!background) setLoading(true);
@@ -69,6 +82,7 @@ export default function DashboardPage() {
       setSummary(sum);
       setSales(salesRows);
       setPrevSales(prevRows);
+      setUpdatedAt(Date.now());
       setProductCount(salesRows.length ? null : (await listProducts(business.id)).length);
     } catch (e) {
       // Ditampilkan inline lewat <LoadError>, bukan toast yang hilang sendiri.
@@ -215,6 +229,17 @@ export default function DashboardPage() {
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" /> {health.label}
               </span>
               <span className="text-muted">{health.desc}</span>
+            </p>
+          )}
+          {/* H1: kapan angka terakhir diambil dari server, plus muat ulang manual. */}
+          {updatedAt && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted">
+              <span aria-live="polite">{refreshing ? 'Memperbarui…' : `Diperbarui ${timeAgo(updatedAt, now)}`}</span>
+              <button type="button" onClick={() => refresh()} disabled={refreshing}
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-brand-strong hover:bg-white disabled:opacity-60">
+                <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
+                Muat ulang
+              </button>
             </p>
           )}
         </div>

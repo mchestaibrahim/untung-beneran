@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useDialog, closeOnBackdrop } from '../../hooks/useDialog.js';
+import { useOnline } from '../../hooks/useOnline.js';
 
 const NAV = [
   { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -21,6 +22,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const online = useOnline();
 
   // Judul tab browser mengikuti halaman yang sedang dibuka.
   useEffect(() => {
@@ -98,6 +100,12 @@ export default function AppLayout() {
           </button>
           <span className="font-bold text-brand-strong">Untung Beneran</span>
         </header>
+        {/* H1: status jaringan terlihat, bukan baru ketahuan saat simpan gagal. */}
+        {!online && (
+          <p role="status" className="border-b border-warning/40 bg-warning/10 px-4 py-2 text-center text-sm text-ink">
+            <b>Kamu sedang offline.</b> Angka di layar belum diperbarui, dan penjualan baru belum bisa disimpan sampai sinyal kembali.
+          </p>
+        )}
         <main id="konten" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
           <Suspense fallback={pathname.startsWith('/dashboard') ? <DashboardSkeleton /> : <PageSkeleton />}>
             <Outlet />

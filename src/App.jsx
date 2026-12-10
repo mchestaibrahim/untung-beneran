@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
+import ErrorBoundary from './components/common/ErrorBoundary.jsx';
 import Spinner from './components/common/Spinner.jsx';
 import { AppShellSkeleton } from './components/common/Skeleton.jsx';
 
@@ -17,6 +18,7 @@ const ChannelsPage = lazy(() => import('./pages/ChannelsPage.jsx'));
 const SalesPage = lazy(() => import('./pages/SalesPage.jsx'));
 const WalletPage = lazy(() => import('./pages/WalletPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
 
 const APP_PATHS = ['/dashboard', '/produk', '/kanal', '/penjualan', '/dompet', '/pengaturan'];
 
@@ -35,7 +37,9 @@ function PageFallback() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
   return (
+    <ErrorBoundary resetKey={pathname}>
     <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* Publik */}
@@ -69,8 +73,9 @@ export default function App() {
           <Route path="/pengaturan" element={<SettingsPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

@@ -10,6 +10,8 @@ import { toLocalISODate } from '../../utils/date.js';
 import { friendlyError } from '../../services/errorMessage.js';
 import { useDialog } from '../../hooks/useDialog.js';
 import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
+import { useOnline } from '../../hooks/useOnline.js';
+import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import { priceForChannel } from '../../services/productService.js';
 import { createSale } from '../../services/salesService.js';
 
@@ -62,9 +64,15 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
   const [errors, setErrors] = useState({});
   const clearError = (key) => setErrors((e) => (e[key] ? { ...e, [key]: '' } : e));
 
+  const online = useOnline();
+  // H5: penjualan identik (produk, kanal, jumlah, harga, tanggal) dalam 60 detik = kemungkinan dobel ketuk.
+  const [dupAsk, setDupAsk] = useState(null); // { again }
+  const saleKey = `${businessId}|${productId}|${channelId}|${qty}|${price}|${date}`;
+
   // again = true: "Simpan & catat lagi" -> form tetap terbuka dengan produk & kanal yang sama.
-  const save = async (again = false) => {
-    if (busy) return;
+  // force = true: pengguna sudah menjawab "Tetap simpan" di peringatan duplikat.
+  const save = async (again = false, force = false) => {
+    if (busy || !online) return;
     const q = validateQuantity(quantity);
     const next = {
       'sale-product': product ? '' : 'Pilih produknya dulu.',
@@ -78,9 +86,14 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
       focusFirstError(next, ['sale-product', 'sale-channel', 'sale-price', 'sale-qty', 'sale-date']);
       return;
     }
+    if (!force && isRecentDuplicate(saleKey)) {
+      setDupAsk({ again });
+      return;
+    }
     setBusy(true);
     try {
       await createSale(businessId, { product, channel, quantity, transactionDate: date, notes, sellingPrice: price });
+      rememberSaved(saleKey);
       saveLastPick(businessId, { productId, channelId });
       toast.success(`Tercatat: ${product.name} × ${quantity} via ${channel.name}, untung ${formatRupiah(totalNet)}.`);
       if (again) {
@@ -105,6 +118,15 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
       onMouseDown={onBackdrop}>
       {confirm}
+      {dupAsk && (
+        <ConfirmDialog title="Sepertinya ini sama dengan penjualan barusan" danger={false}
+          confirmLabel="Tetap simpan" cancelLabel="Jangan simpan"
+          onConfirm={() => { const { again } = dupAsk; setDupAsk(null); save(again, true); }}
+          onCancel={() => setDupAsk(null)}>
+          {product?.name} × {qty} via {channel?.name} dengan harga yang sama baru saja tercatat kurang dari semenit lalu.
+          Simpan lagi hanya kalau memang ada pembeli kedua.
+        </ConfirmDialog>
+      )}
       {/* Header & footer tetap; hanya isi form yang digulir, jadi "Simpan" selalu terlihat di HP. */}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="sale-form-title"
         className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-2xl bg-white sm:rounded-2xl">
@@ -121,12 +143,38 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
             options={products.map((p) => ({ value: p.id, label: p.name }))} />
           <ChipGroup label="Kanal" name="sale-channel" value={channelId} error={errors['sale-channel']}
             onChange={(v) => { setChannelId(v); clearError('sale-channel'); }}
-            options={channels.map((c) => ({ value: c.id, label: c.name }))} />
+            options={channels.map((c) => {
+              // H6: untung per porsi tiap kanal terlihat sebelum dipilih (harga kanal produk ini).
+              const u = product ? calculateChannelProfit({
+                sellingPrice: priceForChannel(product, c.id), hpp, commissionRate: c.commission_percentage,
+                packagingCost: c.packaging_cost, sellerPromotion: c.seller_promotion,
+              }) : null;
+              return {
+                value: c.id,
+                label: (
+                  <span className="flex flex-col items-start leading-tight">
+                    <span>{c.name}</span>
+                    {u != null && (
+                      <span className="text-xs font-normal opacity-90 tabular-nums">
+                        {u >= 0 ? 'untung' : 'rugi'} {formatRupiah(Math.abs(u))}/porsi
+                      </span>
+                    )}
+                  </span>
+                ),
+              };
+            })} />
           <div><label htmlFor="sale-price" className="ub-label">Harga jual per porsi (Rp)</label>
             <RupiahInput id="sale-price" value={price} placeholder="15.000"
               onChange={(v) => { setPrice(v); clearError('sale-price'); }}
               {...errorProps('sale-price', errors['sale-price'])} />
             <FieldError id="sale-price-error" message={errors['sale-price']} />
+            {/* H5: peringatan sebelum terjadi, bukan larangan (promo rugi kadang disengaja). */}
+            {channel && price > 0 && perUnit < 0 && !errors['sale-price'] && (
+              <p className="mt-1 flex items-start gap-1.5 text-xs text-ink" role="status">
+                <span aria-hidden="true" className="mt-1 h-2 w-2 shrink-0 rounded-full bg-warning" />
+                <span><b>Harga ini rugi {formatRupiah(Math.abs(perUnit))} per porsi</b> setelah modal bahan dan biaya {channel.name}. Tetap boleh disimpan.</span>
+              </p>
+            )}
             {price !== channelPrice && (
               <p className="mt-1 text-xs text-muted">Harga kanal {formatRupiah(channelPrice)}.{' '}
                 <button type="button" className="font-medium text-brand" onClick={() => setPrice(channelPrice)}>Pakai harga kanal</button>
@@ -204,19 +252,39 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
 
         {/* HP: "Simpan" selebar penuh di atas (jangkauan jempol), Batal & catat lagi di bawahnya.
             Desktop: satu baris, Batal di kiri. */}
+        {!online && (
+          <p id="sale-offline" role="status" className="px-5 pt-2 text-xs text-ink sm:px-6">
+            <b>Kamu sedang offline.</b> Isian tetap di sini; simpan setelah sinyal kembali.
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2 px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:items-center sm:justify-end sm:px-6 sm:pb-4">
-          <button type="button" onClick={() => save(false)} disabled={busy} className="ub-btn-primary col-span-2 py-3 sm:order-3 sm:py-2.5">
+          <button type="button" onClick={() => save(false)} disabled={busy || !online}
+            aria-describedby={online ? undefined : 'sale-offline'} className="ub-btn-primary col-span-2 py-3 sm:order-3 sm:py-2.5">
             {busy ? 'Menyimpan…' : 'Simpan'}
           </button>
           <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px] sm:order-1 sm:mr-auto">Batal</button>
           {/* Saat ramai: catat beberapa transaksi berturut-turut tanpa menutup form. */}
-          <button type="button" onClick={() => save(true)} disabled={busy} className="ub-btn min-h-[44px] whitespace-nowrap border border-line bg-white px-3 text-sm text-brand-strong hover:bg-canvas sm:order-2 sm:px-4 sm:text-base">
+          <button type="button" onClick={() => save(true)} disabled={busy || !online} className="ub-btn min-h-[44px] whitespace-nowrap border border-line bg-white px-3 text-sm text-brand-strong hover:bg-canvas sm:order-2 sm:px-4 sm:text-base">
             Simpan & catat lagi
           </button>
         </div>
       </div>
     </div>
   );
+}
+
+// --- Deteksi duplikat (H5): penjualan identik yang tersimpan < 60 detik lalu. Disimpan di
+// sessionStorage supaya tetap terdeteksi walau form ditutup lalu dibuka lagi. ---
+const DUP_KEY = 'ub:last-saved-sale';
+const DUP_WINDOW_MS = 60_000;
+export function isRecentDuplicate(key, now = Date.now()) {
+  try {
+    const last = JSON.parse(sessionStorage.getItem(DUP_KEY));
+    return Boolean(last && last.key === key && now - last.at < DUP_WINDOW_MS);
+  } catch { return false; }
+}
+export function rememberSaved(key, now = Date.now()) {
+  try { sessionStorage.setItem(DUP_KEY, JSON.stringify({ key, at: now })); } catch { /* mode privat */ }
 }
 
 // --- Pilihan terakhir (localStorage, per usaha). Gagal baca/tulis = abaikan saja. ---
