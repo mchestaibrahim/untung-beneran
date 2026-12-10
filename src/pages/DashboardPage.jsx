@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Plus, CheckCircle2, RefreshCw } from 'lucide-react';
-import {
-  XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, Cell,
-} from 'recharts';
+// Fase 4: Recharts dimuat terpisah (ProfitBars), bukan bagian dari kode halaman Ringkasan.
+const loadProfitBars = () => import('../components/dashboard/ProfitBars.jsx');
+const ProfitBars = lazy(loadProfitBars);
 import ChannelBreakdown from '../components/dashboard/ChannelBreakdown.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
 import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
 import Money from '../components/common/Money.jsx';
-import { formatRupiah, formatRupiahCompact } from '../utils/currency.js';
+import { formatRupiah } from '../utils/currency.js';
 import { formatShortDate, toLocalISODate, sameDayPrevMonthCutoff, timeAgo } from '../utils/date.js';
 import { businessHealth, calculateProfitMargin } from '../utils/calculations.js';
 import { getWalletSummary } from '../services/walletService.js';
@@ -496,6 +496,8 @@ function LoadError({ message, onRetry }) {
 // Omzet hanya latar tipis di belakang; untung bar penuh, merah kalau hari itu rugi.
 function DailyProfitChart({ data }) {
   const [ref, inView] = useInView();
+  // Mulai unduh library grafik sejak kartu ini terpasang, supaya siap saat digulir ke sini.
+  useEffect(() => { loadProfitBars(); }, []);
   const animate = typeof window !== 'undefined'
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Ringkasan untuk pembaca layar: total, hari terbaik, jumlah hari rugi.
@@ -549,43 +551,15 @@ function DailyProfitChart({ data }) {
   return (
     <>
     {toggle}
-    <div ref={ref} className="mt-1 min-h-[260px] flex-1" role="img" aria-label={summary}>
+    {/* Tinggi tetap (min-h 260px) sejak awal, jadi kerangka -> grafik tidak menggeser tata letak. */}
+    <div ref={ref} className="mt-1 flex min-h-[260px] flex-1 flex-col" role="img" aria-label={summary}>
       {inView && (
-        <ResponsiveContainer width="100%" height="100%">
-          {/* Hanya untung yang digambar, jadi skala Y mengikuti untung (omzet cukup di tooltip). */}
-          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-line)" />
-            <XAxis dataKey="tanggal" tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false}
-              axisLine={{ stroke: 'var(--color-line)' }} minTickGap={12} />
-            <YAxis width={52} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false}
-              tickFormatter={formatRupiahCompact} />
-            <Tooltip cursor={{ style: { fill: 'color-mix(in srgb, var(--color-brand) 6%, transparent)' } }} content={<DayTooltip />} />
-            <Bar name="Untung bersih" dataKey="untung" radius={[3, 3, 0, 0]} maxBarSize={28}
-              isAnimationActive={animate} animationBegin={150} animationDuration={900} animationEasing="ease-out">
-              {data.map((d, i) => (
-                <Cell key={i} fill={d.untung < 0 ? 'var(--color-loss)' : 'var(--color-profit)'} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <Suspense fallback={<div className="ub-skel min-h-[260px] flex-1 rounded-lg" aria-hidden="true" />}>
+          <ProfitBars data={data} animate={animate} />
+        </Suspense>
       )}
     </div>
     </>
-  );
-}
-
-function DayTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
-  return (
-    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[13px] shadow-card-lg">
-      <p className="font-bold text-ink">{label}</p>
-      <p className="tabular-nums">
-        <span className="text-muted">{d.untung < 0 ? 'Rugi' : 'Untung'} </span>
-        <Money as="b" value={d.untung} signed abs />
-      </p>
-      <p className="tabular-nums text-muted">Omzet {formatRupiah(d.omzet)}</p>
-    </div>
   );
 }
 

@@ -82,7 +82,7 @@ export default function ProfitPanel({
             setengah di desktop. Browser tanpa container query memakai kelas text-[2.5rem] sebagai cadangan. */}
         <p className="mt-2 whitespace-nowrap text-[2.5rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums"
           style={{ fontSize: 'clamp(1.5rem, 10cqi, 3.5rem)' }}>
-          <span aria-hidden="true">{loss ? '−' : ''}{formatRupiah(Math.abs(netShown))}</span>
+          <CountUpText shown={`${loss ? '−' : ''}${formatRupiah(Math.abs(netShown))}`} final={`${loss ? '−' : ''}${formatRupiah(Math.abs(net))}`} />
           <span className="sr-only">{formatRupiah(net)}</span>
         </p>
         </div>
@@ -134,7 +134,7 @@ export default function ProfitPanel({
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink"
               style={{ fontSize: 'clamp(1.4rem, 9cqi, 2.25rem)' }}>
-              <span aria-hidden="true">{formatRupiah(safeShown)}</span>
+              <CountUpText shown={formatRupiah(safeShown)} final={formatRupiah(safe)} />
               <span className="sr-only">{formatRupiah(safe)}</span>
             </p>
             <Link to="/dompet" className={cta.cls}>
@@ -243,6 +243,17 @@ function Comparison({ hasData, prevName, avgNow, prevAvg, detail }) {
 
 // Grafik mini untung 14 hari terakhir. Dekoratif (grafik lengkap + tabelnya ada di bawah),
 // hanya di desktop, tempat kolom hijau punya ruang. Bar rugi digambar di bawah garis nol.
+// Fase 4: angka yang menghitung naik tidak boleh menggeser tata letak (CLS). Angka akhir dirender
+// tak terlihat untuk memesan lebarnya, lalu angka yang beranimasi ditumpuk di sel grid yang sama.
+function CountUpText({ shown, final }) {
+  return (
+    <span className="inline-grid" aria-hidden="true">
+      <span className="invisible col-start-1 row-start-1">{final}</span>
+      <span className="col-start-1 row-start-1">{shown}</span>
+    </span>
+  );
+}
+
 function Sparkline({ values }) {
   if (!values.some((v) => v !== 0)) return null;
   const max = Math.max(...values.map(Math.abs), 1);
