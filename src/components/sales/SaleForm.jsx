@@ -55,12 +55,14 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
   const hpp = costs.hpp;
   const channelPrice = priceForChannel(product, channelId);
   const [price, setPrice] = useState(sale ? Number(sale.selling_price_snapshot) : channelPrice);
-  // Ganti produk/kanal -> harga kembali ke harga kanal tersebut. Mode ubah: lewati putaran pertama
-  // supaya harga yang dulu dipakai tidak tertimpa harga kanal hari ini.
-  const skipPriceReset = useRef(editMode);
+  // Ganti produk/kanal -> harga kembali ke harga kanal tersebut. Kecuali ada harga "paksaan" untuk
+  // pasangan produk+kanal itu: harga lama di mode ubah, atau harga dari draf yang dilanjutkan.
+  // Paksaan hanya berlaku bila produk & kanalnya cocok, lalu dibuang.
+  const forcedPrice = useRef(sale ? { productId: sale.product_id, channelId: sale.sales_channel_id, price: Number(sale.selling_price_snapshot) } : null);
   useEffect(() => {
-    if (skipPriceReset.current) { skipPriceReset.current = false; return; }
-    setPrice(channelPrice);
+    const f = forcedPrice.current;
+    forcedPrice.current = null;
+    setPrice(f && f.productId === productId && f.channelId === channelId ? f.price : channelPrice);
   }, [productId, channelId, channelPrice]);
   const perUnit = channel ? calculateChannelProfit({ sellingPrice: price, ...costs }) : 0;
   const qty = Number(quantity) || 0;
@@ -118,6 +120,7 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
     setBusy(true);
     try {
       await createSale(businessId, { product, channel, quantity, transactionDate: date, notes, sellingPrice: price });
+      clearDraft(businessId);
       rememberSaved(saleKey);
       saveLastPick(businessId, { productId, channelId });
       toast.success(`Tercatat: ${product.name} × ${quantity} via ${channel.name}, untung ${formatRupiah(totalNet)}.`);
@@ -138,7 +141,26 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
     || Number(quantity) !== initial.current.quantity || date !== initial.current.date
     || (editMode ? price !== initial.current.price : price !== channelPrice)
     || notes.trim() !== (editMode ? initial.current.notes : '');
-  const { requestClose, onBackdrop, confirm } = useGuardedClose(dirty && !busy, onClose, 'penjualan ini');
+  // H3: draf form baru disimpan di sessionStorage selama "kotor", jadi isian tidak hilang bila form
+  // tertutup tanpa sengaja (refresh, pindah halaman, sesi habis). Dibuang saat tersimpan atau "Buang".
+  const [draft, setDraft] = useState(() => (editMode ? null : readDraft(businessId, products, channels)));
+  useEffect(() => {
+    if (editMode || draft) return; // jangan timpa draf lama sebelum pengguna memilih
+    if (dirty) writeDraft(businessId, { productId, channelId, quantity: Number(quantity) || 1, date, notes, price });
+    else clearDraft(businessId);
+  }, [editMode, draft, dirty, businessId, productId, channelId, quantity, date, notes, price]);
+  const resumeDraft = () => {
+    forcedPrice.current = { productId: draft.productId, channelId: draft.channelId, price: draft.price };
+    setProductId(draft.productId); setChannelId(draft.channelId); setQuantity(draft.quantity);
+    setDate(draft.date > today() ? today() : draft.date); setNotes(draft.notes || ''); setPrice(draft.price);
+    setDraft(null);
+  };
+  const discardDraft = () => { clearDraft(businessId); setDraft(null); };
+  // Form kotor yang ditutup lewat "Buang" = sengaja dibuang. Form bersih yang ditutup (mis. tawaran
+  // draf diabaikan) tidak menghapus draf lama.
+  const closeAndDiscard = () => { if (!editMode && dirty) clearDraft(businessId); onClose(); };
+
+  const { requestClose, onBackdrop, confirm } = useGuardedClose(dirty && !busy, closeAndDiscard, 'penjualan ini');
   const dialogRef = useDialog(requestClose);
 
   return (
@@ -165,6 +187,18 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
           </button>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+          {draft && (
+            <div role="status" className="rounded-xl border border-line bg-canvas p-3 text-sm">
+              <p className="text-ink">
+                <b>Lanjutkan isian tadi?</b>{' '}
+                {products.find((p) => p.id === draft.productId)?.name} × {draft.quantity} via {channels.find((c) => c.id === draft.channelId)?.name}, belum disimpan.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={resumeDraft} className="ub-btn-primary min-h-[44px] px-4 text-sm">Lanjutkan</button>
+                <button type="button" onClick={discardDraft} className="ub-btn-ghost min-h-[44px] text-sm">Mulai baru</button>
+              </div>
+            </div>
+          )}
           {/* H7: kombinasi produk + kanal yang paling sering dicatat, satu ketukan mengisi keduanya. */}
           {(() => {
             if (editMode) return null;
@@ -340,6 +374,22 @@ export function isRecentDuplicate(key, now = Date.now()) {
 }
 export function rememberSaved(key, now = Date.now()) {
   try { sessionStorage.setItem(DUP_KEY, JSON.stringify({ key, at: now })); } catch { /* mode privat */ }
+}
+
+// --- Draf form baru (sessionStorage, per usaha). Draf yang produk/kanalnya sudah tidak ada diabaikan. ---
+const draftKey = (businessId) => `ub:sale-draft:${businessId}`;
+export function readDraft(businessId, products, channels) {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(draftKey(businessId)));
+    if (!d || !products.some((p) => p.id === d.productId) || !channels.some((c) => c.id === d.channelId)) return null;
+    return d;
+  } catch { return null; }
+}
+function writeDraft(businessId, d) {
+  try { sessionStorage.setItem(draftKey(businessId), JSON.stringify(d)); } catch { /* mode privat / penuh */ }
+}
+function clearDraft(businessId) {
+  try { sessionStorage.removeItem(draftKey(businessId)); } catch { /* mode privat */ }
 }
 
 // --- Pilihan terakhir (localStorage, per usaha). Gagal baca/tulis = abaikan saja. ---

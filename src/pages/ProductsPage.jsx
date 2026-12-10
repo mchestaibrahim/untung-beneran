@@ -10,7 +10,7 @@ import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
-import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import { calculateHPP, calculateProfitMargin } from '../utils/calculations.js';
@@ -33,7 +33,8 @@ export default function ProductsPage() {
     if (!hasData.current) setLoading(true);
     setLoadError(null);
     try {
-      setProducts(await listProducts(business.id));
+      // Produk yang sedang menunggu dihapus (masih bisa diurungkan) tidak ditampilkan lagi.
+      setProducts((await listProducts(business.id)).filter((p) => !isPendingDelete(p.id)));
       hasData.current = true;
     } catch (e) {
       setLoadError(friendlyError(e, 'Daftar produk belum bisa dimuat.'));
@@ -44,20 +45,14 @@ export default function ProductsPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (business?.id) load(); }, [business?.id]);
 
-  // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const onDelete = (p) => setPendingDelete(p);
-  const confirmDelete = async () => {
-    setDeleting(true);
-    try {
-      await deleteProduct(pendingDelete.id);
-      invalidateCatalog(business.id);
-      toast.success('Produk dihapus.');
-      setPendingDelete(null);
-      load();
-    } catch (e) { toast.error(friendlyError(e, 'Produk belum terhapus. Coba lagi.')); }
-    finally { setDeleting(false); }
+  // H3: hapus langsung hilang dari daftar, "Urungkan" selama UNDO_MS (lihat deferredDelete).
+  const onDelete = (p) => {
+    setProducts((list) => list.filter((x) => x.id !== p.id));
+    const undo = scheduleDelete(p.id, () => deleteProduct(p.id), {
+      onDone: () => invalidateCatalog(business.id),
+      onError: (e) => { toast.error(friendlyError(e, 'Produk belum terhapus. Coba lagi.')); load(); },
+    });
+    toast.undo(`Produk "${p.name}" dihapus. Penjualan yang sudah tercatat tetap tersimpan.`, () => { undo(); load(); }, UNDO_MS);
   };
 
   if (loading) return <PageSkeleton />;
@@ -121,13 +116,6 @@ export default function ProductsPage() {
             );
           })}
         </div>
-      )}
-
-      {pendingDelete && (
-        <ConfirmDialog title={`Hapus produk "${pendingDelete.name}"?`} busy={deleting}
-          onConfirm={confirmDelete} onCancel={() => !deleting && setPendingDelete(null)}>
-          Produk dan daftar bahannya akan dihapus. Penjualan yang sudah tercatat tetap tersimpan.
-        </ConfirmDialog>
       )}
 
       {editing !== null && (

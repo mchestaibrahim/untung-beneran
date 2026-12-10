@@ -151,15 +151,14 @@ export default function SalesPage() {
 
   // H3: ubah transaksi yang sudah tercatat, tanpa hapus lalu catat ulang.
   const [editing, setEditing] = useState(null);
-  const pendingDelete = editing; // shortcut nonaktif selama form ubah terbuka
 
   const canRecord = products.length > 0 && channels.length > 0;
   const [showBulk, setShowBulk] = useState(false);
   const openForm = () => { session.current = { net: 0, count: 0 }; setShowForm(true); };
   // Shortcut "N" = buka form Catat Penjualan.
-  useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !pendingDelete });
+  useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !editing });
   // H7: "/" = langsung ke kotak Cari.
-  useShortcut('/', () => document.getElementById('filter-search')?.focus(), { enabled: !loading && !showForm && !pendingDelete });
+  useShortcut('/', () => document.getElementById('filter-search')?.focus(), { enabled: !loading && !showForm && !editing });
 
   if (loading) return <PageSkeleton variant="list" />;
 

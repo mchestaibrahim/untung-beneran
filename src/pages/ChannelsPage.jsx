@@ -10,7 +10,7 @@ import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
-import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import Money from '../components/common/Money.jsx';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
@@ -40,7 +40,7 @@ export default function ChannelsPage() {
     setLoadError(null);
     try {
       const [ch, pr] = await Promise.all([listChannels(business.id), listProducts(business.id)]);
-      setChannels(ch);
+      setChannels(ch.filter((c) => !isPendingDelete(c.id))); // yang menunggu dihapus tidak ditampilkan
       setProducts(pr);
       if (!calcProduct && pr.length) setCalcProduct(pr[0].id);
       hasData.current = true;
@@ -51,20 +51,14 @@ export default function ChannelsPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (business?.id) load(); }, [business?.id]);
 
-  // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const onDelete = (c) => setPendingDelete(c);
-  const confirmDelete = async () => {
-    setDeleting(true);
-    try {
-      await deleteChannel(pendingDelete.id);
-      invalidateCatalog(business.id);
-      toast.success('Kanal dihapus.');
-      setPendingDelete(null);
-      load();
-    } catch (e) { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); }
-    finally { setDeleting(false); }
+  // H3: hapus langsung hilang dari daftar, "Urungkan" selama UNDO_MS (lihat deferredDelete).
+  const onDelete = (c) => {
+    setChannels((list) => list.filter((x) => x.id !== c.id));
+    const undo = scheduleDelete(c.id, () => deleteChannel(c.id), {
+      onDone: () => invalidateCatalog(business.id),
+      onError: (e) => { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); load(); },
+    });
+    toast.undo(`Kanal "${c.name}" dihapus, beserta harga produk khusus kanal ini.`, () => { undo(); load(); }, UNDO_MS);
   };
 
   const savePrice = async (productId, channelId, value) => {
@@ -200,12 +194,6 @@ export default function ChannelsPage() {
       </>
       )}
 
-      {pendingDelete && (
-        <ConfirmDialog title={`Hapus kanal "${pendingDelete.name}"?`} busy={deleting}
-          onConfirm={confirmDelete} onCancel={() => !deleting && setPendingDelete(null)}>
-          Komisi, biaya kemasan, dan harga produk khusus kanal ini akan dihapus.
-        </ConfirmDialog>
-      )}
 
       {editing !== null && (
         <ChannelModal businessId={business.id} channel={editing.id ? editing : null}
