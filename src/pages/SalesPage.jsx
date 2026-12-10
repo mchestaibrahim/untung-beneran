@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Search, Receipt, Download } from 'lucide-react';
+import { Plus, Trash2, Search, Receipt, Download, ListPlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
@@ -9,6 +9,7 @@ import { toCsv } from '../utils/csv.js';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import Money from '../components/common/Money.jsx';
 import SaleForm, { formatLongDate } from '../components/sales/SaleForm.jsx';
+import BulkSaleForm from '../components/sales/BulkSaleForm.jsx';
 import { useShortcut } from '../hooks/useShortcut.js';
 import { primeCatalog } from '../hooks/useCatalog.js';
 import { toLocalISODate, formatShortDate, currentPeriod } from '../utils/date.js';
@@ -151,6 +152,7 @@ export default function SalesPage() {
   };
 
   const canRecord = products.length > 0 && channels.length > 0;
+  const [showBulk, setShowBulk] = useState(false);
   const openForm = () => { session.current = { net: 0, count: 0 }; setShowForm(true); };
   // Shortcut "N" = buka form Catat Penjualan.
   useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !pendingDelete });
@@ -167,6 +169,10 @@ export default function SalesPage() {
           <p className="text-sm text-muted">Input cepat, untung langsung terhitung.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setShowBulk(true)} disabled={!canRecord}
+          className="ub-btn-secondary min-h-[44px]" title="Catat banyak penjualan sekaligus, mis. di akhir hari">
+          <ListPlus size={18} aria-hidden="true" /> Rekap harian
+        </button>
         <button type="button" onClick={() => exportSalesCsv(sales, filters)} disabled={!sales.length}
           className="ub-btn-secondary min-h-[44px]" title="Unduh riwayat yang sedang tampil (ikut filter)">
           <Download size={18} aria-hidden="true" /> Unduh CSV
@@ -282,6 +288,12 @@ export default function SalesPage() {
           <p className="mt-1">Untung <span className="tabular-nums">{formatRupiah(saleNetProfit(pendingDelete))}</span> akan
             dikurangi dari ringkasan bulan itu. Ini tidak bisa diurungkan.</p>
         </ConfirmDialog>
+      )}
+
+      {showBulk && (
+        <BulkSaleForm businessId={business.id} products={products} channels={channels}
+          onClose={() => setShowBulk(false)}
+          onSaved={(_, { done }) => { loadSales(); if (done) setShowBulk(false); }} />
       )}
     </div>
   );
