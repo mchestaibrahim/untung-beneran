@@ -17,6 +17,28 @@ function fromISODate(iso) {
   return new Date(y, m - 1, d);
 }
 
+/** "2026-12-31" + 1 -> "2027-01-01". Geser n hari menurut kalender lokal. */
+export function shiftDay(iso, n) {
+  const d = fromISODate(iso);
+  return toLocalISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+
+/**
+ * Kisi kalender satu bulan untuk pemilih tanggal: minggu-minggu berisi 7 sel, Senin dulu
+ * (kebiasaan kalender Indonesia). Sel di luar bulan itu = null.
+ * @param {number} year
+ * @param {number} month 0-11
+ * @returns {Array<Array<string|null>>}
+ */
+export function calendarWeeks(year, month) {
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7; // Senin = 0
+  const days = new Date(year, month + 1, 0).getDate();
+  const cells = [...Array(lead).fill(null),
+    ...Array.from({ length: days }, (_, i) => toLocalISODate(new Date(year, month, i + 1)))];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}
+
 /** "2026-12-05" -> "5 Des" (sumbu grafik, daftar singkat). */
 export function formatShortDate(iso) {
   return fromISODate(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });

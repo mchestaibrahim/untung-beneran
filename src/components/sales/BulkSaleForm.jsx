@@ -11,7 +11,7 @@ import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
 import { useOnline } from '../../hooks/useOnline.js';
 import { priceForChannel } from '../../services/productService.js';
 import { createSale } from '../../services/salesService.js';
-import { formatLongDate } from './SaleForm.jsx';
+import DatePicker from '../common/DatePicker.jsx';
 
 // H7: "Rekap harian" untuk warung yang mencatat di akhir hari. Satu tanggal, jumlah porsi per
 // produk × kanal (pindah kanal tidak menghapus isian kanal lain), satu tombol simpan.
@@ -101,11 +101,9 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
         <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
           <div>
             <label htmlFor="bulk-date" className="ub-label">Tanggal</label>
-            <input id="bulk-date" type="date" className="ub-input" value={date} max={today()} onChange={(e) => setDate(e.target.value)}
-              aria-invalid={dateError ? true : undefined} aria-describedby="bulk-date-text" />
-            <p id="bulk-date-text" className={`mt-1 text-xs ${dateError ? 'text-loss' : 'text-muted'}`}>
-              {dateError || `${date === today() ? 'Hari ini, ' : ''}${formatLongDate(date)}`}
-            </p>
+            <DatePicker id="bulk-date" label="Tanggal rekap" value={date} max={today()} inline onChange={setDate}
+              invalid={Boolean(dateError)} describedBy={dateError ? 'bulk-date-error' : undefined} />
+            {dateError && <p id="bulk-date-error" className="mt-1 text-xs text-loss">{dateError}</p>}
           </div>
 
           <div role="tablist" aria-label="Kanal" className="flex flex-wrap gap-2">

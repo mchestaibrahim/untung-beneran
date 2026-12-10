@@ -2,6 +2,7 @@
 // - Tidak ada warna hex di JSX: pakai token Tailwind / var(--color-*) (lihat DESIGN.md).
 // - Tidak ada kelas slate-*: palet proyek memakai ink/muted/line.
 // - Setiap ikon lucide punya aria-hidden: ikon dekoratif; label ada di teks / aria-label tombol.
+// - Tidak ada input tanggal/bulan bawaan: tampilannya ikut bahasa browser (dd/mm/yyyy).
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -28,6 +29,11 @@ describe('aturan desain di kode', () => {
 
   it('tidak ada kelas slate-*', () => {
     const hits = jsx.filter((p) => /\bslate-\d/.test(readFileSync(p, 'utf8'))).map(rel);
+    expect(hits).toEqual([]);
+  });
+
+  it('tidak ada <input type="date"> bawaan browser (pakai DatePicker)', () => {
+    const hits = jsx.filter((p) => /type=["'](date|month)["']/.test(stripComments(readFileSync(p, 'utf8')))).map(rel);
     expect(hits).toEqual([]);
   });
 

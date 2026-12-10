@@ -10,6 +10,8 @@ import { toCsv } from '../utils/csv.js';
 import Money from '../components/common/Money.jsx';
 import SaleForm, { formatLongDate } from '../components/sales/SaleForm.jsx';
 import BulkSaleForm from '../components/sales/BulkSaleForm.jsx';
+import DatePicker from '../components/common/DatePicker.jsx';
+import MonthPicker, { thisMonth, periodOfMonth } from '../components/common/MonthPicker.jsx';
 import { useShortcut } from '../hooks/useShortcut.js';
 import { primeCatalog } from '../hooks/useCatalog.js';
 import { toLocalISODate, currentPeriod } from '../utils/date.js';
@@ -160,6 +162,14 @@ export default function SalesPage() {
   // H7: "/" = langsung ke kotak Cari.
   useShortcut('/', () => document.getElementById('filter-search')?.focus(), { enabled: !loading && !showForm && !editing });
 
+  // Filter yang tepat satu bulan penuh (atau bulan berjalan s.d. hari ini) ditampilkan di "Per bulan".
+  const filterMonth = (() => {
+    if (!filters.from.endsWith('-01')) return null;
+    const k = filters.from.slice(0, 7);
+    const p = periodOfMonth(k);
+    return filters.to === p.end || (k === thisMonth() && filters.to === today()) ? k : null;
+  })();
+
   if (loading) return <PageSkeleton variant="list" />;
 
   return (
@@ -205,15 +215,18 @@ export default function SalesPage() {
             );
           })}
         </div>
-        {/* M8: input tanggal bawaan browser tampil dd/mm/yyyy; echo tanggal Indonesia di bawahnya. */}
-        <div><label htmlFor="filter-from" className="ub-label text-xs">Dari</label>
-          <input id="filter-from" type="date" className="ub-input py-2" value={filters.from} max={filters.to || today()}
-            onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))} />
-          {filters.from && <p className="mt-1 text-xs text-muted">{formatLongDate(filters.from)}</p>}</div>
-        <div><label htmlFor="filter-to" className="ub-label text-xs">Sampai</label>
-          <input id="filter-to" type="date" className="ub-input py-2" value={filters.to} min={filters.from || undefined} max={today()}
-            onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))} />
-          {filters.to && <p className="mt-1 text-xs text-muted">{formatLongDate(filters.to)}</p>}</div>
+        {/* H6: satu bulan penuh lewat MonthPicker (bulan berjalan: sampai hari ini). */}
+        <div><span id="filter-month-label" className="ub-label text-xs">Per bulan</span>
+          <MonthPicker id="filter-month" value={filterMonth || thisMonth()}
+            onChange={(k) => { const p = periodOfMonth(k); setFilters((f) => ({ ...f, from: p.start, to: p.end > today() ? today() : p.end })); }} />
+        </div>
+        {/* H2: pemilih tanggal berbahasa Indonesia, bukan dd/mm/yyyy bawaan browser. */}
+        <div className="min-w-[13rem]"><label htmlFor="filter-from" className="ub-label text-xs">Dari</label>
+          <DatePicker id="filter-from" label="Dari tanggal" size="sm" clearable placeholder="Semua tanggal"
+            value={filters.from} max={filters.to || today()} onChange={(v) => setFilters((f) => ({ ...f, from: v }))} /></div>
+        <div className="min-w-[13rem]"><label htmlFor="filter-to" className="ub-label text-xs">Sampai</label>
+          <DatePicker id="filter-to" label="Sampai tanggal" size="sm" clearable placeholder="Hari ini"
+            value={filters.to} min={filters.from || undefined} max={today()} onChange={(v) => setFilters((f) => ({ ...f, to: v }))} /></div>
         <div><label htmlFor="filter-channel" className="ub-label text-xs">Kanal</label>
           <select id="filter-channel" className="ub-input py-2" value={filters.channelId} onChange={(e) => setFilters((f) => ({ ...f, channelId: e.target.value }))}>
             <option value="">Semua</option>

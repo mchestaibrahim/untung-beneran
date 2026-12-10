@@ -14,6 +14,7 @@ import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
 import { useOnline } from '../../hooks/useOnline.js';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Money from '../common/Money.jsx';
+import DatePicker from '../common/DatePicker.jsx';
 import { priceForChannel } from '../../services/productService.js';
 import { createSale, updateSale } from '../../services/salesService.js';
 
@@ -267,25 +268,17 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
                 <button type="button" className="font-medium text-brand" onClick={() => setPrice(channelPrice)}>Pakai harga kanal</button>
               </p>
             )}</div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="sale-qty" className="ub-label">Jumlah porsi</label>
-              <QuantityStepper id="sale-qty" value={quantity}
-                onChange={(v) => { setQuantity(v); clearError('sale-qty'); }}
-                inputProps={errorProps('sale-qty', errors['sale-qty'])} />
-              <FieldError id="sale-qty-error" message={errors['sale-qty']} /></div>
-            <div><label htmlFor="sale-date" className="ub-label">Tanggal</label>
-              <input id="sale-date" type="date" className="ub-input" value={date} max={today()}
-                onChange={(e) => { setDate(e.target.value); clearError('sale-date'); }}
-                aria-describedby={errors['sale-date'] ? 'sale-date-error' : 'sale-date-text'}
-                aria-invalid={errors['sale-date'] ? true : undefined} />
-              {/* Tampilan input tanggal mengikuti bahasa browser; ulangi dalam bahasa Indonesia. */}
-              {date && !errors['sale-date'] && (
-                <p id="sale-date-text" className="mt-1 text-xs text-muted">
-                  {date === today() ? 'Hari ini, ' : ''}{formatLongDate(date)}
-                </p>
-              )}
-              <FieldError id="sale-date-error" message={errors['sale-date']} /></div>
-          </div>
+          <div className="max-w-[14rem]"><label htmlFor="sale-qty" className="ub-label">Jumlah porsi</label>
+            <QuantityStepper id="sale-qty" value={quantity}
+              onChange={(v) => { setQuantity(v); clearError('sale-qty'); }}
+              inputProps={errorProps('sale-qty', errors['sale-qty'])} />
+            <FieldError id="sale-qty-error" message={errors['sale-qty']} /></div>
+          {/* H2: pemilih tanggal berbahasa Indonesia, terbuka di bawah tombol (isi form ini digulir). */}
+          <div><label htmlFor="sale-date" className="ub-label">Tanggal</label>
+            <DatePicker id="sale-date" label="Tanggal penjualan" value={date} max={today()} inline
+              onChange={(v) => { setDate(v); clearError('sale-date'); }}
+              invalid={Boolean(errors['sale-date'])} describedBy={errors['sale-date'] ? 'sale-date-error' : undefined} />
+            <FieldError id="sale-date-error" message={errors['sale-date']} /></div>
           <div><label htmlFor="sale-notes" className="ub-label">Catatan (opsional)</label>
             <input id="sale-notes" className="ub-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="mis. pesanan grup" /></div>
         </div>

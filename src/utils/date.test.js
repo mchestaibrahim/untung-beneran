@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { toLocalISODate, currentPeriod, formatShortDate, formatMonthYear, sameDayPrevMonthCutoff, timeAgo } from './date.js';
+import { toLocalISODate, currentPeriod, formatShortDate, formatMonthYear, sameDayPrevMonthCutoff, timeAgo, shiftDay, calendarWeeks } from './date.js';
 import { formatRupiahCompact } from './currency.js';
 
 // Uji di WIB (UTC+7), zona tempat bug toISOString() terjadi.
@@ -54,6 +54,28 @@ describe('sameDayPrevMonthCutoff', () => {
 
   it('lewat tahun: 31 Jan 2027 -> 31 Des 2026', () => {
     expect(sameDayPrevMonthCutoff('2027-01-31', '2026-12')).toBe('2026-12-31');
+  });
+});
+
+describe('shiftDay & calendarWeeks (pemilih tanggal)', () => {
+  it('shiftDay melewati batas bulan, tahun, dan 29 Februari', () => {
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftDay('2028-02-28', 1)).toBe('2028-02-29');
+    expect(shiftDay('2026-12-10', -7)).toBe('2026-12-03');
+  });
+
+  it('Desember 2026 dimulai hari Selasa: satu sel kosong di kolom Senin', () => {
+    const weeks = calendarWeeks(2026, 11);
+    expect(weeks[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(weeks.flat().filter(Boolean)).toHaveLength(31);
+    expect(weeks.every((w) => w.length === 7)).toBe(true);
+    expect(weeks.at(-1).slice(0, 4)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']);
+  });
+
+  it('bulan yang dimulai hari Minggu: enam sel kosong di depan', () => {
+    // 1 Februari 2026 = Minggu
+    expect(calendarWeeks(2026, 1)[0]).toEqual([null, null, null, null, null, null, '2026-02-01']);
   });
 });
 
