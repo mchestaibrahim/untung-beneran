@@ -169,6 +169,14 @@ minimal 2 kali di data yang sudah dimuat halaman (`topCombos` di `utils/combos.j
 Riwayat penjualan bisa diunduh sebagai CSV (ikut filter; pemisah `;` + BOM untuk Excel Indonesia).
 
 Pesan error server selalu lewat `friendlyError()` (`src/services/errorMessage.js`), tidak pernah `e.message` mentah.
+Setiap pesan menyebut apa yang terjadi + langkah berikutnya. Gagal karena jaringan (`isNetworkError`):
+isian tetap di form dan toast error punya tombol **Coba lagi** (`toast.error(msg, retry)`), yang mengirim
+isian terbaru. Simpan otomatis (harga per kanal) mengunci kotaknya selama menyimpan (`aria-busy`).
+
+Tanggal selalu lewat `DatePicker` (`components/common/`): label Indonesia, kalender Senin dulu, sel 44px,
+panah ±1/±7 hari, PageUp/PageDown ±1 bulan, Esc menutup kalender saja (tidak menutup form di belakangnya).
+Di dalam form yang menggulir pakai `inline` (popover akan terpotong). `<input type="date">` dilarang
+(dicek `design-lint.test.js`). Filter riwayat: rentang cepat, "Per bulan" (`MonthPicker`), atau Dari/Sampai.
 
 ### Pola dialog
 

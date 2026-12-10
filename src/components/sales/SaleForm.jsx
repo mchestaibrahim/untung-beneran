@@ -8,7 +8,7 @@ import { calculateHPP, calculateChannelProfit } from '../../utils/calculations.j
 import { validateQuantity } from '../../utils/validators.js';
 import { toLocalISODate } from '../../utils/date.js';
 import { topCombos } from '../../utils/combos.js';
-import { friendlyError } from '../../services/errorMessage.js';
+import { friendlyError, isNetworkError } from '../../services/errorMessage.js';
 import { useDialog } from '../../hooks/useDialog.js';
 import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
 import { useOnline } from '../../hooks/useOnline.js';
@@ -111,7 +111,7 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
         await updateSale(sale, { product, channel, quantity, transactionDate: date, notes, sellingPrice: price });
         toast.success(`Transaksi diubah: ${product.name} × ${quantity} via ${channel.name}, untung ${formatRupiah(totalNet)}.`);
         onSaved({ net: totalNet }, { again: false });
-      } catch (e) { toast.error(friendlyError(e, 'Perubahan belum tersimpan. Coba lagi.')); } finally { setBusy(false); }
+      } catch (e) { toast.error(friendlyError(e, 'Perubahan belum tersimpan. Coba lagi.'), retryFor(e, false)); } finally { setBusy(false); }
       return;
     }
     if (!force && isRecentDuplicate(saleKey)) {
@@ -131,8 +131,13 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
         initial.current = { productId, channelId, date, quantity: 1 };
       }
       onSaved({ net: totalNet }, { again });
-    } catch (e) { toast.error(friendlyError(e, 'Penjualan belum tersimpan. Coba lagi.')); } finally { setBusy(false); }
+    } catch (e) { toast.error(friendlyError(e, 'Penjualan belum tersimpan. Coba lagi.'), retryFor(e, again)); } finally { setBusy(false); }
   };
+  // H9: gagal karena jaringan -> isian tetap di form, dan pesan error punya tombol "Coba lagi".
+  // Lewat ref supaya yang dikirim adalah isian TERBARU (bila sempat dibetulkan), bukan salinan lama.
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  function retryFor(e, again) { return isNetworkError(e) ? () => saveRef.current(again) : undefined; }
 
   // Nilai awal untuk menentukan form "kotor". Harga dibandingkan dengan harga kanal saat ini,
   // jadi sekadar ganti produk/kanal (harga ikut otomatis) tetap terhitung sebagai perubahan.

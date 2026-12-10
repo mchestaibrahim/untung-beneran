@@ -204,13 +204,19 @@ export default function ChannelsPage() {
 }
 
 /** Input harga di tabel; simpan ke server hanya saat nilainya benar-benar berubah. */
+// Tersimpan otomatis saat keluar dari kotak. H1: selama menyimpan kotak dikunci (aria-busy),
+// jadi tidak terkirim dua kali dan pembaca layar tahu sedang diproses.
 function PriceInput({ value, onCommit, ...rest }) {
   const [draft, setDraft] = useState(Number(value) || 0);
-  const commit = () => {
-    if (draft !== Number(value)) onCommit(draft);
+  const [saving, setSaving] = useState(false);
+  const commit = async () => {
+    if (saving || draft === Number(value)) return;
+    setSaving(true);
+    try { await onCommit(draft); } finally { setSaving(false); }
   };
   return (
-    <RupiahInput className="w-28 py-1.5" value={draft} onChange={setDraft} onBlur={commit}
+    <RupiahInput className={`w-28 py-1.5 ${saving ? 'opacity-60' : ''}`} value={draft} onChange={setDraft} onBlur={commit}
+      readOnly={saving} aria-busy={saving || undefined}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} {...rest} />
   );
 }

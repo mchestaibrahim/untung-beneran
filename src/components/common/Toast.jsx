@@ -20,7 +20,8 @@ export function ToastProvider({ children }) {
 
   const api = {
     success: (m) => push(m, 'success'),
-    error: (m) => push(m, 'error'),
+    // retry: tombol "Coba lagi" di pesan error (mis. gagal simpan karena jaringan).
+    error: (m, retry) => push(m, 'error', retry ? { action: { label: 'Coba lagi', onClick: retry } } : undefined),
     // H3: "Penjualan dihapus · Urungkan". Tampil selama waktu urungkan (ms), lalu hilang sendiri.
     undo: (m, onUndo, ms) => push(m, 'success', { action: { label: 'Urungkan', onClick: onUndo }, ms }),
   };
