@@ -141,6 +141,21 @@ export default function ProfitPanel({
               {cta.label} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
+          {/* L10: bar khusus Gaji Aman dengan skala = jatah gaji, jadi Gaji Aman tidak bergantung pada
+              sliver di bar pembagian untung (yang skalanya seluruh untung). */}
+          {salaryAlloc > 0 && (
+            <div className="mt-4">
+              <div className="ub-bar-in flex h-3 gap-0.5 overflow-hidden rounded" role="img"
+                aria-label={`Dari jatah gaji ${formatRupiah(salaryAlloc)}: sudah diambil ${formatRupiah(takenInAlloc)}, masih boleh diambil ${formatRupiah(Math.max(0, salaryAlloc - takenInAlloc))}.`}>
+                {takenInAlloc > 0 && <span style={{ flex: `${takenInAlloc} 1 0`, minWidth: 6, ...TAKEN_STRIPE }} />}
+                {salaryAlloc - takenInAlloc > 0 && <span style={{ flex: `${salaryAlloc - takenInAlloc} 1 0`, minWidth: 6, background: SEG.salaryLeft }} />}
+              </div>
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink">
+                <span className="flex items-center gap-1.5"><Swatch striped />Sudah diambil <b className="tabular-nums">{formatRupiah(takenInAlloc)}</b></span>
+                <span className="text-muted">dari jatah <span className="tabular-nums">{formatRupiah(salaryAlloc)}</span></span>
+              </p>
+            </div>
+          )}
           <div className={salaryState === 'open' ? '' : 'mt-3'}>
             <SalaryStateNote state={salaryState} safe={safe} salaryAlloc={salaryAlloc} canRecord={canRecord} />
           </div>

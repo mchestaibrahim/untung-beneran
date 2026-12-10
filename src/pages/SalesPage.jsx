@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil } from 'lucide-react';
+import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil, SlidersHorizontal } from 'lucide-react';
+import RowMenu from '../components/common/RowMenu.jsx';
 import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
@@ -55,6 +56,10 @@ const datePresets = () => {
     { label: 'Bulan ini', from: currentPeriod(now).start, to: t },
   ];
 };
+const DAYS_PER_PAGE = 7;
+const chip = (active) => `min-h-[44px] rounded-xl border px-3.5 text-sm font-medium transition-colors ${
+  active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-canvas'}`;
+
 export default function SalesPage() {
   const { business } = useAuth();
   const toast = useToast();
@@ -162,6 +167,17 @@ export default function SalesPage() {
   // H7: "/" = langsung ke kotak Cari.
   useShortcut('/', () => document.getElementById('filter-search')?.focus(), { enabled: !loading && !showForm && !editing });
 
+  // L1: panel filter terlipat di HP; jumlah filter aktif tampil di tombolnya.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rangeMode, setRangeMode] = useState('preset'); // 'preset' | 'bulan' | 'rentang'
+  const activeFilterCount = (filters.from || filters.to ? 1 : 0) + (filters.channelId ? 1 : 0);
+  const pickMonth = (k) => { const p = periodOfMonth(k); setFilters((f) => ({ ...f, from: p.start, to: p.end > today() ? today() : p.end })); };
+  // Petunjuk shortcut "/" hanya berguna dengan keyboard + mouse, bukan di layar sentuh.
+  const finePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
+  // L1: riwayat dimuat per 7 hari; kembali ke 7 hari tiap kali filter berubah.
+  const [dayLimit, setDayLimit] = useState(DAYS_PER_PAGE);
+  useEffect(() => { setDayLimit(DAYS_PER_PAGE); }, [filters]);
+
   // Filter yang tepat satu bulan penuh (atau bulan berjalan s.d. hari ini) ditampilkan di "Per bulan".
   const filterMonth = (() => {
     if (!filters.from.endsWith('-01')) return null;
@@ -173,7 +189,8 @@ export default function SalesPage() {
   if (loading) return <PageSkeleton variant="list" />;
 
   return (
-    <div className="space-y-5">
+    // pb-24 di HP: ruang untuk tombol "Catat Penjualan" yang menempel di bawah layar.
+    <div className="space-y-5 pb-24 sm:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Penjualan</h1>
@@ -188,7 +205,7 @@ export default function SalesPage() {
           className="ub-btn-secondary min-h-[44px]" title="Unduh riwayat yang sedang tampil (ikut filter)">
           <Download size={18} aria-hidden="true" /> Unduh CSV
         </button>
-        <button type="button" onClick={openForm} disabled={!canRecord} className="ub-btn-primary min-h-[44px]"
+        <button type="button" onClick={openForm} disabled={!canRecord} className="ub-btn-primary hidden min-h-[44px] sm:inline-flex"
           title="Catat Penjualan (tombol N)" aria-keyshortcuts="n">
           <Plus size={18} aria-hidden="true" /> Catat Penjualan
           <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 lg:inline">N</kbd>
@@ -200,48 +217,66 @@ export default function SalesPage() {
         <p className="ub-card p-4 text-sm text-muted">Tambahkan minimal 1 produk dan 1 kanal dulu.</p>
       )}
 
-      {/* Filter. K8: rentang yang paling sering dipakai bisa dipilih satu ketukan. */}
-      <div className="ub-card flex flex-wrap items-end gap-3 p-4">
-        <div className="flex w-full flex-wrap gap-2" role="group" aria-label="Rentang cepat">
-          {datePresets().map((p) => {
-            const active = filters.from === p.from && filters.to === p.to;
-            return (
-              <button key={p.label} type="button" aria-pressed={active}
-                onClick={() => setFilters((f) => ({ ...f, from: p.from, to: p.to }))}
-                className={`min-h-[44px] rounded-xl border px-3.5 text-sm font-medium transition-colors ${
-                  active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-canvas'}`}>
-                {p.label}
-              </button>
-            );
-          })}
+      {/* Filter. L1: di HP hanya Cari + tombol "Filter · n"; isinya terlipat. Di desktop selalu terbuka.
+          Dari/Sampai hanya muncul saat memilih "Rentang". */}
+      <div className="ub-card p-4">
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1"><label htmlFor="filter-search" className="ub-label text-xs">Cari</label>
+            <div className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <input id="filter-search" type="search" className="ub-input py-2 pl-9"
+                placeholder={finePointer ? 'Produk / catatan  ( / )' : 'Produk / catatan'}
+                aria-keyshortcuts="/"
+                value={filters.search} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} />
+            </div></div>
+          <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} aria-controls="filter-panel"
+            className={`min-h-[44px] shrink-0 rounded-xl border px-3.5 text-sm font-semibold lg:hidden ${
+              activeFilterCount ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'}`}>
+            <SlidersHorizontal size={16} aria-hidden="true" className="mr-1.5 inline" />
+            Filter{activeFilterCount ? ` · ${activeFilterCount}` : ''}
+          </button>
         </div>
-        {/* H6: satu bulan penuh lewat MonthPicker (bulan berjalan: sampai hari ini). */}
-        <div><span id="filter-month-label" className="ub-label text-xs">Per bulan</span>
-          <MonthPicker id="filter-month" value={filterMonth || thisMonth()}
-            onChange={(k) => { const p = periodOfMonth(k); setFilters((f) => ({ ...f, from: p.start, to: p.end > today() ? today() : p.end })); }} />
+
+        <div id="filter-panel" className={`${filtersOpen ? 'block' : 'hidden'} mt-4 space-y-3 lg:block`}>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Rentang tanggal">
+            {datePresets().map((p) => {
+              const active = rangeMode === 'preset' && filters.from === p.from && filters.to === p.to;
+              return (
+                <button key={p.label} type="button" aria-pressed={active}
+                  onClick={() => { setRangeMode('preset'); setFilters((f) => ({ ...f, from: p.from, to: p.to })); }}
+                  className={chip(active)}>{p.label}</button>
+              );
+            })}
+            <button type="button" aria-pressed={rangeMode === 'bulan'} className={chip(rangeMode === 'bulan')}
+              onClick={() => { setRangeMode('bulan'); pickMonth(filterMonth || thisMonth()); }}>Per bulan</button>
+            <button type="button" aria-pressed={rangeMode === 'rentang'} className={chip(rangeMode === 'rentang')}
+              onClick={() => setRangeMode('rentang')}>Rentang</button>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            {/* H6: satu bulan penuh lewat MonthPicker (bulan berjalan: sampai hari ini). */}
+            {rangeMode === 'bulan' && (
+              <div><span id="filter-month-label" className="ub-label text-xs">Bulan</span>
+                <MonthPicker id="filter-month" value={filterMonth || thisMonth()} onChange={pickMonth} /></div>
+            )}
+            {/* H2: pemilih tanggal berbahasa Indonesia, bukan dd/mm/yyyy bawaan browser. */}
+            {rangeMode === 'rentang' && (<>
+              <div className="min-w-[13rem] flex-1 sm:flex-none"><label htmlFor="filter-from" className="ub-label text-xs">Dari tanggal</label>
+                <DatePicker id="filter-from" label="Dari tanggal" size="sm" clearable placeholder="Pilih tanggal"
+                  value={filters.from} max={filters.to || today()} onChange={(v) => setFilters((f) => ({ ...f, from: v }))} /></div>
+              <div className="min-w-[13rem] flex-1 sm:flex-none"><label htmlFor="filter-to" className="ub-label text-xs">Sampai tanggal</label>
+                <DatePicker id="filter-to" label="Sampai tanggal" size="sm" clearable placeholder="Pilih tanggal"
+                  value={filters.to} min={filters.from || undefined} max={today()} onChange={(v) => setFilters((f) => ({ ...f, to: v }))} /></div>
+            </>)}
+            <div className="min-w-[10rem] flex-1 sm:flex-none"><label htmlFor="filter-channel" className="ub-label text-xs">Kanal</label>
+              <select id="filter-channel" className="ub-input py-2" value={filters.channelId} onChange={(e) => setFilters((f) => ({ ...f, channelId: e.target.value }))}>
+                <option value="">Semua kanal</option>
+                {channels.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select></div>
+          </div>
         </div>
-        {/* H2: pemilih tanggal berbahasa Indonesia, bukan dd/mm/yyyy bawaan browser. */}
-        <div className="min-w-[13rem]"><label htmlFor="filter-from" className="ub-label text-xs">Dari</label>
-          <DatePicker id="filter-from" label="Dari tanggal" size="sm" clearable placeholder="Semua tanggal"
-            value={filters.from} max={filters.to || today()} onChange={(v) => setFilters((f) => ({ ...f, from: v }))} /></div>
-        <div className="min-w-[13rem]"><label htmlFor="filter-to" className="ub-label text-xs">Sampai</label>
-          <DatePicker id="filter-to" label="Sampai tanggal" size="sm" clearable placeholder="Hari ini"
-            value={filters.to} min={filters.from || undefined} max={today()} onChange={(v) => setFilters((f) => ({ ...f, to: v }))} /></div>
-        <div><label htmlFor="filter-channel" className="ub-label text-xs">Kanal</label>
-          <select id="filter-channel" className="ub-input py-2" value={filters.channelId} onChange={(e) => setFilters((f) => ({ ...f, channelId: e.target.value }))}>
-            <option value="">Semua</option>
-            {channels.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select></div>
-        <div className="flex-1 min-w-[160px]"><label htmlFor="filter-search" className="ub-label text-xs">Cari</label>
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input id="filter-search" type="search" className="ub-input py-2 pl-9" placeholder="Produk / catatan  ( / )"
-              aria-keyshortcuts="/"
-              value={filters.search} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} />
-          </div></div>
       </div>
 
-      {/* Riwayat */}
+      {/* Riwayat. L1: dimuat per 7 hari supaya ratusan baris tidak dirender sekaligus. */}
       {sales.length === 0 ? (
         <div className="ub-card p-10 text-center">
           <Receipt className="mx-auto text-muted" size={32} aria-hidden="true" />
@@ -249,10 +284,10 @@ export default function SalesPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {salesByDay.map((group) => (
-            <div key={group.date} className="ub-card overflow-hidden">
+          {salesByDay.slice(0, dayLimit).map((group) => (
+            <div key={group.date} className="ub-card">
               {/* H6: kepala hari + subtotal untung harian */}
-              <div className="flex items-center justify-between gap-3 border-b border-line bg-ink/[0.03] px-4 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-t-[inherit] border-b border-line bg-ink/[0.03] px-4 py-2.5">
                 <p className="text-sm font-semibold text-ink">{formatLongDate(group.date)}</p>
                 <p className="text-right text-xs text-muted">
                   untung hari ini{' '}
@@ -263,9 +298,9 @@ export default function SalesPage() {
                 {group.items.map((s) => {
                   const untung = saleNetProfit(s);
                   return (
-                    <div key={s.id} className="flex items-center justify-between gap-3 p-4">
+                    <div key={s.id} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2">
                       <div className="min-w-0">
-                        <p className="truncate font-medium">{s.products?.name || 'Produk'} × {s.quantity}</p>
+                        <p className="line-clamp-2 font-medium">{s.products?.name || 'Produk'} × {s.quantity}</p>
                         <p className="text-xs text-muted">{s.sales_channels?.name} · omzet <span className="tabular-nums">{formatRupiah(saleGrossRevenue(s))}</span></p>
                         {s.notes && <p className="truncate text-xs text-muted">“{s.notes}”</p>}
                       </div>
@@ -275,13 +310,13 @@ export default function SalesPage() {
                           <span className="block text-xs text-muted">{untung >= 0 ? 'untung' : 'rugi'}</span>
                           <Money value={untung} signed className="block font-semibold" />
                         </span>
-                        {/* Produk/kanal yang sudah dihapus tidak bisa dipilih lagi, jadi transaksinya tidak bisa diubah. */}
-                        {products.some((p) => p.id === s.product_id) && channels.some((c) => c.id === s.sales_channel_id) && (
-                          <button type="button" onClick={() => setEditing(s)} aria-label={`Ubah transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
-                            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"><Pencil size={16} aria-hidden="true" /></button>
-                        )}
-                        <button type="button" onClick={() => removeSale(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
-                          className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
+                        {/* L1: Ubah + Hapus dalam satu menu "⋯". Produk/kanal yang sudah dihapus tidak
+                            bisa dipilih lagi, jadi transaksinya hanya bisa dihapus. */}
+                        <RowMenu label={`Aksi transaksi ${s.products?.name || 'produk'} × ${s.quantity}`} items={[
+                          ...(products.some((p) => p.id === s.product_id) && channels.some((c) => c.id === s.sales_channel_id)
+                            ? [{ label: 'Ubah', icon: Pencil, onSelect: () => setEditing(s) }] : []),
+                          { label: 'Hapus', icon: Trash2, danger: true, onSelect: () => removeSale(s) },
+                        ]} />
                       </div>
                     </div>
                   );
@@ -289,6 +324,20 @@ export default function SalesPage() {
               </div>
             </div>
           ))}
+          {salesByDay.length > dayLimit && (
+            <button type="button" onClick={() => setDayLimit((n) => n + DAYS_PER_PAGE)} className="ub-btn-secondary min-h-[44px] w-full">
+              Muat lebih lama ({salesByDay.length - dayLimit} hari lagi)
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* L1: HP: tombol aksi utama menempel di bawah, sama seperti di Ringkasan. */}
+      {canRecord && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+          <button type="button" onClick={openForm} className="ub-btn-primary w-full py-3" aria-haspopup="dialog">
+            <Plus size={18} aria-hidden="true" /> Catat Penjualan
+          </button>
         </div>
       )}
 

@@ -55,7 +55,7 @@ describe('Form penjualan saat event auth', () => {
     );
     await fireAuthEvent({ user: { id: 'u1' }, access_token: 't1' }); // INITIAL_SESSION
 
-    fireEvent.click(await screen.findByRole('button', { name: /Catat Penjualan/ }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /Catat Penjualan/ }))[0]);
     const dialog = await screen.findByRole('dialog', { name: 'Catat Penjualan' });
     fireEvent.click(screen.getByRole('radio', { name: /ShopeeFood/ }));
     fireEvent.click(screen.getByRole('button', { name: /Rincian/ }));
@@ -81,7 +81,7 @@ describe('Form penjualan saat event auth', () => {
       </MemoryRouter>,
     );
     await fireAuthEvent({ user: { id: 'u1' }, access_token: 't1' });
-    fireEvent.click(await screen.findByRole('button', { name: /Catat Penjualan/ }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /Catat Penjualan/ }))[0]);
     await screen.findByRole('dialog', { name: 'Catat Penjualan' });
 
     getBusiness.mockRejectedValueOnce(new TypeError('Failed to fetch'));
@@ -99,7 +99,7 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
       </MemoryRouter>,
     );
     await fireAuthEvent({ user: { id: 'u1' }, access_token: 't1' });
-    fireEvent.click(await screen.findByRole('button', { name: /Catat Penjualan/ }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /Catat Penjualan/ }))[0]);
     return screen.findByRole('dialog', { name: 'Catat Penjualan' });
   };
   const esc = () => fireEvent.keyDown(document, { key: 'Escape' });
@@ -129,7 +129,7 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByRole('radio', { name: /ShopeeFood/ }).checked).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
     fireEvent.click(screen.getByRole('button', { name: 'Buang' }));
     expect(screen.queryByRole('dialog', { name: 'Catat Penjualan' })).toBeNull();
   });

@@ -213,15 +213,16 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
               .filter((c) => c.p && c.ch);
             if (!combos.length) return null;
             return (
-              <div role="group" aria-labelledby="sale-combos-label">
-                <p id="sale-combos-label" className="ub-label">Sering dicatat</p>
-                <div className="flex flex-wrap gap-2">
+              // L2: satu baris chip yang digeser ke samping (maks ±56px), bukan blok bertumpuk.
+              <div role="group" aria-label="Sering dicatat" className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6">
+                <span aria-hidden="true" className="shrink-0 text-xs font-semibold text-muted">Sering:</span>
+                <div className="flex gap-2">
                   {combos.map((c) => {
                     const active = productId === c.productId && channelId === c.channelId;
                     return (
                       <button key={`${c.productId}|${c.channelId}`} type="button" aria-pressed={active}
                         onClick={() => { setProductId(c.productId); setChannelId(c.channelId); clearError('sale-product'); clearError('sale-channel'); }}
-                        className={`min-h-[44px] rounded-xl border border-dashed px-3 text-left text-sm transition-colors ${
+                        className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border border-dashed px-3 text-left text-sm transition-colors ${
                           active ? 'border-ink bg-canvas font-semibold text-ink' : 'border-line bg-white text-ink hover:bg-canvas'}`}>
                         {c.p.name} <span className="text-muted">· {c.ch.name}</span>
                       </button>
@@ -256,6 +257,12 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
                 ),
               };
             })} />
+          {/* L2: urutan layar pertama di HP: produk -> kanal -> jumlah (untung di footer). */}
+          <div className="max-w-[14rem]"><label htmlFor="sale-qty" className="ub-label">Jumlah porsi</label>
+            <QuantityStepper id="sale-qty" value={quantity}
+              onChange={(v) => { setQuantity(v); clearError('sale-qty'); }}
+              inputProps={errorProps('sale-qty', errors['sale-qty'])} />
+            <FieldError id="sale-qty-error" message={errors['sale-qty']} /></div>
           <div><label htmlFor="sale-price" className="ub-label">Harga jual per porsi (Rp)</label>
             <RupiahInput id="sale-price" value={price} placeholder="15.000"
               onChange={(v) => { setPrice(v); clearError('sale-price'); }}
@@ -273,11 +280,6 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
                 <button type="button" className="inline-flex min-h-[44px] items-center font-medium text-brand underline-offset-2 hover:underline" onClick={() => setPrice(channelPrice)}>Pakai harga kanal</button>
               </p>
             )}</div>
-          <div className="max-w-[14rem]"><label htmlFor="sale-qty" className="ub-label">Jumlah porsi</label>
-            <QuantityStepper id="sale-qty" value={quantity}
-              onChange={(v) => { setQuantity(v); clearError('sale-qty'); }}
-              inputProps={errorProps('sale-qty', errors['sale-qty'])} />
-            <FieldError id="sale-qty-error" message={errors['sale-qty']} /></div>
           {/* H2: pemilih tanggal berbahasa Indonesia, terbuka di bawah tombol (isi form ini digulir). */}
           <div><label htmlFor="sale-date" className="ub-label">Tanggal</label>
             <DatePicker id="sale-date" label="Tanggal penjualan" value={date} max={today()} inline
@@ -335,25 +337,25 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
           </button>
         </div>
 
-        {/* HP: "Simpan" selebar penuh di atas (jangkauan jempol), Batal & catat lagi di bawahnya.
-            Desktop: satu baris, Batal di kiri. */}
+        {/* L2: footer satu baris. "Simpan" mengisi lebar; "Simpan & catat lagi" tautan teks di sampingnya.
+            Batal = tombol X di header (Esc juga), supaya footer tidak memakan sepertiga layar HP. */}
         {!online && (
           <p id="sale-offline" role="status" className="px-5 pt-2 text-xs text-ink sm:px-6">
             <b>Kamu sedang offline.</b> Isian tetap di sini; simpan setelah sinyal kembali.
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2 px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:items-center sm:justify-end sm:px-6 sm:pb-4">
-          <button type="button" onClick={() => save(false)} disabled={busy || !online}
-            aria-describedby={online ? undefined : 'sale-offline'} className="ub-btn-primary col-span-2 py-3 sm:order-3 sm:py-2.5">
-            {busy ? 'Menyimpan…' : editMode ? 'Simpan perubahan' : 'Simpan'}
-          </button>
-          <button type="button" onClick={requestClose} className={`ub-btn-ghost min-h-[44px] sm:order-1 sm:mr-auto ${editMode ? 'col-span-2' : ''}`}>Batal</button>
+        <div className="flex items-center gap-3 px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
           {/* Saat ramai: catat beberapa transaksi berturut-turut tanpa menutup form. Tidak ada di mode ubah. */}
           {!editMode && (
-            <button type="button" onClick={() => save(true)} disabled={busy || !online} className="ub-btn min-h-[44px] whitespace-nowrap border border-line bg-white px-3 text-sm text-brand-strong hover:bg-canvas sm:order-2 sm:px-4 sm:text-base">
+            <button type="button" onClick={() => save(true)} disabled={busy || !online}
+              className="min-h-[44px] shrink-0 whitespace-nowrap text-sm font-semibold text-brand-strong underline-offset-2 hover:underline disabled:opacity-50">
               Simpan & catat lagi
             </button>
           )}
+          <button type="button" onClick={() => save(false)} disabled={busy || !online}
+            aria-describedby={online ? undefined : 'sale-offline'} className="ub-btn-primary flex-1 py-3 sm:py-2.5">
+            {busy ? 'Menyimpan…' : editMode ? 'Simpan perubahan' : 'Simpan'}
+          </button>
         </div>
       </div>
     </div>
