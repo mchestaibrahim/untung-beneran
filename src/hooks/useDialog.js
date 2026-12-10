@@ -9,7 +9,19 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 // Pasang `ref` di panel dialog, beri panel role="dialog" aria-modal="true" aria-labelledby.
 // Dialog bisa bertumpuk (mis. konfirmasi "Buang isian?" di atas form): hanya dialog paling atas
 // yang menanggapi Esc dan Tab.
+// H3: tombol back browser / gesture back HP menutup dialog paling atas, bukan meninggalkan halaman.
+// Tiap dialog menambah satu entri riwayat (URL sama). Ditutup biasa -> entri itu dibuang lagi.
 const stack = [];
+let nextId = 1;
+// popstate yang datang sesaat setelah history.back() milik kita sendiri (membuang entri dialog
+// yang ditutup biasa) bukan dari pengguna. Pakai jendela waktu, bukan penghitung: kalau event
+// itu tidak pernah datang (mis. pengguna keburu pindah halaman), penghitung akan tertinggal dan
+// menelan tombol back pengguna berikutnya.
+let ignorePopsUntil = 0;
+
+function pushEntry(id) {
+  window.history.pushState({ ...(window.history.state || {}), ubDialog: id }, '');
+}
 
 export function useDialog(onClose) {
   const ref = useRef(null);
@@ -46,8 +58,22 @@ export function useDialog(onClose) {
     };
     document.addEventListener('keydown', onKey);
 
+    const id = nextId++;
+    pushEntry(id);
+    const onPop = () => {
+      if (Date.now() < ignorePopsUntil) { ignorePopsUntil = 0; return; }
+      if (stack[stack.length - 1] !== panel) return;
+      closeRef.current?.();
+      // Penutupan bisa ditahan (form kotor -> "Buang isian?"). Kalau dialog masih ada,
+      // pasang lagi entrinya supaya back berikutnya tetap menutup dialog, bukan halaman.
+      setTimeout(() => { if (document.contains(panel)) pushEntry(id); }, 0);
+    };
+    window.addEventListener('popstate', onPop);
+
     return () => {
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', onPop);
+      if (window.history.state?.ubDialog === id) { ignorePopsUntil = Date.now() + 400; window.history.back(); }
       stack.splice(stack.indexOf(panel), 1);
       document.body.style.overflow = prevOverflow;
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });

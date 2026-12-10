@@ -98,6 +98,12 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
     return screen.findByRole('dialog', { name: 'Catat Penjualan' });
   };
   const esc = () => fireEvent.keyDown(document, { key: 'Escape' });
+  // Tombol back pengguna. Tunggu lewat jendela abaikan-popstate (400 ms) dari dialog test
+  // sebelumnya yang baru dibersihkan; di pemakaian nyata tidak ada yang menekan secepat itu.
+  const back = async () => {
+    await act(() => new Promise((r) => setTimeout(r, 450)));
+    await act(async () => { window.dispatchEvent(new PopStateEvent('popstate')); });
+  };
 
   it('form bersih + Esc: langsung tertutup', async () => {
     await openForm();
@@ -121,6 +127,21 @@ describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
     fireEvent.click(screen.getByRole('button', { name: 'Buang' }));
     expect(screen.queryByRole('dialog', { name: 'Catat Penjualan' })).toBeNull();
+  });
+
+  it('tombol back browser menutup form bersih tanpa meninggalkan halaman', async () => {
+    await openForm();
+    await back();
+    expect(screen.queryByRole('dialog', { name: 'Catat Penjualan' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Penjualan' })).toBeTruthy();
+  });
+
+  it('tombol back pada form kotor: tanya "Buang isian?" dulu', async () => {
+    await openForm();
+    fireEvent.click(screen.getByRole('radio', { name: /ShopeeFood/ }));
+    await back();
+    expect(screen.getByRole('alertdialog', { name: 'Buang isian penjualan ini?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Catat Penjualan' })).toBeTruthy();
   });
 
   it('form kotor + klik latar: diabaikan', async () => {

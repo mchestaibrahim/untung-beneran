@@ -6,7 +6,7 @@ import { useToast } from '../components/common/Toast.jsx';
 import { updateBusiness } from '../services/businessService.js';
 import { friendlyError } from '../services/errorMessage.js';
 import Reveal from '../components/common/Reveal.jsx';
-import { validatePercentInput, validateWalletAllocation } from '../utils/validators.js';
+import { validatePercentInput, validateWalletAllocation, clampShare } from '../utils/validators.js';
 
 // DB menyimpan rasio (0.1), form memakai persen (10).
 const toPct = (ratio) => Math.round(Number(ratio || 0) * 1000) / 10;
@@ -32,6 +32,7 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [reserve, setReserve] = useState(10);
   const [salary, setSalary] = useState(50);
+  const [limitHit, setLimitHit] = useState(false);
   const [margin, setMargin] = useState(20);
   const [busy, setBusy] = useState('');
 
@@ -107,14 +108,24 @@ export default function SettingsPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div><label htmlFor="set-reserve" className="ub-label flex items-center gap-2">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-reserve" /> Dana cadangan (%)</label>
-            <input id="set-reserve" type="number" inputMode="decimal" min="0" max="100" className="ub-input tabular-nums" value={reserve} onChange={(e) => setReserve(e.target.value)} /></div>
+            <input id="set-reserve" type="number" inputMode="decimal" min="0" max={100 - (Number(salary) || 0)}
+              className="ub-input tabular-nums" value={reserve} aria-describedby="alloc-limit"
+              onChange={(e) => setReserve(clampShare(e.target.value, salary, setLimitHit))} /></div>
           <div><label htmlFor="set-salary" className="ub-label flex items-center gap-2">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-salary" /> Gaji pemilik (%)</label>
-            <input id="set-salary" type="number" inputMode="decimal" min="0" max="100" className="ub-input tabular-nums" value={salary} onChange={(e) => setSalary(e.target.value)} /></div>
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-salary" /> Jatah gaji (%)</label>
+            <input id="set-salary" type="number" inputMode="decimal" min="0" max={100 - (Number(reserve) || 0)}
+              className="ub-input tabular-nums" value={salary} aria-describedby="alloc-limit"
+              onChange={(e) => setSalary(clampShare(e.target.value, reserve, setLimitHit))} /></div>
           <div><p className="ub-label flex items-center gap-2">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-business" /> Sisa untuk usaha</p>
             <p className="ub-input bg-canvas font-bold tabular-nums text-ink" aria-live="polite">{remaining}%</p></div>
         </div>
+        {/* H5: dana cadangan + jatah gaji tidak bisa melewati 100%; sisanya otomatis untuk usaha. */}
+        <p id="alloc-limit" className={`mt-2 text-xs ${limitHit ? 'font-semibold text-ink' : 'text-muted'}`} aria-live="polite">
+          {limitHit
+            ? 'Dana cadangan + jatah gaji maksimal 100%. Angka sudah dibatasi supaya tetap ada pembagian yang masuk akal.'
+            : 'Dana cadangan + jatah gaji maksimal 100%. Sisanya otomatis jadi sisa untuk usaha (belanja bahan, modal).'}
+        </p>
         <div className="mt-4 flex justify-end">
           <button type="button" onClick={saveWallet} disabled={busy === 'wallet'} className="ub-btn-primary min-h-[44px]">
             {busy === 'wallet' ? 'Menyimpan…' : 'Simpan Alokasi'}

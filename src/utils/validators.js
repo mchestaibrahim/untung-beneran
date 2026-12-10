@@ -55,6 +55,19 @@ export function validatePassword(value) {
   return { valid: ok, message: ok ? '' : 'Kata sandi minimal 6 karakter.' };
 }
 
+/**
+ * Batasi satu persentase alokasi supaya jumlahnya dengan `other` tidak lewat 100.
+ * Kosong tetap kosong (pengguna sedang menghapus untuk mengetik ulang).
+ * onLimit(true) dipanggil saat angka dipotong, untuk menampilkan penjelasan.
+ */
+export function clampShare(value, other, onLimit = () => {}) {
+  if (value === '') { onLimit(false); return ''; }
+  const max = Math.max(0, 100 - (Number(other) || 0));
+  const n = Math.max(0, Number(value) || 0);
+  onLimit(n > max);
+  return n > max ? max : value;
+}
+
 /** Kuantitas penjualan harus integer positif. */
 export function validateQuantity(value) {
   const n = Number(value);

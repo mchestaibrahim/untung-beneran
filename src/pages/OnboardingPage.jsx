@@ -123,8 +123,11 @@ export default function OnboardingPage() {
               </div>
 
               <div className="mt-5 space-y-5">
-                <Slider id="reserve" label="Dana cadangan" swatch="bg-alloc-reserve" value={reservePct} onChange={setReservePct} color="accent-alloc-reserve" />
-                <Slider id="salary" label="Gaji pemilik" swatch="bg-alloc-salary" value={salaryPct} onChange={setSalaryPct} color="accent-alloc-salary" />
+                {/* H5: kedua slider saling membatasi, jadi totalnya tidak bisa lewat 100%. */}
+                <Slider id="reserve" label="Dana cadangan" swatch="bg-alloc-reserve" value={reservePct}
+                  onChange={(v) => setReservePct(Math.min(v, 100 - salaryPct))} color="accent-alloc-reserve" />
+                <Slider id="salary" label="Jatah gaji" swatch="bg-alloc-salary" value={salaryPct}
+                  onChange={(v) => setSalaryPct(Math.min(v, 100 - reservePct))} color="accent-alloc-salary" />
                 <div className="flex items-center justify-between rounded-xl bg-canvas p-3 text-sm">
                   <span className="flex items-center gap-2 font-medium">
                     <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-business" /> Sisa untuk usaha
