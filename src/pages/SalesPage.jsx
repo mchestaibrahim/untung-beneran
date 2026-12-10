@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil, SlidersHorizontal } from 'lucide-react';
 import RowMenu from '../components/common/RowMenu.jsx';
 import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
+import { keepaliveDelete } from '../services/keepaliveDelete.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
@@ -151,9 +152,10 @@ export default function SalesPage() {
   const removeSale = (s) => {
     setSales((list) => list.filter((x) => x.id !== s.id));
     const undo = scheduleDelete(s.id, () => deleteSale(s.id), {
+      onUnload: () => keepaliveDelete('sales', s.id),
       onError: (e) => { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); loadSales(); },
     });
-    toast.undo(`Transaksi ${s.products?.name || 'produk'} × ${s.quantity} dihapus.`, () => { undo(); loadSales(); }, UNDO_MS);
+    toast.undo(`Transaksi ${s.products?.name || 'produk'} × ${s.quantity} akan terhapus dalam ${UNDO_MS / 1000} detik.`, () => { undo(); loadSales(); }, UNDO_MS);
   };
 
   // H3: ubah transaksi yang sudah tercatat, tanpa hapus lalu catat ulang.

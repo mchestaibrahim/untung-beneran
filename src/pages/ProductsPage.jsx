@@ -11,6 +11,7 @@ import FieldError, { errorProps, focusFirstError } from '../components/common/Fi
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
 import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
+import { keepaliveDelete } from '../services/keepaliveDelete.js';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import { calculateHPP, calculateProfitMargin } from '../utils/calculations.js';
@@ -49,10 +50,11 @@ export default function ProductsPage() {
   const onDelete = (p) => {
     setProducts((list) => list.filter((x) => x.id !== p.id));
     const undo = scheduleDelete(p.id, () => deleteProduct(p.id), {
+      onUnload: () => keepaliveDelete('products', p.id),
       onDone: () => invalidateCatalog(business.id),
       onError: (e) => { toast.error(friendlyError(e, 'Produk belum terhapus. Coba lagi.')); load(); },
     });
-    toast.undo(`Produk "${p.name}" dihapus. Penjualan yang sudah tercatat tetap tersimpan.`, () => { undo(); load(); }, UNDO_MS);
+    toast.undo(`Produk "${p.name}" akan terhapus dalam ${UNDO_MS / 1000} detik. Penjualan yang sudah tercatat tetap tersimpan.`, () => { undo(); load(); }, UNDO_MS);
   };
 
   if (loading) return <PageSkeleton />;

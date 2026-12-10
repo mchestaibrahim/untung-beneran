@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useShortcut } from '../../hooks/useShortcut.js';
 import { useDialog, closeOnBackdrop } from '../../hooks/useDialog.js';
 import { useOnline } from '../../hooks/useOnline.js';
+import { isDemoUser } from '../../services/demo.js';
 
 const NAV = [
   { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -20,7 +21,7 @@ const NAV = [
 ];
 
 export default function AppLayout() {
-  const { business, logout } = useAuth();
+  const { business, user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -120,6 +121,13 @@ export default function AppLayout() {
         {!online && (
           <p role="status" className="border-b border-warning/40 bg-warning/10 px-4 py-2 text-center text-sm text-ink">
             <b>Kamu sedang offline.</b> Angka di layar belum diperbarui, dan penjualan baru belum bisa disimpan sampai sinyal kembali.
+          </p>
+        )}
+        {/* Akun demo dipakai bersama: jujur bahwa datanya bisa berubah oleh pengunjung lain. */}
+        {isDemoUser(user) && (
+          <p className="border-b border-line bg-canvas px-4 py-2 text-center text-sm text-ink">
+            <b>Ini akun demo:</b> datanya dipakai bersama dan bisa berubah.{' '}
+            <NavLink to="/daftar" className="inline-flex min-h-[44px] items-center font-semibold text-brand-strong underline underline-offset-2">Buat akun sendiri</NavLink>
           </p>
         )}
         <main id="konten" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">

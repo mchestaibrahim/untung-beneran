@@ -11,6 +11,7 @@ import FieldError, { errorProps, focusFirstError } from '../components/common/Fi
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
 import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
+import { keepaliveDelete } from '../services/keepaliveDelete.js';
 import Money from '../components/common/Money.jsx';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
@@ -55,10 +56,11 @@ export default function ChannelsPage() {
   const onDelete = (c) => {
     setChannels((list) => list.filter((x) => x.id !== c.id));
     const undo = scheduleDelete(c.id, () => deleteChannel(c.id), {
+      onUnload: () => keepaliveDelete('sales_channels', c.id),
       onDone: () => invalidateCatalog(business.id),
       onError: (e) => { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); load(); },
     });
-    toast.undo(`Kanal "${c.name}" dihapus, beserta harga produk khusus kanal ini.`, () => { undo(); load(); }, UNDO_MS);
+    toast.undo(`Kanal "${c.name}" akan terhapus dalam ${UNDO_MS / 1000} detik, beserta harga produk khusus kanal ini.`, () => { undo(); load(); }, UNDO_MS);
   };
 
   const savePrice = async (productId, channelId, value) => {

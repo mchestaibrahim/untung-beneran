@@ -12,6 +12,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+export const SUPABASE_URL = supabaseUrl ?? '';
+export const SUPABASE_ANON_KEY = supabaseAnonKey ?? '';
+
 export const supabase = createClient(supabaseUrl ?? '', supabaseAnonKey ?? '', {
   auth: {
     persistSession: true,
@@ -20,8 +23,4 @@ export const supabase = createClient(supabaseUrl ?? '', supabaseAnonKey ?? '', {
   },
 });
 
-// Kredensial akun demo (dibuat lewat seed). Dipakai tombol "Coba Demo".
-export const DEMO_CREDENTIALS = {
-  email: import.meta.env.VITE_DEMO_EMAIL ?? 'demo@untungbeneran.id',
-  password: import.meta.env.VITE_DEMO_PASSWORD ?? 'demo12345',
-};
+export { DEMO_CREDENTIALS } from './demo.js';
