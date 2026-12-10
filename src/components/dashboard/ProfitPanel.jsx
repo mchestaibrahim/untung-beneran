@@ -127,9 +127,11 @@ export default function ProfitPanel({
       </div>
 
       {/* Kanan: gaji pemilik (angka kedua halaman), lalu ke mana seluruh untung dibagi. */}
-      <div data-tour="salary" data-tour-inset="" className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
+      {/* F7: kolom ini region tersendiri dengan judulnya sendiri, supaya panel tidak terbaca sebagai
+          satu region berisi ~12 potongan data; kiri = "untung bersih", kanan = "Gaji Aman". */}
+      <section aria-labelledby="salary-title" data-tour="salary" data-tour-inset="" className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
         <div>
-          <h2 className="text-sm font-bold tracking-normal text-ink">Gaji Aman</h2>
+          <h2 id="salary-title" className="text-sm font-bold tracking-normal text-ink">Gaji Aman</h2>
           <p className="text-xs text-muted">masih boleh kamu ambil {monthTitle ? `di ${monthTitle}` : 'bulan ini'}</p>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink"
@@ -217,7 +219,7 @@ export default function ProfitPanel({
             </details>
           </div>
         )}
-      </div>
+      </section>
     </section>
   );
 }

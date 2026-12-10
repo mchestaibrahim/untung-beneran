@@ -51,20 +51,39 @@ export default function DashboardTour({ businessId, onDone }) {
       const coverBottom = Math.max(0, Math.min(r.bottom, vh - bottomGap) - Math.max(r.top, vh - bottomGap - h));
       setEdge(coverBottom > coverTop ? 'top' : 'bottom');
     };
-    // Ukur setelah gulir halus selesai (scrollend belum ada di semua browser: cadangan 450 ms).
-    const t = setTimeout(place, reduce ? 0 : 450);
+    // F15: ukur BEBERAPA kali, bukan sekali. Saat baru login (360×800), redirect + gulir halus bisa
+    // masih berjalan ketika timer tunggal berbunyi, sehingga kartu sempat menutupi targetnya sendiri.
+    // scrollend belum ada di semua browser; cadangannya rangkaian timer sampai layout tenang.
+    const rid = requestAnimationFrame(place);
+    const timers = (reduce ? [0] : [120, 300, 450, 750]).map((ms) => setTimeout(place, ms));
     window.addEventListener('scrollend', place);
     window.addEventListener('resize', place);
     return () => {
-      clearTimeout(t);
+      cancelAnimationFrame(rid);
+      timers.forEach(clearTimeout);
       window.removeEventListener('scrollend', place);
       window.removeEventListener('resize', place);
       el.classList.remove('ub-tour-target');
     };
   }, [step]);
 
+  // F9: Esc menutup + focus-trap ringan. Tab tidak boleh bocor ke halaman hidup di belakang kartu;
+  // ia berputar di antara tombol tur saja. (Tur bukan modal penuh, jadi trap-nya ringan, bukan inert.)
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') finish(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { finish(); return; }
+      if (e.key !== 'Tab') return;
+      const card = cardRef.current;
+      if (!card) return;
+      const items = [...card.querySelectorAll('button:not(:disabled)')];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!card.contains(active)) { e.preventDefault(); first.focus(); return; }
+      if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps

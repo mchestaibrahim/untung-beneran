@@ -119,6 +119,8 @@ export default function ChannelsPage() {
 
       {loadError ? <LoadError message={loadError} onRetry={load} /> : (
       <>
+      {/* F14: heading seksi supaya hierarki h1 -> h2 -> h3 tidak melompat ke kartu kanal. */}
+      <h2 className="sr-only">Daftar kanal</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {channels.map((c, i) => (
           <Reveal soft key={c.id} delay={(i % 2) * 80} className="ub-card p-4">

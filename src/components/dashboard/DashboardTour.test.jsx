@@ -48,4 +48,21 @@ describe('DashboardTour', () => {
     resetTour('b1');
     expect(isTourDone('b1')).toBe(false);
   });
+
+  // F9: Tab tidak boleh bocor ke halaman di belakang kartu tur; ia berputar di tombol tur.
+  it('Tab berputar di dalam kartu tur (tidak bocor ke tombol halaman)', async () => {
+    await act(async () => { render(<Page onDone={vi.fn()} />); });
+    const card = screen.getByRole('dialog');
+    const items = [...card.querySelectorAll('button:not(:disabled)')];
+    const last = items[items.length - 1];
+    last.focus();
+    // Tab dari tombol terakhir harus kembali ke tombol pertama di kartu, bukan tombol "Catat" halaman.
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(card.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(items[0]);
+    // Shift+Tab dari tombol pertama melingkar ke tombol terakhir.
+    items[0].focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+  });
 });

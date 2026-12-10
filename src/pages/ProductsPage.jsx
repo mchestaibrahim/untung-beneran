@@ -88,6 +88,9 @@ export default function ProductsPage() {
           </button>
         </div>
       ) : (
+        <section aria-labelledby="produk-daftar-heading">
+        {/* F14: heading seksi supaya hierarki h1 -> h2 -> h3 tidak melompat saat ada data. */}
+        <h2 id="produk-daftar-heading" className="sr-only">Daftar produk</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {products.map((p, i) => {
             const hpp = calculateHPP(p.ingredients);
@@ -122,6 +125,7 @@ export default function ProductsPage() {
             );
           })}
         </div>
+        </section>
       )}
 
       {editing !== null && (

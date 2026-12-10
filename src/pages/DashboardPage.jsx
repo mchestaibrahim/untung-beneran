@@ -155,6 +155,14 @@ export default function DashboardPage() {
     enabled: isCurrentMonth && loadedOnce && !loading && !loadError && productCount !== 0 && !showForm,
   });
   const [tourOpen, setTourOpen] = useState(() => !isTourDone(business?.id));
+  // F2: tunda tur ~3,8 dtk setelah mount, supaya toast sukses login (±3,5 dtk) dan banner demo
+  // tidak bertabrakan dengan kartu tur langkah 1 persis saat pengguna baru butuh orientasi tenang.
+  const [tourReady, setTourReady] = useState(false);
+  useEffect(() => {
+    if (isTourDone(business?.id)) return undefined;
+    const t = setTimeout(() => setTourReady(true), 3800);
+    return () => clearTimeout(t);
+  }, [business?.id]);
   // H7: ← / → ganti bulan, dalam rentang yang sama dengan MonthPicker (12 bulan ke belakang).
   const minMonth = shiftMonth(thisMonth(), -12);
   useShortcut('arrowleft', () => setMonth(prevMonth), { enabled: loadedOnce && !showForm && month > minMonth });
@@ -405,7 +413,8 @@ export default function DashboardPage() {
       )}
 
       {/* H10: tur 3 langkah, sekali per usaha, hanya saat panel untung sudah tampil. */}
-      {tourOpen && isCurrentMonth && !loading && sales.length > 0 && !showForm && (
+      {/* F2: tourReady menunda kemunculan sampai toast/banner login mereda. */}
+      {tourOpen && tourReady && isCurrentMonth && !loading && sales.length > 0 && !showForm && (
         <DashboardTour businessId={business.id} onDone={() => setTourOpen(false)} />
       )}
     </div>

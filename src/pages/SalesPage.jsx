@@ -68,6 +68,9 @@ export default function SalesPage() {
   const [products, setProducts] = useState([]);
   const [channels, setChannels] = useState([]);
   const [sales, setSales] = useState([]);
+  // F8: saran "Sering dicatat" harus dari riwayat PENUH (tak terfilter), sama seperti di Ringkasan,
+  // bukan dari daftar yang sedang terfilter — kalau tidak, saran berubah tergantung filter aktif.
+  const [recentForSuggest, setRecentForSuggest] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [filters, setFilters] = useState({ from: '', to: '', channelId: '', search: '' });
 
@@ -99,6 +102,11 @@ export default function SalesPage() {
     // Baris yang sedang menunggu dihapus (masih bisa diurungkan) tidak ditampilkan lagi.
     setSales(rows.filter((r) => !isPendingDelete(r.id)));
   };
+  // F8: daftar terbaru tak terfilter khusus untuk saran "Sering dicatat" di form.
+  const loadRecentForSuggest = async () => {
+    const rows = await listSales(business.id, {});
+    setRecentForSuggest(rows);
+  };
 
   // Bergantung pada id usaha, bukan objek `business`: event auth (refresh token, fokus tab) tidak
   // boleh memuat ulang halaman, apalagi mengganti halaman dengan skeleton dan menutup form yang terbuka.
@@ -109,7 +117,7 @@ export default function SalesPage() {
     if (!businessId) return;
     (async () => {
       if (!loadedOnce.current) setLoading(true);
-      try { await loadRefs(); await loadSales(); } finally { loadedOnce.current = true; setLoading(false); }
+      try { await loadRefs(); await loadSales(); await loadRecentForSuggest(); } finally { loadedOnce.current = true; setLoading(false); }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [businessId]);
@@ -144,6 +152,7 @@ export default function SalesPage() {
   const onSaved = ({ net }, { again }) => {
     session.current = { net: session.current.net + net, count: session.current.count + 1 };
     loadSales();
+    loadRecentForSuggest();
     if (!again) finishForm();
   };
 
@@ -347,7 +356,7 @@ export default function SalesPage() {
 
       {showForm && (
         <SaleForm businessId={business.id} products={products} channels={channels}
-          recentSales={sales} onClose={finishForm} onSaved={onSaved} />
+          recentSales={recentForSuggest} onClose={finishForm} onSaved={onSaved} />
       )}
 
       {editing && (
