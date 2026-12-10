@@ -4,9 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Untung Beneran — Tahu Untung Asli Usahamu</title>
-    <meta name="description" content="Aplikasi keuangan UMKM kuliner: ketahui untung bersih per kanal penjualan dan gaji aman yang bisa kamu ambil." />
+    <meta name="description" content="Aplikasi keuangan UMKM kuliner: ketahui untung bersih per kanal penjualan dan Gaji Aman yang bisa kamu ambil." />
+    <meta name="theme-color" content="#9A3412" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Manrope di-host sendiri (variable font, latin 24 KB): tanpa request ke Google, teks tampil cepat. -->
     <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Fase 4: foto hero (LCP Landing) mulai diunduh sebelum JavaScript jalan. Hanya di halaman "/",
+         karena index.html yang sama dipakai semua rute; halaman aplikasi tidak perlu foto ini. -->
+    <script>
+      if (location.pathname === '/') {
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
+        l.setAttribute('imagesrcset', '/images/cart-cilor-800.webp 800w, /images/cart-cilor-1600.webp 1600w');
+        l.setAttribute('imagesizes', '(min-width: 1024px) 44vw, 100vw');
+        document.head.appendChild(l);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

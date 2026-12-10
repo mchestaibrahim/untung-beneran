@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { onAuthChange, signIn, signOut, signUp } from '../services/authService.js';
-import { getBusiness } from '../services/businessService.js';
 
 const AuthContext = createContext(null);
+
+// Fase 4: Supabase (±60 KB gzip) dimuat dinamis, bukan bagian dari unduhan awal. Landing tampil
+// tanpa menunggunya; status login menyusul. Halaman yang butuh login tetap menunggu `loading`.
+const loadAuth = () => import('../services/authService.js');
+const loadBusiness = () => import('../services/businessService.js');
 
 /**
  * Pertahankan objek usaha lama bila isinya sama. Event auth (refresh token tiap jam, fokus tab,
@@ -27,6 +30,7 @@ export function AuthProvider({ children }) {
 
   const refreshBusiness = useCallback(async () => {
     try {
+      const { getBusiness } = await loadBusiness();
       const biz = await getBusiness();
       const merged = mergeBusiness(businessRef.current, biz);
       businessRef.current = merged;
@@ -47,15 +51,23 @@ export function AuthProvider({ children }) {
     // supabase-js memegang kunci auth selama callback berjalan, sehingga query
     // yang butuh sesi akan menunggu selamanya (loading tak berujung).
     // Karena itu query data usaha ditunda ke luar callback dengan setTimeout.
-    const sub = onAuthChange((s) => {
+    let sub = null;
+    loadAuth().then(({ onAuthChange }) => {
       if (!active) return;
-      setSession(s);
-      setTimeout(async () => {
+      sub = onAuthChange((s) => {
         if (!active) return;
-        if (s) await refreshBusiness();
-        else { businessRef.current = null; setBusiness(null); }
-        if (active) setLoading(false);
-      }, 0);
+        setSession(s);
+        setTimeout(async () => {
+          if (!active) return;
+          if (s) await refreshBusiness();
+          else { businessRef.current = null; setBusiness(null); }
+          if (active) setLoading(false);
+        }, 0);
+      });
+    }).catch(() => {
+      // Potongan kode gagal diunduh (mis. offline saat pertama buka): anggap belum login,
+      // jangan biarkan halaman menunggu selamanya.
+      if (active) setLoading(false);
     });
 
     return () => {
@@ -71,12 +83,14 @@ export function AuthProvider({ children }) {
     loading,
     refreshBusiness,
     login: async (email, password) => {
+      const { signIn } = await loadAuth();
       const data = await signIn(email, password);
       await refreshBusiness();
       return data;
     },
-    register: (email, password) => signUp(email, password),
+    register: async (email, password) => (await loadAuth()).signUp(email, password),
     logout: async () => {
+      const { signOut } = await loadAuth();
       await signOut();
       businessRef.current = null;
       setBusiness(null);

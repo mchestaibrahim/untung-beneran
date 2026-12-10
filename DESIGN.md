@@ -179,6 +179,15 @@ dicek `design-lint.test.js`). Grafik selalu punya ringkasan teks + "Lihat sebaga
 memakai `repeat(auto-fit, minmax(5.75rem,1fr))` supaya turun kolom di 320px. Tabel data lebar boleh digeser
 di dalam kotaknya (`overflow-x-auto` + `tabIndex=0` + `role="region"`).
 
+Performa (Fase 4). Unduhan awal Landing hanya `index` + React + router (Supabase dimuat dinamis oleh
+`AuthContext`; Recharts hanya lewat `ProfitBars` yang di-lazy). Library dipisah per kelompok di
+`vite.config.js` (`VENDOR_GROUPS`) supaya tetap di cache antar-deploy. Foto hero WebP q70 (800w 40 KB) dan
+di-preload hanya saat membuka "/" (skrip kecil di `index.html`). Angka hitung-naik memesan lebar angka akhir
+(`CountUpText`) jadi tidak menggeser tata letak. Lighthouse mobile build lokal 10 Des 2026 — Landing:
+Performance 94, Accessibility 96 (100 dengan reduced motion: temuan kontras berasal dari elemen yang sedang
+fade-in), Best Practices 100; Masuk: Accessibility 100, Best Practices 100 (skor Performance tidak terhitung
+karena Lighthouse gagal memproses jejaknya). Dashboard butuh login, belum diukur.
+
 Tanggal selalu lewat `DatePicker` (`components/common/`): label Indonesia, kalender Senin dulu, sel 44px,
 panah ±1/±7 hari, PageUp/PageDown ±1 bulan, Esc menutup kalender saja (tidak menutup form di belakangnya).
 Di dalam form yang menggulir pakai `inline` (popover akan terpotong). `<input type="date">` dilarang

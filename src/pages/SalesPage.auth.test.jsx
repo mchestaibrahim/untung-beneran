@@ -34,12 +34,17 @@ const { ToastProvider } = await import('../components/common/Toast.jsx');
 const { default: SalesPage } = await import('./SalesPage.jsx');
 
 const flush = () => act(() => new Promise((r) => setTimeout(r, 20)));
-const fireAuthEvent = async (session) => { await act(async () => { authCallback(session); }); await flush(); };
+// authService dimuat dinamis oleh AuthContext (Fase 4): tunggu sampai pendengar auth terpasang.
+const fireAuthEvent = async (session) => {
+  await vi.waitFor(() => { if (typeof authCallback !== 'function') throw new Error('auth belum siap'); });
+  await act(async () => { authCallback(session); });
+  await flush();
+};
 
 beforeAll(() => {
   window.matchMedia ||= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear(); authCallback = null; });
 
 describe('Form penjualan saat event auth', () => {
   it('tetap terbuka dengan isian & rincian utuh setelah refresh token / fokus tab', async () => {
