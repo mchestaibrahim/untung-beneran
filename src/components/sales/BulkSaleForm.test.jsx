@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { StrictMode } from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 
 // Tanpa jaringan: createSale dipalsukan, fungsi hitung asli (priceForChannel, calculateChannelProfit) tetap dipakai.
@@ -63,5 +64,25 @@ describe('Rekap harian', () => {
     expect(screen.getByRole('button', { name: 'Simpan 1 baris' })).toBeTruthy();
     expect(screen.getByLabelText('Jumlah Ayam Geprek')).toHaveProperty('value', '');
     expect(screen.getByLabelText('Jumlah Es Teh')).toHaveProperty('value', '1');
+  });
+
+  it('StrictMode: konfirmasi "Buang isian?" tidak hilang sendiri setelah X ditekan', async () => {
+    // jsdom membatalkan back() yang tertunda bila disusul pushState; Chrome tetap menjalankannya
+    // dan mengirim popstate. Tiru perilaku Chrome supaya bug "konfirmasi berkedip" bisa tertangkap.
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      setTimeout(() => window.dispatchEvent(new PopStateEvent('popstate')), 0);
+    });
+    const onClose = vi.fn();
+    render(<StrictMode><ToastProvider>
+      <BulkSaleForm businessId="b1" products={PRODUCTS} channels={CHANNELS} onClose={onClose} onSaved={vi.fn()} />
+    </ToastProvider></StrictMode>);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+    // Beri waktu popstate dari history.back() milik StrictMode sampai.
+    await act(() => new Promise((r) => setTimeout(r, 100)));
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    back.mockRestore();
   });
 });

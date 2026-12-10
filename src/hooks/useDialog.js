@@ -61,7 +61,11 @@ export function useDialog(onClose) {
     const id = nextId++;
     pushEntry(id);
     const onPop = () => {
-      if (Date.now() < ignorePopsUntil) { ignorePopsUntil = 0; return; }
+      // Satu popstate sampai ke pendengar SEMUA dialog yang terbuka (form + konfirmasi di atasnya).
+      // Jendela abaikan baru ditutup setelah event ini selesai dibagikan ke semuanya; kalau ditutup
+      // di pendengar pertama, pendengar berikutnya mengira ini back dari pengguna dan menutup
+      // dialognya (konfirmasi "Buang isian?" berkedip lalu hilang, terutama di StrictMode dev).
+      if (Date.now() < ignorePopsUntil) { setTimeout(() => { ignorePopsUntil = 0; }, 0); return; }
       if (stack[stack.length - 1] !== panel) return;
       closeRef.current?.();
       // Penutupan bisa ditahan (form kotor -> "Buang isian?"). Kalau dialog masih ada,
