@@ -14,10 +14,23 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 const stack = [];
 let nextId = 1;
 // popstate yang datang sesaat setelah history.back() milik kita sendiri (membuang entri dialog
-// yang ditutup biasa) bukan dari pengguna. Pakai jendela waktu, bukan penghitung: kalau event
-// itu tidak pernah datang (mis. pengguna keburu pindah halaman), penghitung akan tertinggal dan
-// menelan tombol back pengguna berikutnya.
-let ignorePopsUntil = 0;
+// yang ditutup biasa) bukan dari pengguna. Penghitung (bisa lebih dari satu back() tertunda) yang
+// kedaluwarsa: kalau event-nya tidak pernah datang (mis. pengguna keburu pindah halaman),
+// penghitung tidak tertinggal selamanya lalu menelan tombol back pengguna berikutnya.
+const IGNORE_MS = 400;
+let ignoreCount = 0;
+let ignoreUntil = 0;
+// Satu popstate sampai ke pendengar SEMUA dialog yang terbuka (form + konfirmasi di atasnya), jadi
+// keputusan "abaikan" diambil sekali per event dan ditempel di event itu; kalau tidak, pendengar
+// kedua mengira event yang sama back dari pengguna dan menutup dialognya.
+function isOwnPop(e) {
+  if (e.ubOwn === undefined) {
+    if (Date.now() >= ignoreUntil) ignoreCount = 0;
+    e.ubOwn = ignoreCount > 0;
+    if (e.ubOwn) ignoreCount -= 1;
+  }
+  return e.ubOwn;
+}
 
 function pushEntry(id) {
   window.history.pushState({ ...(window.history.state || {}), ubDialog: id }, '');
@@ -60,12 +73,8 @@ export function useDialog(onClose) {
 
     const id = nextId++;
     pushEntry(id);
-    const onPop = () => {
-      // Satu popstate sampai ke pendengar SEMUA dialog yang terbuka (form + konfirmasi di atasnya).
-      // Jendela abaikan baru ditutup setelah event ini selesai dibagikan ke semuanya; kalau ditutup
-      // di pendengar pertama, pendengar berikutnya mengira ini back dari pengguna dan menutup
-      // dialognya (konfirmasi "Buang isian?" berkedip lalu hilang, terutama di StrictMode dev).
-      if (Date.now() < ignorePopsUntil) { setTimeout(() => { ignorePopsUntil = 0; }, 0); return; }
+    const onPop = (e) => {
+      if (isOwnPop(e)) return;
       if (stack[stack.length - 1] !== panel) return;
       closeRef.current?.();
       // Penutupan bisa ditahan (form kotor -> "Buang isian?"). Kalau dialog masih ada,
@@ -77,7 +86,11 @@ export function useDialog(onClose) {
     return () => {
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('popstate', onPop);
-      if (window.history.state?.ubDialog === id) { ignorePopsUntil = Date.now() + 400; window.history.back(); }
+      if (window.history.state?.ubDialog === id) {
+        ignoreCount += 1;
+        ignoreUntil = Date.now() + IGNORE_MS;
+        window.history.back();
+      }
       stack.splice(stack.indexOf(panel), 1);
       document.body.style.overflow = prevOverflow;
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });

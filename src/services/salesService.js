@@ -6,9 +6,30 @@ import { toLocalISODate } from '../utils/date.js';
  * Catat transaksi penjualan. Menyimpan SNAPSHOT biaya saat transaksi
  * supaya riwayat tetap akurat walau harga/HPP berubah nanti.
  */
-export async function createSale(businessId, { product, channel, quantity, transactionDate, notes, sellingPrice }) {
+export async function createSale(businessId, fields) {
+  const { data, error } = await supabase.from('sales').insert(buildSaleRow(businessId, fields)).select().single();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * L7: simpan banyak penjualan dalam SATU transaksi lewat RPC create_sales_batch (migrasi 0006).
+ * Gagal = tidak ada baris yang tersimpan. Snapshot dibentuk dengan buildSaleRow, sama seperti createSale.
+ */
+export async function createSalesBatch(businessId, entries) {
+  const rows = entries.map((e) => {
+    const { business_id: _b, ...row } = buildSaleRow(businessId, e);
+    return row;
+  });
+  const { data, error } = await supabase.rpc('create_sales_batch', { p_business_id: businessId, p_rows: rows });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Satu baris tabel sales dengan snapshot biaya saat ini (harga kanal, komisi, kemasan, promo, HPP). */
+export function buildSaleRow(businessId, { product, channel, quantity, transactionDate, notes, sellingPrice }) {
   const hpp = calculateHPP(product.ingredients ?? []);
-  const row = {
+  return {
     business_id: businessId,
     product_id: product.id,
     sales_channel_id: channel.id,
@@ -21,9 +42,6 @@ export async function createSale(businessId, { product, channel, quantity, trans
     transaction_date: transactionDate || toLocalISODate(),
     notes: notes || null,
   };
-  const { data, error } = await supabase.from('sales').insert(row).select().single();
-  if (error) throw error;
-  return data;
 }
 
 /**

@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
-import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, act, fireEvent, cleanup, configure } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { toLocalISODate } from '../utils/date.js';
 
 // K6: Catat Penjualan dari Ringkasan terbuka sebagai modal, tanpa pindah halaman.
 // Semua layanan di-mock: tidak ada data yang tersimpan ke database.
+// Halaman Ringkasan penuh (grafik lazy, tur, form) berat untuk jsdom: saat mesin sibuk tes pertama
+// pernah lewat batas 5 detik bawaan. Batas file ini 15 detik; findBy* juga diberi waktu lebih.
+vi.setConfig({ testTimeout: 15_000 });
+configure({ asyncUtilTimeout: 5_000 });
 const BUSINESS = { id: 'biz-1', business_name: 'Warung Uji', reserve_percentage: 0.1, salary_percentage: 0.5, target_margin: 0.2 };
 vi.mock('../contexts/AuthContext.jsx', () => ({ useAuth: () => ({ business: BUSINESS }) }));
 vi.mock('../services/supabaseClient.js', () => ({ supabase: {}, DEMO_CREDENTIALS: {} }));

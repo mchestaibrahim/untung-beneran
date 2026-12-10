@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, Minus, X } from 'lucide-react';
 import { useToast } from '../common/Toast.jsx';
 import Money from '../common/Money.jsx';
@@ -10,14 +10,15 @@ import { useDialog } from '../../hooks/useDialog.js';
 import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
 import { useOnline } from '../../hooks/useOnline.js';
 import { priceForChannel } from '../../services/productService.js';
-import { createSale } from '../../services/salesService.js';
+import { createSalesBatch } from '../../services/salesService.js';
 import DatePicker from '../common/DatePicker.jsx';
+import ConfirmDialog from '../common/ConfirmDialog.jsx';
+import { isRecentDuplicate, rememberSaved } from './SaleForm.jsx';
 
 // H7: "Rekap harian" untuk warung yang mencatat di akhir hari. Satu tanggal, jumlah porsi per
 // produk × kanal (pindah kanal tidak menghapus isian kanal lain), satu tombol simpan.
-// Tiap baris disimpan sebagai transaksi biasa lewat createSale (harga kanal, snapshot biaya sama).
-// onSaved({ net, count }, { done }): done = false bila sebagian gagal; baris yang sudah tersimpan
-// dikeluarkan dari form, sisanya tetap ada untuk dicoba lagi.
+// L7: semua baris disimpan sekaligus dalam satu transaksi (RPC create_sales_batch, snapshot biaya
+// sama seperti createSale). onSaved({ net, count }, { done: true }) hanya saat semuanya tersimpan.
 
 const today = () => toLocalISODate();
 const keyOf = (productId, channelId) => `${productId}|${channelId}`;
@@ -51,30 +52,30 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
 
   const dateError = !date ? 'Isi tanggal penjualan.' : date > today() ? 'Tanggal tidak boleh lewat dari hari ini.' : '';
 
-  const save = async () => {
-    if (busy || !online || !entries.length || dateError) return;
-    const savedKeys = [];
-    let net = 0;
-    setProgress({ done: 0, total: entries.length });
+  // L7: kunci duplikat = isi rekap (tanggal + tiap produk×kanal×jumlah), urutan tidak berpengaruh.
+  const batchKey = `rekap|${date}|${entries.map((e) => `${e.key}x${e.quantity}`).sort().join(',')}`;
+  const [dupAsk, setDupAsk] = useState(false);
+  // Guard in-flight: klik kedua sebelum state `busy` ter-render tidak boleh mengirim ulang.
+  const inFlight = useRef(false);
+
+  // L7: semua baris dalam SATU transaksi (RPC create_sales_batch). Gagal = tidak ada yang tersimpan,
+  // isian tetap utuh untuk dicoba lagi.
+  const save = async (force = false) => {
+    if (inFlight.current || busy || !online || !entries.length || dateError) return;
+    if (!force && isRecentDuplicate(batchKey)) { setDupAsk(true); return; }
+    inFlight.current = true;
+    setProgress({ total: entries.length });
     try {
-      for (const e of entries) {
-        await createSale(businessId, {
-          product: e.product, channel: e.channel, quantity: e.quantity, transactionDate: date,
-          sellingPrice: priceForChannel(e.product, e.channel.id),
-        });
-        savedKeys.push(e.key);
-        net += e.net;
-        setProgress({ done: savedKeys.length, total: entries.length });
-      }
-      toast.success(`Rekap tersimpan: ${entries.length} baris, ${totalQty} porsi, untung ${formatRupiah(net)}.`);
-      onSaved({ net, count: savedKeys.length }, { done: true });
+      await createSalesBatch(businessId, entries.map((e) => ({
+        product: e.product, channel: e.channel, quantity: e.quantity, transactionDate: date,
+        sellingPrice: priceForChannel(e.product, e.channel.id),
+      })));
+      rememberSaved(batchKey);
+      toast.success(`Rekap tersimpan: ${entries.length} baris, ${totalQty} porsi, untung ${formatRupiah(totalNet)}.`);
+      onSaved({ net: totalNet, count: entries.length }, { done: true });
     } catch (err) {
-      setCounts((c) => { const next = { ...c }; savedKeys.forEach((k) => { delete next[k]; }); return next; });
-      toast.error(savedKeys.length
-        ? `${savedKeys.length} dari ${entries.length} baris tersimpan. Sisanya masih di form, coba simpan lagi. (${friendlyError(err, 'Koneksi bermasalah.')})`
-        : friendlyError(err, 'Rekap belum tersimpan. Coba lagi.'));
-      if (savedKeys.length) onSaved({ net, count: savedKeys.length }, { done: false });
-    } finally { setProgress(null); }
+      toast.error(`Rekap belum tersimpan, tidak ada baris yang masuk. Isian masih di sini. (${friendlyError(err, 'Coba lagi.')})`);
+    } finally { inFlight.current = false; setProgress(null); }
   };
 
   const { requestClose, onBackdrop, confirm } = useGuardedClose(entries.length > 0 && !busy, onClose, 'rekap ini');
@@ -85,6 +86,14 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={onBackdrop}>
       {confirm}
+      {dupAsk && (
+        <ConfirmDialog title="Sepertinya rekap ini sudah tersimpan" danger={false}
+          confirmLabel="Tetap simpan" cancelLabel="Jangan simpan"
+          onConfirm={() => { setDupAsk(false); save(true); }} onCancel={() => setDupAsk(false)}>
+          Rekap dengan tanggal, produk, kanal, dan jumlah yang sama baru saja tercatat kurang dari semenit lalu.
+          Simpan lagi hanya kalau memang ada penjualan kedua.
+        </ConfirmDialog>
+      )}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="bulk-title"
         className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-3 sm:px-6">
@@ -164,9 +173,9 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
           </p>
           <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
-            <button type="button" onClick={save} disabled={busy || !online || !entries.length || Boolean(dateError)}
+            <button type="button" onClick={() => save()} disabled={busy || !online || !entries.length || Boolean(dateError)}
               className="ub-btn-primary min-h-[44px]" title={!online ? 'Sedang offline, belum bisa menyimpan' : undefined}>
-              {busy ? `Menyimpan ${progress.done}/${progress.total}…`
+              {busy ? `Menyimpan ${progress.total} baris…`
                 : !online ? 'Offline, belum bisa simpan'
                 : entries.length ? `Simpan ${entries.length} baris` : 'Simpan rekap'}
             </button>

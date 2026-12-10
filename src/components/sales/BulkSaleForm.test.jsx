@@ -3,10 +3,10 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 
-// Tanpa jaringan: createSale dipalsukan, fungsi hitung asli (priceForChannel, calculateChannelProfit) tetap dipakai.
+// Tanpa jaringan: createSalesBatch dipalsukan, fungsi hitung asli (priceForChannel, calculateChannelProfit) tetap dipakai.
 vi.mock('../../services/supabaseClient.js', () => ({ supabase: {}, DEMO_CREDENTIALS: {} }));
-const createSale = vi.fn();
-vi.mock('../../services/salesService.js', async (orig) => ({ ...(await orig()), createSale: (...a) => createSale(...a) }));
+const createSalesBatch = vi.fn();
+vi.mock('../../services/salesService.js', async (orig) => ({ ...(await orig()), createSalesBatch: (...a) => createSalesBatch(...a) }));
 
 const { ToastProvider } = await import('../common/Toast.jsx');
 const { default: BulkSaleForm } = await import('./BulkSaleForm.jsx');
@@ -26,18 +26,21 @@ function setup() {
   render(<ToastProvider><BulkSaleForm businessId="b1" products={PRODUCTS} channels={CHANNELS} onClose={vi.fn()} onSaved={onSaved} /></ToastProvider>);
   return onSaved;
 }
+const fillTwoChannels = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
+  fireEvent.click(screen.getByRole('tab', { name: /GoFood/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tambah Es Teh' }));
+};
 
-beforeEach(() => createSale.mockReset());
+beforeEach(() => { createSalesBatch.mockReset(); sessionStorage.clear(); });
 afterEach(cleanup);
 
 describe('Rekap harian', () => {
-  it('isian di dua kanal tersimpan sebagai transaksi terpisah dengan harga kanal masing-masing', async () => {
-    createSale.mockResolvedValue({});
+  it('isian di dua kanal terkirim dalam SATU panggilan batch dengan harga kanal masing-masing', async () => {
+    createSalesBatch.mockResolvedValue([{}, {}]);
     const onSaved = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
-    fireEvent.click(screen.getByRole('tab', { name: /GoFood/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Es Teh' }));
+    fillTwoChannels();
     // Pindah balik ke Toko Offline: isian tadi masih ada.
     fireEvent.click(screen.getByRole('tab', { name: /Toko Offline/ }));
     expect(screen.getByLabelText('Jumlah Ayam Geprek')).toHaveProperty('value', '2');
@@ -45,25 +48,58 @@ describe('Rekap harian', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Simpan 2 baris' }));
     await flush();
 
-    expect(createSale).toHaveBeenCalledTimes(2);
-    expect(createSale.mock.calls[0][1]).toMatchObject({ quantity: 2, sellingPrice: 20000, product: { id: 'p1' }, channel: { id: 'c1' } });
-    expect(createSale.mock.calls[1][1]).toMatchObject({ quantity: 1, sellingPrice: 7000, product: { id: 'p2' }, channel: { id: 'c2' } });
+    expect(createSalesBatch).toHaveBeenCalledTimes(1);
+    const [bid, rows] = createSalesBatch.mock.calls[0];
+    expect(bid).toBe('b1');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ quantity: 2, sellingPrice: 20000, product: { id: 'p1' }, channel: { id: 'c1' } });
+    expect(rows[1]).toMatchObject({ quantity: 1, sellingPrice: 7000, product: { id: 'p2' }, channel: { id: 'c2' } });
     expect(onSaved).toHaveBeenCalledWith({ net: 2 * 11000 + (7000 - 1400 - 1000), count: 2 }, { done: true });
   });
 
-  it('gagal di tengah: yang sudah tersimpan keluar dari form, sisanya tetap untuk dicoba lagi', async () => {
-    createSale.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('Failed to fetch'));
+  it('gagal: tidak ada yang dianggap tersimpan dan SEMUA isian tetap ada untuk dicoba lagi', async () => {
+    createSalesBatch.mockRejectedValueOnce(new Error('Failed to fetch'));
     const onSaved = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Es Teh' }));
+    fillTwoChannels();
     fireEvent.click(screen.getByRole('button', { name: 'Simpan 2 baris' }));
     await flush();
 
-    expect(createSale).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ count: 1 }), { done: false });
-    expect(screen.getByRole('button', { name: 'Simpan 1 baris' })).toBeTruthy();
-    expect(screen.getByLabelText('Jumlah Ayam Geprek')).toHaveProperty('value', '');
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Simpan 2 baris' })).toBeTruthy();
     expect(screen.getByLabelText('Jumlah Es Teh')).toHaveProperty('value', '1');
+    fireEvent.click(screen.getByRole('tab', { name: /Toko Offline/ }));
+    expect(screen.getByLabelText('Jumlah Ayam Geprek')).toHaveProperty('value', '2');
+  });
+
+  it('klik Simpan dua kali cepat tidak mengirim dua kali', async () => {
+    let resolve;
+    createSalesBatch.mockImplementation(() => new Promise((r) => { resolve = r; }));
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
+    const btn = screen.getByRole('button', { name: 'Simpan 1 baris' });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    expect(createSalesBatch).toHaveBeenCalledTimes(1);
+    await act(async () => { resolve([{}]); });
+  });
+
+  it('rekap yang sama persis dalam 60 detik: tanya dulu sebelum menyimpan lagi', async () => {
+    createSalesBatch.mockResolvedValue([{}]);
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan 1 baris' }));
+    await flush();
+    cleanup();
+
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah Ayam Geprek' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan 1 baris' }));
+    expect(screen.getByRole('alertdialog', { name: 'Sepertinya rekap ini sudah tersimpan' })).toBeTruthy();
+    expect(createSalesBatch).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tetap simpan' }));
+    await flush();
+    expect(createSalesBatch).toHaveBeenCalledTimes(2);
   });
 
   it('StrictMode: konfirmasi "Buang isian?" tidak hilang sendiri setelah X ditekan', async () => {
