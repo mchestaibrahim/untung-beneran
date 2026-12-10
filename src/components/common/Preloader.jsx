@@ -2,10 +2,20 @@ import { useEffect, useState } from 'react';
 
 const SEEN_KEY = 'ub:intro-seen';
 
-// Tampil hanya sekali per sesi, dan tidak sama sekali untuk pengguna "kurangi animasi".
+// L16: sesi supabase-js tersimpan di localStorage dengan kunci "sb-<proyek>-auth-token". Dibaca
+// langsung (sinkron), karena status login dari AuthContext baru ada setelah Supabase dimuat.
+function hasStoredSession() {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'));
+  } catch { return false; }
+}
+
+// Tampil hanya sekali per sesi, hanya untuk pengunjung yang belum login, dan tidak sama sekali
+// untuk pengguna "kurangi animasi".
 export function shouldShowIntro() {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (hasStoredSession()) return false;
   try { return sessionStorage.getItem(SEEN_KEY) !== '1'; } catch { return false; }
 }
 

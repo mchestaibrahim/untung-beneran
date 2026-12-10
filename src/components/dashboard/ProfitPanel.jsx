@@ -184,7 +184,11 @@ export default function ProfitPanel({
                 <li key={p.key} className="flex items-center gap-1.5" title={`${p.label}: ${formatRupiah(p.value)}`}>
                   <Swatch color={p.color} striped={p.striped} />
                   <span>{p.label}</span>
-                  <span className="font-semibold tabular-nums">{formatRupiahCompactLabel(p.value)}</span>
+                  {/* L4/L9: uang gaji ditulis lengkap (orang menariknya sampai rupiah terakhir);
+                      bagian lain boleh ringkas, angka penuh di title. */}
+                  <span className="font-semibold tabular-nums">
+                    {p.key === 'taken' || p.key === 'left' ? formatRupiah(p.value) : formatRupiahCompactLabel(p.value)}
+                  </span>
                 </li>
               ))}
             </ul>

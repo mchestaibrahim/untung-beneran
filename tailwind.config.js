@@ -56,7 +56,8 @@ export default {
         // Bayangan hangat (bukan abu-abu) dengan offset + blur lembut.
         card: '0 1px 2px rgba(74,34,18,0.05), 0 8px 24px -8px rgba(74,34,18,0.10)',
         'card-lg': '0 2px 4px rgba(74,34,18,0.06), 0 16px 40px -12px rgba(74,34,18,0.16)',
-        pop: '0 12px 32px -8px rgba(234,88,12,0.28)',
+        // Tombol utama: bayangan netral (tinta hangat), bukan pendar oranye #ea580c (detector dark-glow).
+        pop: '0 1px 2px rgba(74,34,18,0.10), 0 6px 16px -6px rgba(74,34,18,0.22)',
       },
       fontFamily: {
         sans: ['Manrope', 'Manrope Fallback', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],

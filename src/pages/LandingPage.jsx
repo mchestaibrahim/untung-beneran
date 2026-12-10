@@ -31,6 +31,8 @@ export default function LandingPage() {
   useEffect(() => { document.title = 'Untung Beneran · Hitung untung asli usaha kuliner'; }, []);
   const { user } = useAuth();
   const [intro, setIntro] = useState(shouldShowIntro);
+  // L16: sesi ternyata ada (mis. tersimpan dengan cara lain): lewati layar pembuka.
+  useEffect(() => { if (user) setIntro(false); }, [user]);
   // Hero menahan animasinya sampai layar pembuka terangkat.
   const ready = !intro;
 
