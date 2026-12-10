@@ -281,7 +281,7 @@ input, textarea {
     @apply bg-surface rounded-card shadow-card border border-line;
   }
   .ub-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .ub-btn-primary {
     @apply ub-btn bg-brand-action text-white shadow-pop hover:bg-brand-deep active:translate-y-px;
@@ -293,7 +293,7 @@ input, textarea {
     @apply ub-btn bg-transparent text-brand hover:bg-brand/10;
   }
   .ub-input {
-    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand/35 focus:border-brand;
+    @apply min-h-[44px] w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand/35 focus:border-brand;
   }
   .ub-label {
     @apply block text-sm font-medium text-ink mb-1.5;

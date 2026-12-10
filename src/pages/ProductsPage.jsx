@@ -103,7 +103,8 @@ export default function ProductsPage() {
                       className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                {/* Fase 3: 3 kolom bila muat, turun ke 2 kolom di layar 320px / zoom besar (angka tidak terpotong). */}
+                <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(5.75rem,1fr))] gap-2 text-sm">
                   <Cell label="Harga" value={formatRupiah(p.base_price)} />
                   <Cell label="Modal (HPP)" value={formatRupiah(hpp)} />
                   <Cell label="Untung" value={formatRupiah(estProfit)} tone={estProfit >= 0 ? 'text-profit' : 'text-loss'} />

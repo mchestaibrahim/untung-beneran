@@ -37,6 +37,23 @@ describe('aturan desain di kode', () => {
     expect(hits).toEqual([]);
   });
 
+  // Fase 3: setiap tombol/tautan punya tinggi minimal 44px lewat kelasnya. className berupa variabel
+  // ({arrow}, {cta.cls}) dilewati karena isinya tidak terbaca di sini; pastikan variabelnya sendiri 44px.
+  it('tombol & tautan punya target sentuh minimal 44px', () => {
+    const OK = /min-h-\[4[48]px\]|\bh-1[1-6]\b|\bh-full\b|ub-btn|\bpy-3\b|sr-only|\bp-5\b/;
+    const hits = jsx.flatMap((p) => {
+      const text = readFileSync(p, 'utf8');
+      const out = [];
+      for (const m of text.matchAll(/<(button|Link|a)\b((?:=>|[^>])*?)>/gs)) {
+        const cm = m[2].match(/className=(?:"([^"]*)"|\{`([^`]*)`\}|\{([^}]*)\})/s) || [];
+        if (cm[3] || OK.test(cm[1] ?? cm[2] ?? '')) continue;
+        out.push(`${rel(p)}:${text.slice(0, m.index).split('\n').length} <${m[1]}>`);
+      }
+      return out;
+    });
+    expect(hits).toEqual([]);
+  });
+
   it('setiap ikon lucide punya aria-hidden', () => {
     const hits = jsx.flatMap((p) => iconsWithoutAriaHidden(readFileSync(p, 'utf8')).map((t) => `${rel(p)}: ${t}`));
     expect(hits).toEqual([]);

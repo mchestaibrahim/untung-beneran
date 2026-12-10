@@ -113,7 +113,7 @@ export default function ChannelsPage() {
                   className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </div>
-            <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+            <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(5.75rem,1fr))] gap-2 text-sm">
               {[
                 ['Komisi', `${(c.commission_percentage * 100).toFixed(1).replace('.', ',')}%`],
                 ['Kemasan', formatRupiah(c.packaging_cost)],
@@ -144,7 +144,9 @@ export default function ChannelsPage() {
               Modal (HPP): <b className="tabular-nums text-ink">{formatRupiah(hpp)}</b> · harga dasar <span className="tabular-nums">{formatRupiah(product?.base_price)}</span>.
               Ubah harga jual per kanal langsung di tabel; tersimpan saat kolom ditinggalkan.
             </p>
-            <div className="mt-3 overflow-x-auto">
+            {/* Tabel data boleh digeser mendatar di dalam kotaknya sendiri (WCAG 1.4.10); bisa difokus
+                supaya pengguna keyboard juga bisa menggesernya. */}
+            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`Untung per kanal untuk ${product?.name || 'produk'}`}>
               <table className="w-full min-w-[34rem] text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs font-semibold text-muted">

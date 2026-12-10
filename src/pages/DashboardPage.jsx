@@ -310,7 +310,7 @@ export default function DashboardPage() {
           <p className="text-sm text-ink">
             <span className="font-bold">Kesehatan usaha: {health.label}.</span> {health.desc}
           </p>
-          <Link to="/kanal" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+          <Link to="/kanal" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-brand hover:underline">
             Cek biaya kanal <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -334,7 +334,7 @@ export default function DashboardPage() {
       <Reveal soft className="ub-card p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Transaksi Terbaru</h2>
-          <Link to="/penjualan" className="text-sm font-semibold text-brand hover:underline">Lihat semua</Link>
+          <Link to="/penjualan" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand hover:underline">Lihat semua</Link>
         </div>
         <ul className="mt-3 divide-y divide-line">
           {sales.slice(0, 5).map((r) => {
@@ -466,7 +466,7 @@ function EmptyDashboard({ productCount }) {
                 </p>
                 {!s.done && <p className="mt-0.5 text-sm text-muted">{s.desc}</p>}
                 {current && (
-                  <Link to={s.to} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+                  <Link to={s.to} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
                     {s.cta} <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 )}
@@ -506,8 +506,50 @@ function DailyProfitChart({ data }) {
     + (best.untung > 0 ? ` Hari terbaik ${best.tanggal}, ${formatRupiah(best.untung)}.` : '')
     + (lossDays ? ` ${lossDays} hari rugi.` : ' Tidak ada hari rugi.');
 
+  // Fase 3: data yang sama sebagai tabel, untuk pembaca layar, zoom besar, atau yang lebih suka angka.
+  const [asTable, setAsTable] = useState(false);
+  const toggle = (
+    <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
+      className="mt-2 inline-flex min-h-[44px] items-center self-start rounded-lg px-2 text-sm font-semibold text-brand hover:bg-canvas">
+      {asTable ? 'Lihat sebagai grafik' : 'Lihat sebagai tabel'}
+    </button>
+  );
+  if (asTable) {
+    return (
+      <>
+        {toggle}
+        <div className="mt-1 max-h-[260px] flex-1 overflow-auto rounded-lg border border-line" tabIndex={0}
+          role="region" aria-label="Tabel untung harian">
+          <table className="w-full text-sm">
+            <caption className="sr-only">{summary}</caption>
+            <thead className="sticky top-0 bg-surface">
+              <tr className="border-b border-line text-left text-xs text-muted">
+                <th scope="col" className="px-3 py-2 font-semibold">Tanggal</th>
+                <th scope="col" className="px-3 py-2 text-right font-semibold">Untung bersih</th>
+                <th scope="col" className="px-3 py-2 text-right font-semibold">Omzet</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {data.map((d) => (
+                <tr key={d.tanggal}>
+                  <th scope="row" className="px-3 py-2 text-left font-medium text-ink">{d.tanggal}</th>
+                  <td className="px-3 py-2 text-right">
+                    <Money value={d.untung} signed className="font-semibold" />
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-muted">{formatRupiah(d.omzet)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
+
   return (
-    <div ref={ref} className="mt-2 min-h-[260px] flex-1" role="img" aria-label={summary}>
+    <>
+    {toggle}
+    <div ref={ref} className="mt-1 min-h-[260px] flex-1" role="img" aria-label={summary}>
       {inView && (
         <ResponsiveContainer width="100%" height="100%">
           {/* Hanya untung yang digambar, jadi skala Y mengikuti untung (omzet cukup di tooltip). */}
@@ -515,7 +557,7 @@ function DailyProfitChart({ data }) {
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-line)" />
             <XAxis dataKey="tanggal" tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false}
               axisLine={{ stroke: 'var(--color-line)' }} minTickGap={12} />
-            <YAxis width={52} tick={{ fontSize: 11, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false}
+            <YAxis width={52} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false}
               tickFormatter={formatRupiahCompact} />
             <Tooltip cursor={{ style: { fill: 'color-mix(in srgb, var(--color-brand) 6%, transparent)' } }} content={<DayTooltip />} />
             <Bar name="Untung bersih" dataKey="untung" radius={[3, 3, 0, 0]} maxBarSize={28}
@@ -528,6 +570,7 @@ function DailyProfitChart({ data }) {
         </ResponsiveContainer>
       )}
     </div>
+    </>
   );
 }
 

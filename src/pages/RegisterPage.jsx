@@ -67,7 +67,7 @@ export default function RegisterPage() {
         </button>
       </form>
       <p className="mt-6 text-center text-sm text-muted">
-        Sudah punya akun? <Link to="/masuk" className="font-semibold text-brand underline-offset-2 hover:underline">Masuk</Link>
+        Sudah punya akun? <Link to="/masuk" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-brand underline-offset-2 hover:underline">Masuk</Link>
       </p>
     </AuthShell>
   );

@@ -41,9 +41,9 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
           <span className="text-lg font-extrabold tracking-tight text-brand-strong">Untung Beneran</span>
           <nav aria-label="Bagian halaman" className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
-            <a href="#hitungan" className="rounded-lg px-3 py-2.5 hover:text-ink">Hitungannya</a>
-            <a href="#fitur" className="rounded-lg px-3 py-2.5 hover:text-ink">Fitur</a>
-            <a href="#cara" className="rounded-lg px-3 py-2.5 hover:text-ink">Cara Kerja</a>
+            <a href="#hitungan" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Hitungannya</a>
+            <a href="#fitur" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Fitur</a>
+            <a href="#cara" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Cara Kerja</a>
           </nav>
           <div className="flex items-center gap-1.5">
             {user ? (

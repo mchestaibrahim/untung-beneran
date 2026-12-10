@@ -87,7 +87,7 @@ export default function LoginPage() {
       </button>
 
       <p className="mt-6 text-center text-sm text-muted">
-        Belum punya akun? <Link to="/daftar" className="font-semibold text-brand underline-offset-2 hover:underline">Daftar</Link>
+        Belum punya akun? <Link to="/daftar" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-brand underline-offset-2 hover:underline">Daftar</Link>
       </p>
     </AuthShell>
   );
@@ -100,7 +100,7 @@ export function AuthShell({ title, subtitle, children }) {
     <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(0,34rem)]">
       <main className="flex items-center justify-center px-4 py-10 sm:px-6">
         <div className="ub-rise w-full max-w-md">
-          <Link to="/" className="mb-8 inline-block text-xl font-extrabold tracking-tight text-brand-strong">
+          <Link to="/" className="mb-6 inline-flex min-h-[44px] items-center text-xl font-extrabold tracking-tight text-brand-strong">
             Untung Beneran
           </Link>
           <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{title}</h1>

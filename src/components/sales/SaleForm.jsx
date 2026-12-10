@@ -270,7 +270,7 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
             )}
             {price !== channelPrice && (
               <p className="mt-1 text-xs text-muted">Harga kanal {formatRupiah(channelPrice)}.{' '}
-                <button type="button" className="font-medium text-brand" onClick={() => setPrice(channelPrice)}>Pakai harga kanal</button>
+                <button type="button" className="inline-flex min-h-[44px] items-center font-medium text-brand underline-offset-2 hover:underline" onClick={() => setPrice(channelPrice)}>Pakai harga kanal</button>
               </p>
             )}</div>
           <div className="max-w-[14rem]"><label htmlFor="sale-qty" className="ub-label">Jumlah porsi</label>

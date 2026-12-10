@@ -23,7 +23,9 @@ export function ToastProvider({ children }) {
     // retry: tombol "Coba lagi" di pesan error (mis. gagal simpan karena jaringan).
     error: (m, retry) => push(m, 'error', retry ? { action: { label: 'Coba lagi', onClick: retry } } : undefined),
     // H3: "Penjualan dihapus · Urungkan". Tampil selama waktu urungkan (ms), lalu hilang sendiri.
-    undo: (m, onUndo, ms) => push(m, 'success', { action: { label: 'Urungkan', onClick: onUndo }, ms }),
+    // Fokus pindah ke "Urungkan": tombol hapus yang ditekan ikut hilang bersama barisnya, jadi tanpa ini
+    // fokus keyboard jatuh ke awal halaman dan "Urungkan" sulit dicapai dalam 6 detik.
+    undo: (m, onUndo, ms) => push(m, 'success', { action: { label: 'Urungkan', onClick: onUndo, focus: true }, ms }),
   };
 
   return (
@@ -57,7 +59,7 @@ function ToastItem({ t, onClose }) {
         {t.message}
       </span>
       {t.action && (
-        <button type="button" onClick={() => { t.action.onClick(); onClose(t.id); }}
+        <button type="button" onClick={() => { t.action.onClick(); onClose(t.id); }} autoFocus={t.action.focus}
           className="min-h-[44px] shrink-0 rounded-lg px-3 font-semibold underline underline-offset-2 hover:bg-white/15">
           {t.action.label}
         </button>
