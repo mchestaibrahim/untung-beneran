@@ -6,18 +6,24 @@ import { useToast } from '../components/common/Toast.jsx';
 import { updateBusiness } from '../services/businessService.js';
 import { friendlyError } from '../services/errorMessage.js';
 import Reveal from '../components/common/Reveal.jsx';
-import { validatePercentInput, validateWalletAllocation, clampShare } from '../utils/validators.js';
+import { validatePercentInput, validateWalletAllocation, clampShare, parseDecimal } from '../utils/validators.js';
 
 // DB menyimpan rasio (0.1), form memakai persen (10).
 const toPct = (ratio) => Math.round(Number(ratio || 0) * 1000) / 10;
-const toRatio = (pct) => Math.round(Number(pct) * 100) / 10000;
+const toRatio = (pct) => Math.round(parseDecimal(pct) * 100) / 10000;
 
 // Satu bagian pengaturan: ikon kecil sebaris dengan judul (tanpa kotak warna).
-function Section({ icon: Icon, title, desc, children }) {
+// F3: badge "Belum disimpan" muncul saat isi bagian ini berubah tapi belum ditekan Simpan.
+function Section({ icon: Icon, title, desc, dirty, children }) {
   return (
     <Reveal soft as="section" className="ub-card p-5 sm:p-6">
-      <h2 className="flex items-center gap-2 text-base font-bold">
+      <h2 className="flex flex-wrap items-center gap-2 text-base font-bold">
         <Icon size={18} className="shrink-0 text-brand" aria-hidden="true" /> {title}
+        {dirty && (
+          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning" aria-live="polite">
+            Belum disimpan
+          </span>
+        )}
       </h2>
       {desc && <p className="mt-0.5 text-sm text-muted">{desc}</p>}
       <div className="mt-4">{children}</div>
@@ -35,27 +41,50 @@ export default function SettingsPage() {
   const [limitHit, setLimitHit] = useState(false);
   const [margin, setMargin] = useState(20);
   const [busy, setBusy] = useState('');
+  // F3: nilai tersimpan terakhir, supaya bisa tahu bagian mana yang berubah tapi belum disimpan.
+  const [saved, setSaved] = useState({ name: '', reserve: 10, salary: 50, margin: 20 });
 
   useEffect(() => {
     if (!business) return;
-    setName(business.business_name);
-    setReserve(toPct(business.reserve_percentage));
-    setSalary(toPct(business.salary_percentage));
-    setMargin(toPct(business.target_margin));
+    const init = {
+      name: business.business_name,
+      reserve: toPct(business.reserve_percentage),
+      salary: toPct(business.salary_percentage),
+      margin: toPct(business.target_margin),
+    };
+    setName(init.name); setReserve(init.reserve); setSalary(init.salary); setMargin(init.margin);
+    setSaved(init);
   }, [business]);
 
-  const save = async (key, patch) => {
+  // F3: bagian mana yang punya perubahan belum disimpan.
+  const dirtyProfile = name.trim() !== String(saved.name).trim();
+  const dirtyWallet = String(reserve) !== String(saved.reserve) || String(salary) !== String(saved.salary);
+  const dirtyMargin = String(margin) !== String(saved.margin);
+  const anyDirty = dirtyProfile || dirtyWallet || dirtyMargin;
+
+  // F3: cegah refresh/tutup tab saat ada edit belum disimpan. Navigasi sidebar internal tidak bisa
+  // dicegat karena app pakai BrowserRouter (bukan data router), jadi sinyalnya lewat badge "Belum
+  // disimpan" + copy yang jujur, bukan klaim autosave.
+  useEffect(() => {
+    if (!anyDirty) return;
+    const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [anyDirty]);
+
+  const save = async (key, patch, nextSaved) => {
     setBusy(key);
     try {
       await updateBusiness(business.id, patch);
       await refreshBusiness();
+      setSaved((s) => ({ ...s, ...nextSaved }));
       toast.success('Pengaturan tersimpan.');
     } catch (e) { toast.error(friendlyError(e, 'Pengaturan belum tersimpan. Coba lagi.')); } finally { setBusy(''); }
   };
 
   const saveProfile = () => {
     if (!name.trim()) return toast.error('Nama usaha wajib diisi.');
-    save('profile', { business_name: name.trim() });
+    save('profile', { business_name: name.trim() }, { name: name.trim() });
   };
 
   const saveWallet = () => {
@@ -65,14 +94,14 @@ export default function SettingsPage() {
     }
     const a = validateWalletAllocation(reserve, salary);
     if (!a.valid) return toast.error(a.message);
-    save('wallet', { reserve_percentage: toRatio(reserve), salary_percentage: toRatio(salary) });
+    save('wallet', { reserve_percentage: toRatio(reserve), salary_percentage: toRatio(salary) }, { reserve, salary });
   };
 
   const saveMargin = () => {
     const r = validatePercentInput(margin, { field: 'Target margin' });
     if (!r.valid) return toast.error(r.message);
-    if (Number(margin) >= 100) return toast.error('Target margin harus di bawah 100%.');
-    save('margin', { target_margin: toRatio(margin) });
+    if (parseDecimal(margin) >= 100) return toast.error('Target margin harus di bawah 100%.');
+    save('margin', { target_margin: toRatio(margin) }, { margin });
   };
 
   const onLogout = async () => {
@@ -86,10 +115,10 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className="text-2xl font-bold">Pengaturan</h1>
-        <p className="text-sm text-muted">Semua perubahan langsung tersimpan ke akun kamu.</p>
+        <p className="text-sm text-muted">Ubah lalu tekan tombol <b>Simpan</b> di tiap bagian. Perubahan belum tersimpan sampai kamu menekannya.</p>
       </div>
 
-      <Section icon={Store} title="Profil Usaha">
+      <Section icon={Store} title="Profil Usaha" dirty={dirtyProfile}>
         <label htmlFor="set-name" className="ub-label">Nama usaha</label>
         <div className="flex gap-2">
           <input id="set-name" className="ub-input" value={name} onChange={(e) => setName(e.target.value)} />
@@ -99,7 +128,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Section icon={Wallet} title="Alokasi Dompet Usaha" desc="Pembagian untung bersih tiap bulan.">
+      <Section icon={Wallet} title="Alokasi Dompet Usaha" desc="Pembagian untung bersih tiap bulan." dirty={dirtyWallet}>
         <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
           <span className="h-full bg-alloc-reserve transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, Number(reserve) || 0))}%` }} />
           <span className="h-full bg-alloc-salary transition-[width] duration-300" style={{ width: `${Math.min(100 - Math.min(100, Number(reserve) || 0), Math.max(0, Number(salary) || 0))}%` }} />
@@ -133,7 +162,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Section icon={Target} title="Target Margin Untung" desc="Dipakai untuk menghitung harga jual minimum per kanal.">
+      <Section icon={Target} title="Target Margin Untung" desc="Dipakai untuk menghitung harga jual minimum per kanal." dirty={dirtyMargin}>
         <label htmlFor="set-margin" className="ub-label">Target margin (%)</label>
         <div className="flex gap-2">
           <input id="set-margin" type="number" inputMode="decimal" min="0" max="99" className="ub-input tabular-nums" value={margin} onChange={(e) => setMargin(e.target.value)} />

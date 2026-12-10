@@ -171,6 +171,13 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
               </>
             ) : <span className="text-muted">Belum ada porsi yang diisi.</span>}
           </p>
+          {entries.length > 0 && (
+            // F10: rekap disimpan atomik. Kalau gagal, tidak ada baris yang masuk dan isian tetap
+            // di sini untuk ditekan Simpan lagi — jelaskan trade-off ini di muka, bukan setelah gagal.
+            <p className="mt-1.5 text-xs text-muted">
+              Semua baris disimpan sekaligus. Kalau gagal, tidak ada yang tersimpan sebagian — isian tetap di sini, tinggal tekan Simpan lagi.
+            </p>
+          )}
           <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
             <button type="button" onClick={() => save()} disabled={busy || !online || !entries.length || Boolean(dateError)}

@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import DatePicker from './DatePicker.jsx';
 
-afterEach(cleanup);
+// "Hari ini" harus tetap, bukan ikut jam mesin — kalau tidak, tanggal yang di-hardcode di test
+// (mis. 11 Des) akan ditandai ", hari ini" saat kebetulan hari ini tanggal itu dan merusak kecocokan.
+// Fake HANYA Date, biar requestAnimationFrame/timer asli tetap jalan (komponen pakai rAF untuk fokus).
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-15T09:00:00')); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 const raf = () => act(() => new Promise((r) => requestAnimationFrame(r)));
 
 describe('DatePicker', () => {

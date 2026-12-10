@@ -1,5 +1,17 @@
 // Validasi input finansial. Mengembalikan { valid: boolean, message: string }.
 
+/**
+ * Parse angka dengan toleransi koma desimal Indonesia ("12,5" -> 12.5).
+ * Mengembalikan NaN untuk input yang bukan angka, sehingga pemanggil bisa
+ * menolaknya dengan pesan jelas alih-alih menol-kannya diam-diam (F13).
+ */
+export function parseDecimal(value) {
+  if (typeof value === 'number') return value;
+  const s = String(value ?? '').trim().replace(',', '.');
+  if (s === '') return NaN;
+  return Number(s);
+}
+
 /** Angka rupiah tak boleh negatif dan harus angka valid. */
 export function validateRupiah(value, { field = 'Nilai', allowZero = true } = {}) {
   const n = Number(value);
@@ -11,7 +23,7 @@ export function validateRupiah(value, { field = 'Nilai', allowZero = true } = {}
 
 /** Persentase (0..100 dalam bentuk persen, mis. input "20" = 20%). */
 export function validatePercentInput(value, { field = 'Persentase' } = {}) {
-  const n = Number(value);
+  const n = parseDecimal(value);
   if (!Number.isFinite(n)) return { valid: false, message: `${field} harus berupa angka.` };
   if (n < 0 || n > 100) return { valid: false, message: `${field} harus antara 0 dan 100.` };
   return { valid: true, message: '' };
@@ -32,8 +44,8 @@ export function validateCommissionAndMargin(commissionPct, targetMarginPct) {
 
 /** Alokasi dompet: cadangan + gaji tidak boleh > 100%. */
 export function validateWalletAllocation(reservePct, salaryPct) {
-  const r = Number(reservePct) || 0;
-  const s = Number(salaryPct) || 0;
+  const r = parseDecimal(reservePct) || 0;
+  const s = parseDecimal(salaryPct) || 0;
   if (r + s > 100) {
     return { valid: false, message: 'Dana cadangan + gaji pemilik tidak boleh lebih dari 100%.' };
   }
@@ -62,8 +74,12 @@ export function validatePassword(value) {
  */
 export function clampShare(value, other, onLimit = () => {}) {
   if (value === '') { onLimit(false); return ''; }
-  const max = Math.max(0, 100 - (Number(other) || 0));
-  const n = Math.max(0, Number(value) || 0);
+  const parsed = parseDecimal(value);
+  // Bukan angka (mis. "12,abc"): pertahankan ketikan apa adanya, jangan menol-kan
+  // diam-diam. validatePercentInput di saveWallet yang menolak dengan pesan jelas (F13).
+  if (!Number.isFinite(parsed)) { onLimit(false); return value; }
+  const max = Math.max(0, 100 - (parseDecimal(other) || 0));
+  const n = Math.max(0, parsed);
   onLimit(n > max);
   return n > max ? max : value;
 }
