@@ -15,7 +15,7 @@ import { useOnline } from '../../hooks/useOnline.js';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Money from '../common/Money.jsx';
 import { priceForChannel } from '../../services/productService.js';
-import { createSale } from '../../services/salesService.js';
+import { createSale, updateSale } from '../../services/salesService.js';
 
 // Form "Catat Penjualan" bersama: dibuka di halaman Penjualan dan langsung di Ringkasan (K6).
 // onSaved({ net }, { again }) dipanggil setiap simpan berhasil; again = "Simpan & catat lagi".
@@ -25,40 +25,54 @@ const today = () => toLocalISODate();
 export const formatLongDate = (iso) => new Date(`${iso}T00:00:00`)
   .toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-export default function SaleForm({ businessId, products, channels, recentSales, onClose, onSaved }) {
+export default function SaleForm({ businessId, products, channels, recentSales, sale, onClose, onSaved }) {
   const toast = useToast();
+  // H3: `sale` = mode ubah transaksi yang sudah tercatat.
+  const editMode = Boolean(sale);
   // Produk & kanal terakhir diingat per usaha: transaksi berikutnya biasanya sama.
   const last = readLastPick(businessId);
-  const [productId, setProductId] = useState(
-    products.some((p) => p.id === last.productId) ? last.productId : products[0]?.id || '');
-  const [channelId, setChannelId] = useState(
-    channels.some((c) => c.id === last.channelId) ? last.channelId : channels[0]?.id || '');
-  const [quantity, setQuantity] = useState(1);
-  const [date, setDate] = useState(today());
-  const [notes, setNotes] = useState('');
+  const [productId, setProductId] = useState(sale ? sale.product_id
+    : products.some((p) => p.id === last.productId) ? last.productId : products[0]?.id || '');
+  const [channelId, setChannelId] = useState(sale ? sale.sales_channel_id
+    : channels.some((c) => c.id === last.channelId) ? last.channelId : channels[0]?.id || '');
+  const [quantity, setQuantity] = useState(sale ? Number(sale.quantity) : 1);
+  const [date, setDate] = useState(sale ? sale.transaction_date : today());
+  const [notes, setNotes] = useState(sale?.notes || '');
   const [busy, setBusy] = useState(false);
 
   const product = products.find((p) => p.id === productId);
   const channel = channels.find((c) => c.id === channelId);
-  const hpp = product ? calculateHPP(product.ingredients) : 0;
+  // Mode ubah dengan produk & kanal yang sama: biaya dari snapshot transaksi (itulah yang tersimpan),
+  // bukan harga bahan/biaya kanal hari ini. Lihat buildSaleUpdate.
+  const keepSnapshot = editMode && productId === sale.product_id && channelId === sale.sales_channel_id;
+  const costs = keepSnapshot ? {
+    hpp: Number(sale.hpp_snapshot) || 0, commissionRate: Number(sale.commission_snapshot) || 0,
+    packagingCost: Number(sale.packaging_cost_snapshot) || 0, sellerPromotion: Number(sale.seller_promotion_snapshot) || 0,
+  } : {
+    hpp: product ? calculateHPP(product.ingredients) : 0, commissionRate: channel?.commission_percentage,
+    packagingCost: channel?.packaging_cost, sellerPromotion: channel?.seller_promotion,
+  };
+  const hpp = costs.hpp;
   const channelPrice = priceForChannel(product, channelId);
-  const [price, setPrice] = useState(channelPrice);
-  // Ganti produk/kanal -> harga kembali ke harga kanal tersebut.
-  useEffect(() => { setPrice(channelPrice); }, [productId, channelId, channelPrice]);
-  const perUnit = channel ? calculateChannelProfit({
-    sellingPrice: price, hpp, commissionRate: channel.commission_percentage,
-    packagingCost: channel.packaging_cost, sellerPromotion: channel.seller_promotion,
-  }) : 0;
+  const [price, setPrice] = useState(sale ? Number(sale.selling_price_snapshot) : channelPrice);
+  // Ganti produk/kanal -> harga kembali ke harga kanal tersebut. Mode ubah: lewati putaran pertama
+  // supaya harga yang dulu dipakai tidak tertimpa harga kanal hari ini.
+  const skipPriceReset = useRef(editMode);
+  useEffect(() => {
+    if (skipPriceReset.current) { skipPriceReset.current = false; return; }
+    setPrice(channelPrice);
+  }, [productId, channelId, channelPrice]);
+  const perUnit = channel ? calculateChannelProfit({ sellingPrice: price, ...costs }) : 0;
   const qty = Number(quantity) || 0;
   const totalNet = perUnit * qty;
   // Rincian untuk struk di footer. Komisi dibulatkan per porsi seperti snapshot penjualan.
   const omzet = price * qty;
   const breakdown = channel ? [
     { key: 'modal', label: 'Modal bahan (HPP)', value: hpp * qty, color: 'var(--color-cost-modal)' },
-    { key: 'komisi', label: `Komisi ${channel.name} ${formatPercent(channel.commission_percentage, 1).replace('.0%', '%').replace('.', ',')}`,
-      value: Math.round(price * (Number(channel.commission_percentage) || 0)) * qty, color: 'var(--color-cost-komisi)' },
-    { key: 'kemasan', label: 'Kemasan', value: (Number(channel.packaging_cost) || 0) * qty, color: 'var(--color-cost-biaya)' },
-    { key: 'promo', label: 'Promo ditanggung kamu', value: (Number(channel.seller_promotion) || 0) * qty, color: 'var(--color-cost-promo)' },
+    { key: 'komisi', label: `Komisi ${channel.name} ${formatPercent(costs.commissionRate, 1).replace('.0%', '%').replace('.', ',')}`,
+      value: Math.round(price * (Number(costs.commissionRate) || 0)) * qty, color: 'var(--color-cost-komisi)' },
+    { key: 'kemasan', label: 'Kemasan', value: (Number(costs.packagingCost) || 0) * qty, color: 'var(--color-cost-biaya)' },
+    { key: 'promo', label: 'Promo ditanggung kamu', value: (Number(costs.sellerPromotion) || 0) * qty, color: 'var(--color-cost-promo)' },
   ] : [];
   const marginPct = omzet > 0 ? (totalNet / omzet) * 100 : 0;
   const [showBreakdown, setShowBreakdown] = useState(false);
@@ -88,6 +102,15 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
       focusFirstError(next, ['sale-product', 'sale-channel', 'sale-price', 'sale-qty', 'sale-date']);
       return;
     }
+    if (editMode) {
+      setBusy(true);
+      try {
+        await updateSale(sale, { product, channel, quantity, transactionDate: date, notes, sellingPrice: price });
+        toast.success(`Transaksi diubah: ${product.name} × ${quantity} via ${channel.name}, untung ${formatRupiah(totalNet)}.`);
+        onSaved({ net: totalNet }, { again: false });
+      } catch (e) { toast.error(friendlyError(e, 'Perubahan belum tersimpan. Coba lagi.')); } finally { setBusy(false); }
+      return;
+    }
     if (!force && isRecentDuplicate(saleKey)) {
       setDupAsk({ again });
       return;
@@ -109,10 +132,12 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
 
   // Nilai awal untuk menentukan form "kotor". Harga dibandingkan dengan harga kanal saat ini,
   // jadi sekadar ganti produk/kanal (harga ikut otomatis) tetap terhitung sebagai perubahan.
-  const initial = useRef({ productId, channelId, date, quantity: 1 });
+  // Mode ubah: dibandingkan dengan isi transaksi aslinya (harga & catatan juga).
+  const initial = useRef({ productId, channelId, date, quantity: Number(quantity), price, notes: notes.trim() });
   const dirty = productId !== initial.current.productId || channelId !== initial.current.channelId
     || Number(quantity) !== initial.current.quantity || date !== initial.current.date
-    || price !== channelPrice || notes.trim() !== '';
+    || (editMode ? price !== initial.current.price : price !== channelPrice)
+    || notes.trim() !== (editMode ? initial.current.notes : '');
   const { requestClose, onBackdrop, confirm } = useGuardedClose(dirty && !busy, onClose, 'penjualan ini');
   const dialogRef = useDialog(requestClose);
 
@@ -133,7 +158,7 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="sale-form-title"
         className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-2xl bg-white sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-3 sm:px-6">
-          <h2 id="sale-form-title" className="text-lg font-bold">Catat Penjualan</h2>
+          <h2 id="sale-form-title" className="text-lg font-bold">{editMode ? 'Ubah Penjualan' : 'Catat Penjualan'}</h2>
           <button type="button" onClick={requestClose} aria-label="Tutup"
             className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
             <X size={20} aria-hidden="true" />
@@ -142,6 +167,7 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
           {/* H7: kombinasi produk + kanal yang paling sering dicatat, satu ketukan mengisi keduanya. */}
           {(() => {
+            if (editMode) return null;
             const combos = topCombos(recentSales)
               .map((c) => ({ ...c, p: products.find((x) => x.id === c.productId), ch: channels.find((x) => x.id === c.channelId) }))
               .filter((c) => c.p && c.ch);
@@ -287,13 +313,15 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
         <div className="grid grid-cols-2 gap-2 px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:items-center sm:justify-end sm:px-6 sm:pb-4">
           <button type="button" onClick={() => save(false)} disabled={busy || !online}
             aria-describedby={online ? undefined : 'sale-offline'} className="ub-btn-primary col-span-2 py-3 sm:order-3 sm:py-2.5">
-            {busy ? 'Menyimpan…' : 'Simpan'}
+            {busy ? 'Menyimpan…' : editMode ? 'Simpan perubahan' : 'Simpan'}
           </button>
-          <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px] sm:order-1 sm:mr-auto">Batal</button>
-          {/* Saat ramai: catat beberapa transaksi berturut-turut tanpa menutup form. */}
-          <button type="button" onClick={() => save(true)} disabled={busy || !online} className="ub-btn min-h-[44px] whitespace-nowrap border border-line bg-white px-3 text-sm text-brand-strong hover:bg-canvas sm:order-2 sm:px-4 sm:text-base">
-            Simpan & catat lagi
-          </button>
+          <button type="button" onClick={requestClose} className={`ub-btn-ghost min-h-[44px] sm:order-1 sm:mr-auto ${editMode ? 'col-span-2' : ''}`}>Batal</button>
+          {/* Saat ramai: catat beberapa transaksi berturut-turut tanpa menutup form. Tidak ada di mode ubah. */}
+          {!editMode && (
+            <button type="button" onClick={() => save(true)} disabled={busy || !online} className="ub-btn min-h-[44px] whitespace-nowrap border border-line bg-white px-3 text-sm text-brand-strong hover:bg-canvas sm:order-2 sm:px-4 sm:text-base">
+              Simpan & catat lagi
+            </button>
+          )}
         </div>
       </div>
     </div>

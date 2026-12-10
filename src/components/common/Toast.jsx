@@ -9,11 +9,11 @@ export function ToastProvider({ children }) {
   const remove = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), []);
 
   const push = useCallback(
-    (message, type = 'success') => {
+    (message, type = 'success', { action, ms = 3500 } = {}) => {
       const id = Math.random().toString(36).slice(2);
-      setToasts((t) => [...t, { id, message, type }]);
+      setToasts((t) => [...t, { id, message, type, action }]);
       // Error tetap tampil sampai ditutup, supaya tidak terlewat saat pengguna sedang melayani pembeli.
-      if (type !== 'error') setTimeout(() => remove(id), 3500);
+      if (type !== 'error') setTimeout(() => remove(id), ms);
     },
     [remove]
   );
@@ -21,6 +21,8 @@ export function ToastProvider({ children }) {
   const api = {
     success: (m) => push(m, 'success'),
     error: (m) => push(m, 'error'),
+    // H3: "Penjualan dihapus · Urungkan". Tampil selama waktu urungkan (ms), lalu hilang sendiri.
+    undo: (m, onUndo, ms) => push(m, 'success', { action: { label: 'Urungkan', onClick: onUndo }, ms }),
   };
 
   return (
@@ -53,6 +55,12 @@ function ToastItem({ t, onClose }) {
         <span className="sr-only">{error ? 'Gagal: ' : 'Berhasil: '}</span>
         {t.message}
       </span>
+      {t.action && (
+        <button type="button" onClick={() => { t.action.onClick(); onClose(t.id); }}
+          className="min-h-[44px] shrink-0 rounded-lg px-3 font-semibold underline underline-offset-2 hover:bg-white/15">
+          {t.action.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => onClose(t.id)}

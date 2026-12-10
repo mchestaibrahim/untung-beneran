@@ -26,6 +26,37 @@ export async function createSale(businessId, { product, channel, quantity, trans
   return data;
 }
 
+/**
+ * H3: ubah transaksi yang sudah tercatat. Produk & kanal sama -> snapshot biaya lama dipertahankan
+ * (membetulkan jumlah tidak boleh diam-diam memakai harga bahan hari ini). Produk/kanal diganti ->
+ * snapshot diambil baru dari produk/kanal itu, sama seperti createSale.
+ */
+export function buildSaleUpdate(sale, { product, channel, quantity, transactionDate, notes, sellingPrice }) {
+  const row = {
+    quantity: Number(quantity) || 1,
+    selling_price_snapshot: Number(sellingPrice) || 0,
+    transaction_date: transactionDate,
+    notes: notes || null,
+  };
+  if (product.id !== sale.product_id || channel.id !== sale.sales_channel_id) {
+    Object.assign(row, {
+      product_id: product.id,
+      sales_channel_id: channel.id,
+      hpp_snapshot: calculateHPP(product.ingredients ?? []),
+      commission_snapshot: Number(channel.commission_percentage) || 0,
+      packaging_cost_snapshot: Number(channel.packaging_cost) || 0,
+      seller_promotion_snapshot: Number(channel.seller_promotion) || 0,
+    });
+  }
+  return row;
+}
+
+export async function updateSale(sale, fields) {
+  const { data, error } = await supabase.from('sales').update(buildSaleUpdate(sale, fields)).eq('id', sale.id).select().single();
+  if (error) throw error;
+  return data;
+}
+
 /** Riwayat transaksi + nama produk/kanal (join). */
 export async function listSales(businessId, { from, to, channelId, search } = {}) {
   let q = supabase

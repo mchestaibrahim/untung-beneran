@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Search, Receipt, Download, ListPlus } from 'lucide-react';
+import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil } from 'lucide-react';
+import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { formatRupiah } from '../utils/currency.js';
 import { toCsv } from '../utils/csv.js';
-import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import Money from '../components/common/Money.jsx';
 import SaleForm, { formatLongDate } from '../components/sales/SaleForm.jsx';
 import BulkSaleForm from '../components/sales/BulkSaleForm.jsx';
 import { useShortcut } from '../hooks/useShortcut.js';
 import { primeCatalog } from '../hooks/useCatalog.js';
-import { toLocalISODate, formatShortDate, currentPeriod } from '../utils/date.js';
+import { toLocalISODate, currentPeriod } from '../utils/date.js';
 import { friendlyError } from '../services/errorMessage.js';
 import { listProducts } from '../services/productService.js';
 import { listChannels } from '../services/channelService.js';
@@ -84,10 +84,12 @@ export default function SalesPage() {
     primeCatalog(business.id, { products: pr, channels: ch }); // dipakai ulang form di Ringkasan
   };
   const loadSales = async () => {
-    setSales(await listSales(business.id, {
+    const rows = await listSales(business.id, {
       from: filters.from || undefined, to: filters.to || undefined,
       channelId: filters.channelId || undefined, search: filters.search || undefined,
-    }));
+    });
+    // Baris yang sedang menunggu dihapus (masih bisa diurungkan) tidak ditampilkan lagi.
+    setSales(rows.filter((r) => !isPendingDelete(r.id)));
   };
 
   // Bergantung pada id usaha, bukan objek `business`: event auth (refresh token, fokus tab) tidak
@@ -137,19 +139,19 @@ export default function SalesPage() {
     if (!again) finishForm();
   };
 
-  // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const confirmDelete = async () => {
-    setDeleting(true);
-    try {
-      await deleteSale(pendingDelete.id);
-      toast.success('Transaksi dihapus.');
-      setPendingDelete(null);
-      loadSales();
-    } catch (e) { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); }
-    finally { setDeleting(false); }
+  // H3: hapus langsung hilang dari daftar, dengan "Urungkan" selama UNDO_MS. Panggilan hapus ke
+  // server baru dikirim setelah waktunya habis (deferredDelete), jadi urungkan = tidak pernah terhapus.
+  const removeSale = (s) => {
+    setSales((list) => list.filter((x) => x.id !== s.id));
+    const undo = scheduleDelete(s.id, () => deleteSale(s.id), {
+      onError: (e) => { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); loadSales(); },
+    });
+    toast.undo(`Transaksi ${s.products?.name || 'produk'} × ${s.quantity} dihapus.`, () => { undo(); loadSales(); }, UNDO_MS);
   };
+
+  // H3: ubah transaksi yang sudah tercatat, tanpa hapus lalu catat ulang.
+  const [editing, setEditing] = useState(null);
+  const pendingDelete = editing; // shortcut nonaktif selama form ubah terbuka
 
   const canRecord = products.length > 0 && channels.length > 0;
   const [showBulk, setShowBulk] = useState(false);
@@ -261,7 +263,12 @@ export default function SalesPage() {
                           <span className="block text-xs text-muted">{untung >= 0 ? 'untung' : 'rugi'}</span>
                           <Money value={untung} signed className="block font-semibold" />
                         </span>
-                        <button type="button" onClick={() => setPendingDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
+                        {/* Produk/kanal yang sudah dihapus tidak bisa dipilih lagi, jadi transaksinya tidak bisa diubah. */}
+                        {products.some((p) => p.id === s.product_id) && channels.some((c) => c.id === s.sales_channel_id) && (
+                          <button type="button" onClick={() => setEditing(s)} aria-label={`Ubah transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
+                            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"><Pencil size={16} aria-hidden="true" /></button>
+                        )}
+                        <button type="button" onClick={() => removeSale(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
                           className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
                       </div>
                     </div>
@@ -278,16 +285,9 @@ export default function SalesPage() {
           recentSales={sales} onClose={finishForm} onSaved={onSaved} />
       )}
 
-      {pendingDelete && (
-        <ConfirmDialog title="Hapus transaksi ini?" busy={deleting}
-          onConfirm={confirmDelete} onCancel={() => !deleting && setPendingDelete(null)}>
-          <p>
-            <b className="text-ink">{pendingDelete.products?.name || 'Produk'} × {pendingDelete.quantity}</b>{' '}
-            via {pendingDelete.sales_channels?.name} · {formatShortDate(pendingDelete.transaction_date)}.
-          </p>
-          <p className="mt-1">Untung <span className="tabular-nums">{formatRupiah(saleNetProfit(pendingDelete))}</span> akan
-            dikurangi dari ringkasan bulan itu. Ini tidak bisa diurungkan.</p>
-        </ConfirmDialog>
+      {editing && (
+        <SaleForm businessId={business.id} products={products} channels={channels} sale={editing}
+          onClose={() => setEditing(null)} onSaved={() => { setEditing(null); loadSales(); }} />
       )}
 
       {showBulk && (
