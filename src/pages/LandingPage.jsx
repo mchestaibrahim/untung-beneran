@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Store, PackageCheck, Calculator, PiggyBank } from 'lucide-react';
 import Reveal from '../components/common/Reveal.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import Preloader, { shouldShowIntro } from '../components/common/Preloader.jsx';
 import ParallaxImage from '../components/common/ParallaxImage.jsx';
 import Marquee from '../components/common/Marquee.jsx';
@@ -29,6 +30,7 @@ const img = (name, small, large) => ({
 
 export default function LandingPage() {
   useEffect(() => { document.title = 'Untung Beneran · Hitung untung asli usaha kuliner'; }, []);
+  const { user } = useAuth();
   const [intro, setIntro] = useState(shouldShowIntro);
   // Hero menahan animasinya sampai layar pembuka terangkat.
   const ready = !intro;
@@ -45,8 +47,16 @@ export default function LandingPage() {
             <a href="#cara" className="rounded-lg px-3 py-2.5 hover:text-ink">Cara Kerja</a>
           </nav>
           <div className="flex items-center gap-1.5">
-            <Link to="/masuk" className="ub-btn-ghost min-h-[44px] text-sm text-brand-strong">Masuk</Link>
-            <Link to="/daftar" className="ub-btn-primary min-h-[44px] text-sm">Coba Gratis</Link>
+            {user ? (
+              <Link to="/dashboard" className="ub-btn-primary min-h-[44px] text-sm">
+                Ke Ringkasan <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <Link to="/masuk" className="ub-btn-ghost min-h-[44px] text-sm text-brand-strong">Masuk</Link>
+                <Link to="/daftar" className="ub-btn-primary min-h-[44px] text-sm">Coba Gratis</Link>
+              </>
+            )}
           </div>
         </div>
       </header>

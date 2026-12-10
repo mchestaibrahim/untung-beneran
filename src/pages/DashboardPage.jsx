@@ -77,7 +77,8 @@ export default function DashboardPage() {
   useEffect(() => {
     if (business) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [business, month]);
+    // id usaha, bukan objek: event auth tidak boleh memicu muat ulang (lihat mergeBusiness di AuthContext).
+  }, [business?.id, month]);
 
   // Shortcut "N" = Catat Penjualan (hanya bulan berjalan, dan hanya kalau sudah ada produk).
   useShortcut('n', () => navigate('/penjualan?baru=1'), {
@@ -100,13 +101,27 @@ export default function DashboardPage() {
   const net = sales.reduce((s, r) => s + saleNetProfit(r), 0);
   const margin = calculateProfitMargin(net, gross);
   const health = HEALTH[businessHealth(margin)];
-  const prevNet = prevSales.reduce((s, r) => s + saleNetProfit(r), 0);
-  const prevGross = prevSales.reduce((s, r) => s + saleGrossRevenue(r), 0);
+  // Perbandingan setara (M2). Bulan berjalan masih separuh jalan, jadi membandingkannya
+  // dengan SELURUH bulan lalu tidak adil (awal bulan hampir selalu "Turun"). Untuk bulan
+  // berjalan, potong bulan lalu sampai tanggal yang sama (1–10 Nov vs 1–10 Des). Untuk bulan
+  // yang sudah lewat, bandingkan bulan penuh vs bulan penuh.
+  let cmpPrevSales = prevSales;
+  let cmpLabel = monthName(prevMonth);
+  if (isCurrentMonth) {
+    const todayDay = new Date().getDate();
+    const [py, pm] = prevMonth.split('-').map(Number);
+    // Hari yang sama di bulan lalu; new Date(py, pm-1, day) otomatis dibatasi akhir bulan
+    // (mis. 31 Des dibandingkan 30 Nov, karena November tak punya tanggal 31).
+    const cutoff = toLocalISODate(new Date(py, pm - 1, todayDay));
+    cmpPrevSales = prevSales.filter((r) => r.transaction_date <= cutoff);
+    cmpLabel = `1–${Number(cutoff.slice(8))} ${monthName(prevMonth)}`;
+  }
+  const prevNet = cmpPrevSales.reduce((s, r) => s + saleNetProfit(r), 0);
   const comparison = {
-    label: monthName(prevMonth),
-    hasData: prevSales.length > 0,
+    label: cmpLabel,
+    hasData: cmpPrevSales.length > 0,
     delta: net - prevNet,
-    pct: prevSales.length > 0 && prevNet !== 0 ? (net - prevNet) / Math.abs(prevNet) : null,
+    pct: cmpPrevSales.length > 0 && prevNet !== 0 ? (net - prevNet) / Math.abs(prevNet) : null,
   };
 
   // Tren untung harian sampai hari ini (bulan berjalan) atau akhir bulan (bulan lalu).
@@ -163,8 +178,9 @@ export default function DashboardPage() {
           </Link>
         ) : (
           <span className="hidden shrink-0 text-right text-sm text-muted sm:block">
-            Melihat bulan lalu.<br />
-            <button type="button" onClick={() => setMonth(thisMonth())} className="font-semibold text-brand hover:underline">
+            Melihat {monthLabel(month)}.<br />
+            <button type="button" onClick={() => setMonth(thisMonth())}
+              className="inline-flex min-h-[44px] items-center font-semibold text-brand hover:underline">
               Kembali ke {monthName(thisMonth())}
             </button>
           </span>
@@ -402,7 +418,7 @@ function DailyProfitChart({ data }) {
               axisLine={{ stroke: 'var(--color-line)' }} minTickGap={12} />
             <YAxis width={52} tick={{ fontSize: 11, fill: 'var(--color-muted)' }} tickLine={false} axisLine={false}
               tickFormatter={formatRupiahCompact} />
-            <Tooltip cursor={{ fill: 'rgba(234,88,12,0.06)' }} content={<DayTooltip />} />
+            <Tooltip cursor={{ style: { fill: 'color-mix(in srgb, var(--color-brand) 6%, transparent)' } }} content={<DayTooltip />} />
             <Bar name="Untung bersih" dataKey="untung" radius={[3, 3, 0, 0]} maxBarSize={28}
               isAnimationActive={animate} animationBegin={150} animationDuration={900} animationEasing="ease-out">
               {data.map((d, i) => (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Store, Calculator } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
@@ -29,19 +29,24 @@ export default function ChannelsPage() {
 
   const [loadError, setLoadError] = useState(null);
 
+  // Skeleton hanya sebelum data pertama tiba; muat ulang (setelah simpan/hapus) berjalan di latar
+  // tanpa mengganti halaman. Efek bergantung pada id usaha, bukan objek (event auth tidak memicu muat).
+  const hasData = useRef(false);
   const load = async () => {
-    setLoading(true);
+    if (!hasData.current) setLoading(true);
     setLoadError(null);
     try {
       const [ch, pr] = await Promise.all([listChannels(business.id), listProducts(business.id)]);
       setChannels(ch);
       setProducts(pr);
       if (!calcProduct && pr.length) setCalcProduct(pr[0].id);
+      hasData.current = true;
     } catch (e) {
       setLoadError(friendlyError(e, 'Daftar kanal belum bisa dimuat.'));
     } finally { setLoading(false); }
   };
-  useEffect(() => { if (business) load(); }, [business]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (business?.id) load(); }, [business?.id]);
 
   // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
   const [pendingDelete, setPendingDelete] = useState(null);

@@ -54,9 +54,9 @@
   --color-cost-komisi: #9A8172;
   --color-cost-biaya: #C9B3A3;
   --color-cost-promo: #E2D3C6; /* promo dipisah dari kemasan hanya di struk rincian */
-  --color-alloc-salary: #C2410C;
-  --color-alloc-taken: #F2C4A6;
-  --color-alloc-reserve: #7A4B36;
+  --color-alloc-salary: #EA580C; /* gaji di bar; dibedakan dari tombol utama brand.action #C2410C */
+  --color-alloc-taken: #F2C4A6;  /* dipakai hanya sebagai garis (TAKEN_STRIPE), bukan isian penuh */
+  --color-alloc-reserve: #475569; /* slate netral; tak sewarna cost.modal (cokelat) atau alloc.business (laut) */
   --color-alloc-business: #0E7490;
 }
 
@@ -227,6 +227,16 @@ p, li {
   animation: ub-bar-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
+/* Popover (pemilih bulan): muncul turun sedikit + memudar. */
+@keyframes ub-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.ub-pop {
+  transform-origin: top left;
+  animation: ub-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Pita teks berjalan. */
 @keyframes ub-marquee {
   from { transform: translateX(0); }
@@ -247,6 +257,7 @@ p, li {
   .ub-loadbar { animation: none; width: 100%; opacity: 0.5; }
   .ub-skel, .ub-skel-dark { animation: none; }
   .ub-bar-in { animation: none; }
+  .ub-pop { animation: none; }
 }
 
 /* Scrollbar, caret, dan seleksi ikut palet hangat (bukan abu-abu bawaan browser). */

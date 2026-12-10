@@ -53,16 +53,19 @@ cokelat netral bertingkat, hanya untung yang berwarna:
 
 **Pembagian untung** (panel Ringkasan, Dompet, pratinjau Onboarding/Pengaturan):
 
-| Arti | Token | Hex |
-|---|---|---|
-| Gaji Aman (masih boleh diambil) — aksen terkuat | `alloc.salary` | `#C2410C` |
-| Gaji sudah diambil | `alloc.taken` | `#F2C4A6` |
-| Dana cadangan | `alloc.reserve` | `#7A4B36` |
-| Sisa untuk usaha | `alloc.business` | `#0E7490` |
+| Arti | Token | Hex | Catatan |
+|---|---|---|---|
+| Gaji Aman (masih boleh diambil) — aksen terkuat | `alloc.salary` | `#EA580C` | beda dari tombol utama `brand.action #C2410C` (M4) |
+| Gaji sudah diambil | — (garis) | — | **garis** dari `alloc.salary` (`TAKEN_STRIPE`), bukan isian; status "terpakai" |
+| Dana cadangan | `alloc.reserve` | `#475569` | slate netral; bukan cokelat (≠ `cost.modal`), bukan laut (≠ `alloc.business`) |
+| Sisa untuk usaha | `alloc.business` | `#0E7490` | laut |
 
-Encoding gaji sama di semua layar: pucat = sudah diambil, solid = sisa (Gaji Aman).
-Segmen berkontras rendah (pucat) selalu didampingi legenda + rupiah, jadi warna bukan
-satu-satunya penanda.
+Encoding gaji sama di semua layar (Ringkasan & Dompet): **garis** = sudah diambil,
+**solid** = sisa (Gaji Aman). Segmen "sudah diambil" dibuat bergaris (`TAKEN_STRIPE`,
+diekspor dari `ProfitPanel.jsx`), bukan isian krem, supaya tak sewarna `cost.biaya` saat dua
+bar tampil bertumpuk. Setiap segmen tetap didampingi legenda + rupiah, jadi warna bukan
+satu-satunya penanda. Token `alloc.taken #F2C4A6` kini hanya jadi dasar garis, tak dipakai
+sebagai isian penuh.
 
 ## Tipografi
 
@@ -104,7 +107,7 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 | `FieldError` + `errorProps` + `focusFirstError` | Validasi inline di bawah field (`aria-invalid`, `aria-describedby`), fokus ke error pertama. |
 | `LoadError` | Gagal muat: pesan + "Coba lagi". Jangan pernah tampilkan Rp0/daftar kosong. |
 | `Toast` | Dua wilayah: error `role="alert"`, sukses `role="status"`; error tidak hilang sendiri; di HP muncul di atas (tidak menutupi sheet). |
-| `MonthPicker` | ‹ bulan › + daftar 12 bulan, label selalu bahasa Indonesia (bukan `<input type="month">`). `size="lg"` = judul halaman Ringkasan. |
+| `MonthPicker` | ‹ bulan › + popover kisi 12 bulan, label selalu bahasa Indonesia (bukan `<input type="month">`). `size="lg"` = judul halaman Ringkasan. Panel diukur saat dibuka dan digeser agar tetap di dalam gutter 16px layar. Bulan nonaktif diumumkan "di luar rentang". |
 | `ConfirmDialog` | Pengganti `confirm()` (hapus penjualan/produk/kanal). `role="alertdialog"`, fokus awal di Batal. |
 | `SalaryStateNote` | Kondisi Gaji Aman hampir habis (< 10% jatah) / habis / belum ada untung: kotak penjelasan + ajakan catat penjualan (bulan berjalan saja). Dipakai Ringkasan & Dompet. |
 | `Skeleton` (`DashboardSkeleton`, `PageSkeleton`, `AppShellSkeleton`) | Memuat berbentuk halaman asli; ganti bulan memakai `withHeader={false}`. |
@@ -158,6 +161,18 @@ scrim `from-ink/90` agar kontras ≥ 4.5:1. Kredit di `public/images/CREDITS.md`
 
 Scrollbar (`#D8BFAC`), caret (`brand`), `::selection` (tint brand 22%),
 focus ring (`brand`). Angka tabular pakai `tnum`+`lnum`.
+
+## Angka jujur (Ringkasan)
+
+- **Perbandingan "vs bulan lalu" harus setara.** Bulan berjalan masih separuh jalan, jadi
+  dibandingkan dengan rentang yang sama di bulan lalu (1–10 Nov vs 1–10 Des), berlabel
+  "vs 1–10 Nov". Bulan yang sudah lewat: bulan penuh vs bulan penuh ("vs November").
+  Arah dibaca dari ikon + kata (Naik/Turun/Sama), bukan warna.
+- **Chip perbandingan** di panel hijau: latar `bg-black/25` (bukan `white/15`) agar teks putih
+  ≥ 4.5:1 di atas `profit`.
+- **Insight kanal** menyebut kanal **margin paling tipis** (metrik dinamai, mis. "margin 10%"),
+  bukan total untung terkecil. Urutan & angka tebal baris tetap total untung Rp. Kanal
+  bervolume kecil tapi margin sehat tidak disebut sebagai masalah.
 
 ## Aturan pakai (dari brief, dipertahankan)
 

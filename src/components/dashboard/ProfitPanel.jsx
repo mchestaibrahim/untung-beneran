@@ -13,10 +13,16 @@ import { useCountUp } from '../../hooks/useCountUp.js';
 // (aksen terkuat), gaji sudah diambil = terracotta pucat, cadangan = bata, sisa usaha = laut.
 // Biaya di kartu kanal memakai keluarga cokelat netral, jadi tidak ada warna yang dipakai dua arti.
 const SEG = {
-  reserve: 'var(--color-alloc-reserve)',
-  salaryTaken: 'var(--color-alloc-taken)',
-  salaryLeft: 'var(--color-alloc-salary)',
+  reserve: 'var(--color-alloc-reserve)',   // M4: laut dalam (bukan cokelat, tak sewarna cost.modal)
+  salaryLeft: 'var(--color-alloc-salary)', // terracotta; dibedakan dari tombol utama (brand.action)
   business: 'var(--color-alloc-business)',
+};
+// "Gaji sudah diambil" = versi GARIS dari warna gaji, bukan isian krem (yang dulu sewarna cost.biaya).
+// Sama arti dengan gaji (keluarga sama), beda status (sudah terpakai).
+export const TAKEN_STRIPE = {
+  backgroundImage:
+    'repeating-linear-gradient(45deg, var(--color-alloc-salary) 0 2px, transparent 2px 5px)',
+  backgroundColor: 'color-mix(in srgb, var(--color-alloc-salary) 18%, transparent)',
 };
 // Saat Gaji Aman terbuka, tombol mengajak "Ambil gaji"; di bawah 10% jatah atau habis,
 // tombol turun jadi tautan biasa "Lihat dompet" dan penjelasannya ada di SalaryStateNote.
@@ -43,7 +49,7 @@ export default function ProfitPanel({
   const cta = salaryState === 'open' ? CTA.open : CTA.rest;
   const parts = [
     { key: 'reserve', label: reservePct ? `Dana cadangan (${reservePct})` : 'Dana cadangan', value: reserve, color: SEG.reserve },
-    { key: 'taken', label: 'Gaji sudah diambil', value: takenInAlloc, color: SEG.salaryTaken },
+    { key: 'taken', label: 'Gaji sudah diambil', value: takenInAlloc, striped: true },
     { key: 'left', label: 'Gaji Aman (masih boleh diambil)', value: Math.max(0, salaryAlloc - takenInAlloc), color: SEG.salaryLeft },
     { key: 'business', label: 'Sisa untuk usaha', value: rest, color: SEG.business },
   ];
@@ -63,7 +69,10 @@ export default function ProfitPanel({
       {/* Angka utama. Satu-satunya permukaan berwarna penuh di halaman: hijau tua (profit.strong)
           saat untung, merah tua (loss.strong) saat rugi, jadi warnanya sendiri adalah kabarnya.
           Teks putih di atasnya 6.1:1 (hijau) / 5.3:1 (merah). */}
-      <div className={`relative flex flex-col justify-center p-6 text-white [container-type:inline-size] sm:p-8 ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
+      {/* xl: kolom ini setinggi kolom kanan. justify-between menaruh angka di atas dan bar + chip di bawah,
+          bukan angka melayang di tengah dengan ruang kosong di atasnya. */}
+      <div className={`relative flex flex-col gap-6 p-6 text-white [container-type:inline-size] sm:p-8 xl:justify-between ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
+        <div>
         <h2 id="profit-title" className="text-sm font-semibold tracking-normal text-white">
           {loss ? 'Rugi bersih' : 'Untung bersih'} {monthTitle || 'bulan ini'}
         </h2>
@@ -74,9 +83,11 @@ export default function ProfitPanel({
           <span aria-hidden="true">{loss ? '−' : ''}{formatRupiah(Math.abs(netShown))}</span>
           <span className="sr-only">{formatRupiah(net)}</span>
         </p>
+        </div>
 
         {/* Tesis produk dalam satu bar: dari seluruh omzet, segini yang benar-benar jadi untung. */}
-        <div className="mt-6">
+        <div>
+        <div>
           <div className="flex h-2.5 overflow-hidden rounded-full bg-white/20" role="img"
             aria-label={`Untung bersih ${marginLabel} dari omzet ${formatRupiah(gross)}.`}>
             <span className="ub-bar-in rounded-full bg-white" style={{ width: `${Math.max(0, Math.min(1, margin)) * 100}%` }} />
@@ -91,12 +102,13 @@ export default function ProfitPanel({
 
         {justSaved && (
           <p role="status" className="mt-4">
-            <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-inset ring-white/25">
+            <span className="inline-flex rounded-full bg-black/25 px-3 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-inset ring-white/25">
               {justSaved.net >= 0 ? '+' : '−'}{formatRupiah(Math.abs(justSaved.net))}{' '}
               {justSaved.count > 1 ? `dari ${justSaved.count} penjualan baru` : 'dari penjualan barusan'}
             </span>
           </p>
         )}
+        </div>
       </div>
 
       {/* Kanan: gaji pemilik (angka kedua halaman), lalu ke mana seluruh untung dibagi. */}
@@ -138,14 +150,14 @@ export default function ProfitPanel({
             >
               {parts.filter((p) => p.value > 0).map((p) => (
                 <span key={p.key} title={`${p.label}: ${formatRupiah(p.value)}`}
-                  style={{ flex: `${p.value} 1 0`, minWidth: 6, background: p.color }} />
+                  style={{ flex: `${p.value} 1 0`, minWidth: 6, ...(p.striped ? TAKEN_STRIPE : { background: p.color }) }} />
               ))}
             </div>
             <dl className="mt-4 grid gap-y-2 text-sm">
               {parts.map((p) => (
                 <div key={p.key} className="flex items-center justify-between gap-3">
                   <dt className="flex min-w-0 items-center gap-2 text-ink">
-                    <Swatch color={p.color} /> <span>{p.label}</span>
+                    <Swatch color={p.color} striped={p.striped} /> <span>{p.label}</span>
                   </dt>
                   <dd className="shrink-0 font-semibold tabular-nums text-ink">{formatRupiah(p.value)}</dd>
                 </div>
@@ -191,7 +203,7 @@ function Comparison({ label, hasData, delta, pct }) {
     : '';
   return (
     <p className="mt-4">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25">
         <Icon size={14} aria-hidden="true" />
         <span className="tabular-nums">
           {delta === 0 ? `${word} ${label}` : `${word} ${formatRupiah(Math.abs(delta))}${pctText} dari ${label}`}
@@ -201,6 +213,9 @@ function Comparison({ label, hasData, delta, pct }) {
   );
 }
 
-function Swatch({ color }) {
-  return <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
+function Swatch({ color, striped }) {
+  const style = striped
+    ? { ...TAKEN_STRIPE, outline: '1px solid var(--color-alloc-salary)', outlineOffset: '-1px' }
+    : { background: color };
+  return <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={style} />;
 }

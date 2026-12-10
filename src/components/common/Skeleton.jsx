@@ -57,7 +57,9 @@ export function DashboardSkeleton({ withHeader = true }) {
 }
 
 // Halaman lain: judul + tombol, lalu kisi kartu.
-export function PageSkeleton() {
+// variant="list" (M5): riwayat penjualan berupa baris-baris, bukan kisi kartu, agar kerangka
+// cocok dengan bentuk halaman aslinya. Default "grid" untuk Produk/Kanal.
+export function PageSkeleton({ variant = 'grid' }) {
   return (
     <Loading className="space-y-5">
       <div className="flex items-end justify-between gap-3">
@@ -67,16 +69,30 @@ export function PageSkeleton() {
         </div>
         <Bone className="h-11 w-36 rounded-xl" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="ub-card space-y-3 p-4">
-            <Bone className="h-5 w-40" />
-            <div className="grid grid-cols-3 gap-2">
-              {[0, 1, 2].map((j) => <Bone key={j} className="h-12" />)}
+      {variant === 'list' ? (
+        <div className="ub-card divide-y divide-line">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex items-center justify-between gap-3 p-4">
+              <div className="min-w-0 space-y-2">
+                <Bone className="h-4 w-40" />
+                <Bone className="h-3 w-56 max-w-full" />
+              </div>
+              <Bone className="h-6 w-24 shrink-0" />
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="ub-card space-y-3 p-4">
+              <Bone className="h-5 w-40" />
+              <div className="grid grid-cols-3 gap-2">
+                {[0, 1, 2].map((j) => <Bone key={j} className="h-12" />)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </Loading>
   );
 }

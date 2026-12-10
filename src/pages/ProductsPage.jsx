@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, X, PackagePlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
@@ -24,18 +24,23 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState(null); // null | {} | product
   const [loadError, setLoadError] = useState(null);
 
+  // Skeleton hanya sebelum data pertama tiba; muat ulang (setelah simpan/hapus) berjalan di latar
+  // tanpa mengganti halaman. Efek bergantung pada id usaha, bukan objek (event auth tidak memicu muat).
+  const hasData = useRef(false);
   const load = async () => {
-    setLoading(true);
+    if (!hasData.current) setLoading(true);
     setLoadError(null);
     try {
       setProducts(await listProducts(business.id));
+      hasData.current = true;
     } catch (e) {
       setLoadError(friendlyError(e, 'Daftar produk belum bisa dimuat.'));
     } finally {
       setLoading(false);
     }
   };
-  useEffect(() => { if (business) load(); }, [business]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (business?.id) load(); }, [business?.id]);
 
   // Hapus lewat dialog konfirmasi (bukan confirm() bawaan browser).
   const [pendingDelete, setPendingDelete] = useState(null);

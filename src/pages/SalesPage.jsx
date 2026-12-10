@@ -44,11 +44,20 @@ export default function SalesPage() {
     }));
   };
 
+  // Bergantung pada id usaha, bukan objek `business`: event auth (refresh token, fokus tab) tidak
+  // boleh memuat ulang halaman, apalagi mengganti halaman dengan skeleton dan menutup form yang terbuka.
+  // Skeleton hanya saat belum ada data sama sekali.
+  const businessId = business?.id;
+  const loadedOnce = useRef(false);
   useEffect(() => {
-    if (!business) return;
-    (async () => { setLoading(true); try { await loadRefs(); await loadSales(); } finally { setLoading(false); } })();
-  }, [business]);
-  useEffect(() => { if (business) loadSales(); /* eslint-disable-next-line */ }, [filters]);
+    if (!businessId) return;
+    (async () => {
+      if (!loadedOnce.current) setLoading(true);
+      try { await loadRefs(); await loadSales(); } finally { loadedOnce.current = true; setLoading(false); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [businessId]);
+  useEffect(() => { if (businessId) loadSales(); /* eslint-disable-next-line */ }, [filters]);
 
   // Dari tombol "Catat Penjualan" di dashboard (/penjualan?baru=1): langsung buka form.
   // Parameter dihapus agar refresh / tombol back tidak membuka form lagi.
@@ -101,7 +110,7 @@ export default function SalesPage() {
   // Shortcut "N" = buka form Catat Penjualan.
   useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !pendingDelete });
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <PageSkeleton variant="list" />;
 
   return (
     <div className="space-y-5">
@@ -123,12 +132,15 @@ export default function SalesPage() {
 
       {/* Filter */}
       <div className="ub-card flex flex-wrap items-end gap-3 p-4">
+        {/* M8: input tanggal bawaan browser tampil dd/mm/yyyy; echo tanggal Indonesia di bawahnya. */}
         <div><label htmlFor="filter-from" className="ub-label text-xs">Dari</label>
           <input id="filter-from" type="date" className="ub-input py-2" value={filters.from} max={filters.to || today()}
-            onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))} /></div>
+            onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))} />
+          {filters.from && <p className="mt-1 text-xs text-muted">{formatLongDate(filters.from)}</p>}</div>
         <div><label htmlFor="filter-to" className="ub-label text-xs">Sampai</label>
           <input id="filter-to" type="date" className="ub-input py-2" value={filters.to} min={filters.from || undefined} max={today()}
-            onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))} /></div>
+            onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))} />
+          {filters.to && <p className="mt-1 text-xs text-muted">{formatLongDate(filters.to)}</p>}</div>
         <div><label htmlFor="filter-channel" className="ub-label text-xs">Kanal</label>
           <select id="filter-channel" className="ub-input py-2" value={filters.channelId} onChange={(e) => setFilters((f) => ({ ...f, channelId: e.target.value }))}>
             <option value="">Semua</option>
@@ -145,7 +157,7 @@ export default function SalesPage() {
       {/* Riwayat */}
       {sales.length === 0 ? (
         <div className="ub-card p-10 text-center">
-          <Receipt className="mx-auto text-muted" size={32} />
+          <Receipt className="mx-auto text-muted" size={32} aria-hidden="true" />
           <p className="mt-3 text-sm text-muted">Belum ada transaksi.</p>
         </div>
       ) : (
@@ -160,7 +172,11 @@ export default function SalesPage() {
                   {s.notes && <p className="truncate text-xs text-muted">“{s.notes}”</p>}
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className={`font-semibold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(untung)}</span>
+                  {/* M7: label kecil "untung"/"rugi" seperti di dashboard, agar angka hijau/merah jelas artinya. */}
+                  <span className="text-right">
+                    <span className="block text-[0.65rem] uppercase tracking-wide text-muted">{untung >= 0 ? 'untung' : 'rugi'}</span>
+                    <span className={`font-semibold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(untung)}</span>
+                  </span>
                   <button type="button" onClick={() => setPendingDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
                     className="flex h-11 w-11 items-center justify-center rounded-lg text-loss hover:bg-loss/10"><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
@@ -322,7 +338,9 @@ function SaleForm({ businessId, products, channels, onClose, onSaved }) {
                 <span className="font-bold tabular-nums">{formatRupiah(omzet)}</span>
               </div>
               <ul className="mt-2 space-y-1.5">
-                {breakdown.map((b) => (
+                {/* M6: sembunyikan baris bernilai Rp 0 (mis. Toko Offline tanpa komisi/kemasan/promo).
+                    Modal bahan selalu tampil. Jika semua biaya kanal nol, ganti satu baris penjelas. */}
+                {breakdown.filter((b) => b.key === 'modal' || b.value > 0).map((b) => (
                   <li key={b.key} className="flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2 text-muted">
                       <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: b.color }} />
@@ -331,6 +349,9 @@ function SaleForm({ businessId, products, channels, onClose, onSaved }) {
                     <span className="shrink-0 tabular-nums">−{formatRupiah(b.value)}</span>
                   </li>
                 ))}
+                {breakdown.every((b) => b.key === 'modal' || b.value === 0) && (
+                  <li className="text-xs italic text-muted">Tanpa komisi, kemasan, atau promo.</li>
+                )}
               </ul>
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-2">
                 <span className="font-bold">Untung beneran</span>
@@ -411,14 +432,14 @@ function QuantityStepper({ id, value, onChange, inputProps }) {
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" className={btn} onClick={() => onChange((q) => Math.max(1, (Number(q) || 0) - 1))} disabled={n <= 1} aria-label="Kurangi satu porsi">
-        <Minus size={18} />
+        <Minus size={18} aria-hidden="true" />
       </button>
       <input id={id} type="text" inputMode="numeric" className="ub-input min-w-0 px-2 text-center tabular-nums"
         value={value === 0 ? '' : value}
         onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || 0)}
         onBlur={() => { if (n < 1) onChange(1); }} {...inputProps} />
       <button type="button" className={btn} onClick={() => onChange((q) => Math.min(9999, (Number(q) || 0) + 1))} aria-label="Tambah satu porsi">
-        <Plus size={18} />
+        <Plus size={18} aria-hidden="true" />
       </button>
     </div>
   );

@@ -12,6 +12,7 @@ import { toLocalISODate, formatShortDate } from '../utils/date.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
 import MonthPicker, { monthLabel } from '../components/common/MonthPicker.jsx';
 import SalaryStateNote, { salaryStateOf } from '../components/dashboard/SalaryStateNote.jsx';
+import { TAKEN_STRIPE } from '../components/dashboard/ProfitPanel.jsx';
 import FieldError, { errorProps } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import { currentPeriod, getWalletSummary, listWithdrawals, withdrawSalary } from '../services/walletService.js';
@@ -46,7 +47,8 @@ export default function WalletPage() {
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { if (business) load(); /* eslint-disable-next-line */ }, [business, month]);
+  // id usaha, bukan objek: event auth tidak boleh memuat ulang halaman / menutup form Ambil Gaji.
+  useEffect(() => { if (business?.id) load(); /* eslint-disable-next-line */ }, [business?.id, month]);
 
   const isCurrentMonth = month === today().slice(0, 7);
   const n = (k) => Number(summary?.[k] || 0);
@@ -60,7 +62,7 @@ export default function WalletPage() {
           <h1 className="text-2xl font-bold">Dompet Usaha</h1>
           <p className="text-sm text-muted">Pisahkan uang usaha dan gaji kamu, dihitung dari untung bersih.</p>
         </div>
-        <MonthPicker value={month} onChange={setMonth} id="wallet-month" />
+        <MonthPicker value={month} onChange={setMonth} id="wallet-month" align="right" />
       </div>
 
       {loading ? (
@@ -93,7 +95,7 @@ export default function WalletPage() {
             {/* Encoding sama dengan panel Ringkasan: pucat = sudah diambil, terracotta solid = Gaji Aman (sisa). */}
             <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
               {salaryUsedPct > 0 && (
-                <span className="h-full bg-alloc-taken" style={{ width: `${salaryUsedPct * 100}%` }} />
+                <span className="h-full" style={{ width: `${salaryUsedPct * 100}%`, ...TAKEN_STRIPE }} />
               )}
               {n('salary_allocation') > 0 && salaryUsedPct < 1 && (
                 <span className="h-full bg-alloc-salary" style={{ width: `${(1 - salaryUsedPct) * 100}%` }} />
@@ -101,7 +103,7 @@ export default function WalletPage() {
             </div>
             <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/80">
               <div className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-taken" />
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ ...TAKEN_STRIPE, outline: '1px solid var(--color-alloc-salary)', outlineOffset: '-1px' }} />
                 <dt>Sudah diambil</dt>
                 <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('total_withdrawals'))}</dd>
               </div>

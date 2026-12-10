@@ -44,18 +44,26 @@ export function summarizeChannels(sales) {
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 
-// Insight memakai metrik yang sama dengan urutan baris (total untung): baris teratas vs terbawah.
+// Insight: penyumbang untung terbesar (baris teratas), lalu kanal dengan MARGIN PALING TIPIS
+// sebagai titik perhatian — bukan total untung terkecil. Kanal bervolume kecil tapi marginnya
+// sehat tidak boleh disebut sebagai masalah (M3). Metrik yang disebut ikut dinamai.
 function Insight({ rows }) {
   if (rows.length < 2) return null;
-  const best = rows[0];
-  const worst = rows[rows.length - 1];
-  if (best.untung === worst.untung) return null;
-  const worstCommission = worst.omzet > 0 ? worst.komisi / worst.omzet : 0;
+  const best = rows[0]; // urutan baris = total untung Rp
+  // Margin tertipis di antara kanal yang menghasilkan omzet; abaikan kanal tanpa transaksi.
+  const withOmzet = rows.filter((r) => r.omzet > 0);
+  const thinnest = withOmzet.length ? withOmzet.reduce((a, b) => (b.margin < a.margin ? b : a)) : null;
+  const thinCommission = thinnest && thinnest.omzet > 0 ? thinnest.komisi / thinnest.omzet : 0;
   return (
     <p className="mt-1 text-sm text-ink">
-      <strong>{best.name}</strong> menyumbang untung terbesar, {formatRupiah(best.untung)}. <strong>{worst.name}</strong>{' '}
-      {worst.untung < 0 ? 'malah rugi' : 'hanya'} {formatRupiah(Math.abs(worst.untung))}
-      {worstCommission > 0 && <>, dan komisinya saja memotong {pct(worstCommission)} omzet</>}.
+      <strong>{best.name}</strong> menyumbang untung terbesar, {formatRupiah(best.untung)}.
+      {thinnest && thinnest !== best && (
+        <>
+          {' '}Margin paling tipis: <strong>{thinnest.name}</strong>{' '}
+          {thinnest.margin < 0 ? '−' : ''}{pct(Math.abs(thinnest.margin))}
+          {thinCommission > 0 && <>, komisinya memotong {pct(thinCommission)} omzet</>}.
+        </>
+      )}
     </p>
   );
 }
