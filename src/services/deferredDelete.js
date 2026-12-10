@@ -27,6 +27,19 @@ export function scheduleDelete(key, commit, { ms = UNDO_MS, onError, onDone, onU
   return () => cancelDelete(key);
 }
 
+/**
+ * L6: beberapa hapus beruntun digabung dalam satu toast "n ... akan terhapus · Urungkan". Supaya
+ * Urungkan di toast gabungan tetap berlaku untuk semuanya, tenggat hapus yang lebih awal
+ * disamakan dengan yang terbaru. false bila sudah terkirim (tidak ada yang diperpanjang).
+ */
+export function extendDelete(key, ms = UNDO_MS) {
+  const p = pending.get(key);
+  if (!p) return false;
+  clearTimeout(p.timer);
+  p.timer = setTimeout(p.run, ms);
+  return true;
+}
+
 /** Tab ditutup: kirim semua yang tertunda dengan cara yang bertahan saat halaman dibongkar. */
 export function flushDeletesOnUnload() {
   for (const [key, p] of [...pending]) {

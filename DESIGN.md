@@ -139,7 +139,7 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 | `FieldError` + `errorProps` + `focusFirstError` | Validasi inline di bawah field (`aria-invalid`, `aria-describedby`), fokus ke error pertama. |
 | `LoadError` | Gagal muat: pesan + "Coba lagi". Jangan pernah tampilkan Rp0/daftar kosong. |
 | `Toast` | Dua wilayah: error `role="alert"`, sukses `role="status"`; error tidak hilang sendiri; di HP muncul di atas (tidak menutupi sheet). |
-| `MonthPicker` | ‹ bulan › + popover kisi 12 bulan, label selalu bahasa Indonesia (bukan `<input type="month">`). `size="lg"` = judul halaman Ringkasan. Panel diukur saat dibuka dan digeser agar tetap di dalam gutter 16px layar. Bulan nonaktif diumumkan "di luar rentang". |
+| `MonthPicker` | ‹ bulan › + popover kisi 12 bulan, label selalu bahasa Indonesia (bukan `<input type="month">`). Satu ukuran per peran: `size="lg"` = bulan **adalah** judul halaman (hanya Ringkasan, 24px tebal); tanpa `size` = **filter periode**, pil bulat 14px semibold berbingkai (Dompet, filter Penjualan). Jangan buat ukuran ketiga. Panel diukur saat dibuka dan digeser agar tetap di dalam gutter 16px layar. Bulan nonaktif diumumkan "di luar rentang". |
 | `ConfirmDialog` | Pengganti `confirm()` (hapus penjualan/produk/kanal). `role="alertdialog"`, fokus awal di Batal. |
 | `SalaryStateNote` | Kondisi Gaji Aman hampir habis (< 10% jatah) / habis / belum ada untung: **baris dengan garis kiri** (kuning = peringatan, netral = belum ada untung), bukan kotak kedua di dalam kartu, + ajakan catat penjualan (bulan berjalan saja). Dipakai Ringkasan & Dompet. |
 | `SaleForm` (`components/sales/`) | Satu form Catat Penjualan untuk halaman Penjualan **dan** modal langsung di Ringkasan (tombol, sticky HP, shortcut N). Setelah simpan dari Ringkasan: data dimuat ulang di latar (tanpa skeleton), panel memutar kilat + chip "+Rp X dari penjualan barusan". `/penjualan?baru=1` tetap jalan untuk tautan lama. |
@@ -191,7 +191,10 @@ karena Lighthouse gagal memproses jejaknya). Dashboard butuh login, belum diukur
 Tanggal selalu lewat `DatePicker` (`components/common/`): label Indonesia, kalender Senin dulu, sel 44px,
 panah ±1/±7 hari, PageUp/PageDown ±1 bulan, Esc menutup kalender saja (tidak menutup form di belakangnya).
 Di dalam form yang menggulir pakai `inline` (popover akan terpotong). `<input type="date">` dilarang
-(dicek `design-lint.test.js`). Filter riwayat: rentang cepat, "Per bulan" (`MonthPicker`), atau Dari/Sampai.
+(dicek `design-lint.test.js`). Filter riwayat: rentang cepat (Semua / Hari ini / 7 hari / Bulan ini),
+"Per bulan" (`MonthPicker` pil), atau "Rentang" (baru menampilkan Dari tanggal / Sampai tanggal). Di HP
+filter terlipat di balik tombol "Filter · n" (n = filter aktif); Cari selalu terlihat. Riwayat dimuat per
+7 hari ("Muat lebih lama"); aksi baris (Ubah, Hapus) dalam satu menu `RowMenu` (⋯).
 
 ### Pola dialog
 

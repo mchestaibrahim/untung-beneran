@@ -1,61 +1,104 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { CheckCircle2, AlertTriangle, Trash2, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const timers = useRef(new Map());
+  // Toast urungkan yang masih tampil per grup (mis. 'transaksi'), untuk digabung (L6).
+  const undoGroups = useRef(new Map());
 
-  const remove = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const remove = useCallback((id) => {
+    clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    for (const [g, entry] of undoGroups.current) if (entry.id === id) undoGroups.current.delete(g);
+    setToasts((t) => t.filter((x) => x.id !== id));
+  }, []);
+
+  const arm = useCallback((id, ms) => {
+    clearTimeout(timers.current.get(id));
+    timers.current.set(id, setTimeout(() => remove(id), ms));
+  }, [remove]);
 
   const push = useCallback(
     (message, type = 'success', { action, ms = 3500 } = {}) => {
       const id = Math.random().toString(36).slice(2);
       setToasts((t) => [...t, { id, message, type, action }]);
       // Error tetap tampil sampai ditutup, supaya tidak terlewat saat pengguna sedang melayani pembeli.
-      if (type !== 'error') setTimeout(() => remove(id), ms);
+      if (type !== 'error') arm(id, ms);
+      return id;
     },
-    [remove]
+    [arm]
   );
+
+  // H3 + L6: "... akan terhapus · Urungkan", tampil selama waktu urungkan (ms). Fokus pindah ke
+  // "Urungkan": tombol hapus ikut hilang bersama barisnya, jadi tanpa ini fokus keyboard jatuh ke awal
+  // halaman. Dengan `group`, hapus berikutnya selagi toast masih tampil digabung jadi satu toast
+  // ("2 transaksi akan terhapus"): maks satu toast urungkan per grup, Urungkan membatalkan semuanya,
+  // dan `extend` tiap hapus dipanggil supaya tenggat semuanya sama dengan toast.
+  const undo = (message, onUndo, ms, { group, plural, extend } = {}) => {
+    const existing = group && undoGroups.current.get(group);
+    if (existing) {
+      existing.count += 1;
+      existing.undos.push(onUndo);
+      existing.extends.push(extend);
+      existing.extends.forEach((fn) => fn?.());
+      const undoAll = () => existing.undos.forEach((fn) => fn());
+      setToasts((t) => t.map((x) => (x.id === existing.id
+        ? { ...x, message: plural ? plural(existing.count) : message, action: { ...x.action, onClick: undoAll } }
+        : x)));
+      arm(existing.id, ms);
+      return;
+    }
+    const entry = { count: 1, undos: [onUndo], extends: [extend] };
+    entry.id = push(message, 'undo', { action: { label: 'Urungkan', onClick: () => entry.undos.forEach((fn) => fn()), focus: true }, ms });
+    if (group) undoGroups.current.set(group, entry);
+  };
 
   const api = {
     success: (m) => push(m, 'success'),
     // retry: tombol "Coba lagi" di pesan error (mis. gagal simpan karena jaringan).
     error: (m, retry) => push(m, 'error', retry ? { action: { label: 'Coba lagi', onClick: retry } } : undefined),
-    // H3: "Penjualan dihapus · Urungkan". Tampil selama waktu urungkan (ms), lalu hilang sendiri.
-    // Fokus pindah ke "Urungkan": tombol hapus yang ditekan ikut hilang bersama barisnya, jadi tanpa ini
-    // fokus keyboard jatuh ke awal halaman dan "Urungkan" sulit dicapai dalam 6 detik.
-    undo: (m, onUndo, ms) => push(m, 'success', { action: { label: 'Urungkan', onClick: onUndo, focus: true }, ms }),
+    undo,
   };
+
+  const byType = (pred) => toasts.filter(pred).map((t) => <ToastItem key={t.id} t={t} onClose={remove} />);
 
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* HP: muncul di atas layar, jadi tidak menutupi tombol Simpan di sheet atau tombol yang menempel di bawah.
-          Dua wilayah pengumuman: error lewat role="alert" (langsung dibacakan), sukses lewat role="status" (sopan). */}
-      <div className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:items-end">
+      {/* Desktop: pojok kanan ATAS, supaya tidak menutupi tombol aksi baris (⋯) di kanan bawah daftar.
+          HP: sukses & error di atas (tidak menutupi Simpan di sheet); toast urungkan di bawah, tepat di
+          atas tombol yang menempel (jangkauan jempol). Error lewat role="alert", lainnya role="status". */}
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-4 sm:items-end">
         <div role="alert" className="flex w-full flex-col items-center gap-2 sm:items-end">
-          {toasts.filter((t) => t.type === 'error').map((t) => <ToastItem key={t.id} t={t} onClose={remove} />)}
+          {byType((t) => t.type === 'error')}
         </div>
         <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2 sm:items-end">
-          {toasts.filter((t) => t.type !== 'error').map((t) => <ToastItem key={t.id} t={t} onClose={remove} />)}
+          {byType((t) => t.type === 'success')}
+        </div>
+        <div role="status" aria-live="polite"
+          className="fixed inset-x-4 bottom-24 flex flex-col items-center gap-2 sm:static sm:inset-auto sm:w-full sm:items-end">
+          {byType((t) => t.type === 'undo')}
         </div>
       </div>
     </ToastContext.Provider>
   );
 }
 
+const PREFIX = { error: 'Gagal: ', success: 'Berhasil: ', undo: 'Dihapus: ' };
+
 function ToastItem({ t, onClose }) {
   const error = t.type === 'error';
+  const Icon = error ? AlertTriangle : t.type === 'undo' ? Trash2 : CheckCircle2;
   return (
     <div className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
-      error ? 'bg-loss-strong' : 'bg-profit-strong'
+      error ? 'bg-loss-strong' : t.type === 'undo' ? 'bg-ink' : 'bg-profit-strong'
     }`}>
-      {error
-        ? <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
-        : <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />}
+      <Icon size={18} className="shrink-0" aria-hidden="true" />
       <span className="flex-1 py-1.5">
-        <span className="sr-only">{error ? 'Gagal: ' : 'Berhasil: '}</span>
+        <span className="sr-only">{PREFIX[t.type]}</span>
         {t.message}
       </span>
       {t.action && (

@@ -10,7 +10,7 @@ import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
-import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
+import { scheduleDelete, extendDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import { keepaliveDelete } from '../services/keepaliveDelete.js';
 import Money from '../components/common/Money.jsx';
 import Reveal from '../components/common/Reveal.jsx';
@@ -60,7 +60,10 @@ export default function ChannelsPage() {
       onDone: () => invalidateCatalog(business.id),
       onError: (e) => { toast.error(friendlyError(e, 'Kanal belum terhapus. Coba lagi.')); load(); },
     });
-    toast.undo(`Kanal "${c.name}" akan terhapus dalam ${UNDO_MS / 1000} detik, beserta harga produk khusus kanal ini.`, () => { undo(); load(); }, UNDO_MS);
+    toast.undo(`Kanal "${c.name}" akan terhapus dalam ${UNDO_MS / 1000} detik, beserta harga produk khusus kanal ini.`, () => { undo(); load(); }, UNDO_MS, {
+      group: 'kanal', plural: (n) => `${n} kanal akan terhapus dalam ${UNDO_MS / 1000} detik, beserta harga produk khusus kanal itu.`,
+      extend: () => extendDelete(c.id),
+    });
   };
 
   const savePrice = async (productId, channelId, value) => {

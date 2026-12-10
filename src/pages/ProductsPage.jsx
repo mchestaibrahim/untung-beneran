@@ -10,7 +10,7 @@ import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import LoadError from '../components/common/LoadError.jsx';
-import { scheduleDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
+import { scheduleDelete, extendDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import { keepaliveDelete } from '../services/keepaliveDelete.js';
 import Reveal from '../components/common/Reveal.jsx';
 import { formatRupiah } from '../utils/currency.js';
@@ -54,7 +54,10 @@ export default function ProductsPage() {
       onDone: () => invalidateCatalog(business.id),
       onError: (e) => { toast.error(friendlyError(e, 'Produk belum terhapus. Coba lagi.')); load(); },
     });
-    toast.undo(`Produk "${p.name}" akan terhapus dalam ${UNDO_MS / 1000} detik. Penjualan yang sudah tercatat tetap tersimpan.`, () => { undo(); load(); }, UNDO_MS);
+    toast.undo(`Produk "${p.name}" akan terhapus dalam ${UNDO_MS / 1000} detik. Penjualan yang sudah tercatat tetap tersimpan.`, () => { undo(); load(); }, UNDO_MS, {
+      group: 'produk', plural: (n) => `${n} produk akan terhapus dalam ${UNDO_MS / 1000} detik. Penjualan yang sudah tercatat tetap tersimpan.`,
+      extend: () => extendDelete(p.id),
+    });
   };
 
   if (loading) return <PageSkeleton />;

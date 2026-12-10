@@ -4,6 +4,31 @@ import { ArrowRight, Plus, CheckCircle2, RefreshCw } from 'lucide-react';
 // Fase 4: Recharts dimuat terpisah (ProfitBars), bukan bagian dari kode halaman Ringkasan.
 const loadProfitBars = () => import('../components/dashboard/ProfitBars.jsx');
 const ProfitBars = lazy(loadProfitBars);
+
+// L5: selama potongan grafik dimuat, tampil kerangka setinggi grafik dengan sumbu & batang samar,
+// bukan kotak kosong. Tinggi sama dengan grafik (260px) supaya tidak ada lompatan tata letak.
+const GHOST_BARS = [38, 52, 30, 64, 48, 72, 44, 58, 36, 66, 50, 42, 60, 54];
+function ChartSkeleton() {
+  return (
+    <div role="status" className="relative flex min-h-[260px] flex-1 flex-col">
+      <span className="sr-only">Memuat grafik untung harian…</span>
+      <div aria-hidden="true" className="flex flex-1 gap-3">
+        <div className="flex w-10 flex-col justify-between py-1">
+          {[0, 1, 2, 3].map((i) => <span key={i} className="ub-skel h-2.5 w-8 rounded" />)}
+        </div>
+        <div className="relative flex flex-1 items-end gap-1.5 border-b border-l border-line pb-px pl-1.5">
+          {[25, 50, 75].map((t) => (
+            <span key={t} className="absolute inset-x-0 border-t border-dashed border-line" style={{ bottom: `${t}%` }} />
+          ))}
+          {GHOST_BARS.map((h, i) => <span key={i} className="ub-skel flex-1 rounded-t" style={{ height: `${h}%` }} />)}
+        </div>
+      </div>
+      <div aria-hidden="true" className="ml-[3.25rem] mt-2 flex justify-between">
+        {[0, 1, 2, 3].map((i) => <span key={i} className="ub-skel h-2.5 w-10 rounded" />)}
+      </div>
+    </div>
+  );
+}
 import ChannelBreakdown from '../components/dashboard/ChannelBreakdown.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
@@ -554,7 +579,7 @@ function DailyProfitChart({ data }) {
     {/* Tinggi tetap (min-h 260px) sejak awal, jadi kerangka -> grafik tidak menggeser tata letak. */}
     <div ref={ref} className="mt-1 flex min-h-[260px] flex-1 flex-col" role="img" aria-label={summary}>
       {inView && (
-        <Suspense fallback={<div className="ub-skel min-h-[260px] flex-1 rounded-lg" aria-hidden="true" />}>
+        <Suspense fallback={<ChartSkeleton />}>
           <ProfitBars data={data} animate={animate} />
         </Suspense>
       )}

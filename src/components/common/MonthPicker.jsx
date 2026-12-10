@@ -22,7 +22,8 @@ const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'O
 
 // Panah ‹ › + tombol bulan yang membuka popover kisi 12 bulan per tahun (bukan <select> bawaan:
 // daftar bawaan ikut ukuran huruf judul dan tampilannya beda-beda tiap browser/HP).
-// Rentang: bulan berjalan sampai `monthsBack` bulan ke belakang. size="lg": tampil sebagai judul halaman.
+// Rentang: bulan berjalan sampai `monthsBack` bulan ke belakang. size="lg": tampil sebagai judul halaman;
+// tanpa size: pil filter kecil.
 // align="right": panel rata kanan (untuk pemilih yang berada di sisi kanan header).
 export default function MonthPicker({
   value, onChange, monthsBack = 12, size = 'md', id = 'month-picker', align = 'left',
@@ -100,9 +101,11 @@ export default function MonthPicker({
   };
 
   const arrow = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-30';
+  // L8: dua peran, dua ukuran (lihat DESIGN.md). "lg" = bulan ADALAH judul halaman (Ringkasan);
+  // selain itu = filter periode: pil kecil 14px yang sama di Dompet dan Penjualan.
   const trigger = size === 'lg'
     ? 'flex min-h-[44px] items-center gap-2 rounded-lg px-1.5 text-2xl font-bold tracking-[-0.02em] text-ink hover:bg-white'
-    : 'ub-input flex w-auto min-h-[44px] items-center gap-2 py-2 font-semibold';
+    : 'flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-ink hover:bg-canvas';
 
   return (
     <div ref={rootRef} className="relative flex items-center gap-0.5">
