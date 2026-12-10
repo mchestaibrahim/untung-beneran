@@ -5,7 +5,6 @@ import Reveal from '../components/common/Reveal.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import Preloader, { shouldShowIntro } from '../components/common/Preloader.jsx';
 import ParallaxImage from '../components/common/ParallaxImage.jsx';
-import Marquee from '../components/common/Marquee.jsx';
 import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { calculateChannelProfit } from '../utils/calculations.js';
 
@@ -65,16 +64,15 @@ export default function LandingPage() {
         {/* Hero: tesis di kiri, struk yang terurai di kanan. */}
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-24 lg:pt-20">
           <div>
-            <p className="ub-after text-sm font-semibold uppercase tracking-[0.14em] text-brand-strong">Untuk UMKM kuliner</p>
             {/* Tiap baris naik dari balik masker, berurutan. aria-label menjaga kalimat utuh untuk pembaca layar. */}
             <h1 aria-label="Omzet besar belum tentu untung besar."
-              className="mt-4 text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.1rem]">
+              className="text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.1rem]">
               <span className="ub-line" aria-hidden="true"><span style={{ transitionDelay: '0ms' }}>Omzet besar</span></span>
               <span className="ub-line" aria-hidden="true"><span style={{ transitionDelay: '90ms' }}>belum tentu</span></span>
               <span className="ub-line" aria-hidden="true"><span className="text-brand" style={{ transitionDelay: '180ms' }}>untung besar.</span></span>
             </h1>
             <p className="ub-after mt-6 max-w-lg text-lg leading-relaxed text-muted" style={{ transitionDelay: '350ms' }}>
-              Lihat untung asli tiap penjualan setelah modal bahan, komisi GoFood, GrabFood, ShopeeFood, kemasan, dan promo.
+              Untuk UMKM kuliner: lihat untung asli tiap penjualan setelah modal bahan, komisi GoFood, GrabFood, ShopeeFood, kemasan, dan promo.
               Plus Gaji Aman: berapa yang masih boleh kamu ambil bulan ini.
             </p>
             <div className="ub-after mt-8 flex flex-wrap gap-3" style={{ transitionDelay: '450ms' }}>
@@ -108,13 +106,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Pita berjalan: kanal yang dihitung + tesisnya. */}
-        <Marquee
-          label="Kanal yang dihitung"
-          className="border-y border-ink bg-ink py-4 text-xl font-extrabold tracking-[-0.02em] text-white sm:py-5 sm:text-3xl"
-          items={['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee',
-            <span key="t" className="text-brand-light">Omzet ≠ untung</span>]}
-        />
+        {/* Pita diam: kanal yang dihitung + tesisnya. Tidak bergerak, supaya bisa dibaca sekali lihat. */}
+        <section aria-label="Kanal yang dihitung" className="border-y border-ink bg-ink text-white">
+          <ul className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-4 text-lg font-extrabold tracking-[-0.02em] sm:gap-x-10 sm:px-6 sm:py-5 sm:text-2xl">
+            {['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee'].map((k) => <li key={k}>{k}</li>)}
+            <li className="text-brand-light">Omzet ≠ untung</li>
+          </ul>
+        </section>
 
         {/* Tesis dalam satu kalimat besar, lalu penyebabnya sebagai daftar bernomor. */}
         <section id="hitungan" className="border-y border-line bg-surface">

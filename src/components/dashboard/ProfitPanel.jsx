@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown } from 'lucide-react';
 import SalaryStateNote, { salaryStateOf } from './SalaryStateNote.jsx';
-import { formatRupiah, formatPercent, formatRupiahCompact } from '../../utils/currency.js';
+import { formatRupiah, formatPercent, formatRupiahCompact, formatRupiahCompactLabel } from '../../utils/currency.js';
 import { useCountUp } from '../../hooks/useCountUp.js';
 
 // Panel pembuka dashboard. Kiri: satu angka yang memimpin (untung bersih bulan ini)
@@ -140,12 +140,6 @@ export default function ProfitPanel({
               {cta.label} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          {salaryAlloc > 0 && (
-            <p className="mt-2 text-xs text-muted">
-              Jatah gaji{salaryPct ? ` ${salaryPct} dari untung` : ''}: <span className="tabular-nums">{formatRupiah(salaryAlloc)}</span>
-              {taken > 0 && <> · sudah diambil <span className="tabular-nums">{formatRupiah(taken)}</span></>}
-            </p>
-          )}
           <div className={salaryState === 'open' ? '' : 'mt-3'}>
             <SalaryStateNote state={salaryState} safe={safe} salaryAlloc={salaryAlloc} canRecord={canRecord} />
           </div>
@@ -167,24 +161,39 @@ export default function ProfitPanel({
                   style={{ flex: `${p.value} 1 0`, minWidth: 6, ...(p.striped ? TAKEN_STRIPE : { background: p.color }) }} />
               ))}
             </div>
-            <dl className="mt-4 grid gap-y-2 text-sm">
+            {/* H8: legenda ringkas menempel tepat di bawah bar (label + angka ringkas);
+                angka lengkap ada di title dan di "Rincian & cara hitung". */}
+            <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink">
               {parts.map((p) => (
-                <div key={p.key} className="flex items-center justify-between gap-3">
-                  <dt className="flex min-w-0 items-center gap-2 text-ink">
-                    <Swatch color={p.color} striped={p.striped} /> <span>{p.label}</span>
-                  </dt>
-                  <dd className="shrink-0 font-semibold tabular-nums text-ink">{formatRupiah(p.value)}</dd>
-                </div>
+                <li key={p.key} className="flex items-center gap-1.5" title={`${p.label}: ${formatRupiah(p.value)}`}>
+                  <Swatch color={p.color} striped={p.striped} />
+                  <span>{p.label}</span>
+                  <span className="font-semibold tabular-nums">{formatRupiahCompactLabel(p.value)}</span>
+                </li>
               ))}
-            </dl>
+            </ul>
 
-            {/* Rumus dalam bahasa biasa, mengikuti RPC wallet_summary. */}
+            {/* Angka lengkap + rumus dalam bahasa biasa, mengikuti RPC wallet_summary. */}
             <details className="group mt-4 rounded-xl bg-canvas px-3.5 text-sm">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-ink">
-                Cara hitung
+                Rincian &amp; cara hitung
                 <ChevronDown size={16} aria-hidden="true" className="text-muted transition-transform group-open:rotate-180" />
               </summary>
-              <ul className="space-y-2 pb-3.5 text-muted">
+              <dl className="grid gap-y-2 pb-3 text-sm">
+                {parts.map((p) => (
+                  <div key={p.key} className="flex items-center justify-between gap-3">
+                    <dt className="min-w-0 text-ink">{p.label}</dt>
+                    <dd className="shrink-0 font-semibold tabular-nums text-ink">{formatRupiah(p.value)}</dd>
+                  </div>
+                ))}
+                {salaryAlloc > 0 && (
+                  <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
+                    <dt className="min-w-0 text-muted">Jatah gaji{salaryPct ? ` (${salaryPct} dari untung)` : ''}</dt>
+                    <dd className="shrink-0 tabular-nums text-muted">{formatRupiah(salaryAlloc)}</dd>
+                  </div>
+                )}
+              </dl>
+              <ul className="space-y-2 border-t border-line pt-3 pb-3.5 text-muted">
                 <li><b className="text-ink">Untung bersih</b> = omzet − modal bahan − komisi kanal − kemasan − promo yang kamu tanggung.</li>
                 <li><b className="text-ink">Modal bahan (HPP)</b> = biaya bahan untuk satu porsi, dari harga tiap bahan dikali takarannya.</li>
                 <li><b className="text-ink">Dana cadangan</b> = untung bersih × {reservePct || '% cadangan'}. Simpanan untuk keadaan darurat usaha.</li>

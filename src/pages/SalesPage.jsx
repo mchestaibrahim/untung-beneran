@@ -143,7 +143,7 @@ export default function SalesPage() {
         <button type="button" onClick={openForm} disabled={!canRecord} className="ub-btn-primary min-h-[44px]"
           title="Catat Penjualan (tombol N)" aria-keyshortcuts="n">
           <Plus size={18} aria-hidden="true" /> Catat Penjualan
-          <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-[11px] font-semibold leading-5 lg:inline">N</kbd>
+          <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 lg:inline">N</kbd>
         </button>
       </div>
 

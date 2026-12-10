@@ -182,7 +182,11 @@ bernomor (01-04) tanpa ikon berkotak; fitur dipisah garis atas `border-ink`, buk
   Judul diberi `aria-label` kalimat utuh, baris-barisnya `aria-hidden`.
 - `ParallaxImage`: foto terbuka seperti tirai dari bawah (`clip-path`) saat masuk layar, lalu bergeser
   pelan saat scroll (skala 1,15, maks ±6–10%). Prop `active` menahan tirai sampai intro selesai.
-- `Marquee`: pita teks kanal berjalan 34 dtk/putaran, berhenti saat disorot.
+- Pita kanal di Landing: **diam** (bukan teks berjalan), supaya terbaca sekali lihat. Tidak
+  ada eyebrow di atas judul hero; audiens ("Untuk UMKM kuliner") ada di kalimat pembuka.
+- Kolom Gaji Aman di Ringkasan maksimal 4 unit terlihat: angka + tombol, kotak kondisi (hanya
+  saat ada peringatan), bar pembagian, dan legenda ringkas yang menempel di bawah bar. Angka
+  lengkap, jatah gaji, dan rumus ada di balik "Rincian & cara hitung".
 - `.ub-kenburns`: foto latar panel auth zoom-geser sangat pelan (18 dtk, bolak-balik).
 - `Spinner`: nama aplikasi + garis terracotta menyapu; dipakai semua status memuat.
 

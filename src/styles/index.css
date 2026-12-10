@@ -238,14 +238,6 @@ p, li {
   animation: ub-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Pita teks berjalan. */
-@keyframes ub-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.ub-marquee-track { animation: ub-marquee 34s linear infinite; }
-.ub-marquee:hover .ub-marquee-track { animation-play-state: paused; }
-
 @media (prefers-reduced-motion: reduce) {
   .ub-reveal { opacity: 1; transform: none; transition: none; }
   .ub-grow { width: var(--w); transition: none; }
@@ -253,7 +245,6 @@ p, li {
   .ub-line > span { transform: none; transition: none; animation: none; }
   .ub-after { opacity: 1; transform: none; transition: none; }
   .ub-photo { clip-path: none; transition: none; }
-  .ub-marquee-track { animation: none; }
   .ub-kenburns { animation: none; transform: scale(1.08); }
   .ub-loadbar { animation: none; width: 100%; opacity: 0.5; }
   .ub-skel, .ub-skel-dark { animation: none; }
