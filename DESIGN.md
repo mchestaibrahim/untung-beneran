@@ -106,6 +106,20 @@ Hierarki dari ukuran + bobot + tracking, bukan ganti font.
 - Angka uang: selalu `tabular-nums`, format `Rp 1.234.567` (util `formatRupiah`).
 - Judul: `letter-spacing: -0.02em`, `text-wrap: balance`.
 - Angka hero (untung bersih): 2xl–4xl, bobot 800.
+- Skala Ringkasan (L17, rasio ≥ 1,2 antar tingkat, sama di semua lebar layar):
+
+  | Peran | Ukuran | Contoh |
+  |---|---|---|
+  | Judul halaman | 24px bold (`MonthPicker size="lg"`) | "Desember 2026" |
+  | Judul kartu (`h2`) | 22px bold, `leading-tight` | Untung Harian, Transaksi Terbaru |
+  | Subjudul (`h3`) | 18px bold | Pembagian untung |
+  | Teks biasa | 14px | isi kartu, legenda |
+  | Label/keterangan | 12px | "untung", "dari jatah …" |
+
+  Label kecil di atas angka besar (mis. "Untung bersih Desember", "Gaji Aman") tetap 14px: di situ
+  angkanya yang menjadi judul. Jangan menyamakan judul kartu dengan teks biasa (detector `flat-type-hierarchy`).
+  Pengecualian sadar: pemilih bulan (24px) hanya 1,09× judul kartu. `h1` Ringkasan `sr-only`; pemilih
+  bulan yang terlihat tidak bisa dinaikkan ke 28px tanpa meluber di lebar 360px (‹ Desember 2026 ⌄ ›).
 
 ## Bentuk & permukaan
 

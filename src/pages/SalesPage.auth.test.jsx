@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
-import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, act, fireEvent, cleanup, configure } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+
+// Halaman Penjualan penuh + AuthProvider berat untuk jsdom: saat mesin sibuk tes pertama pernah
+// butuh ±7 detik (batas bawaan 5 detik) lalu findBy* berikutnya ikut habis waktu. Batas diperlebar.
+vi.setConfig({ testTimeout: 15_000 });
+configure({ asyncUtilTimeout: 5_000 });
 
 // --- Mock: tanpa jaringan / Supabase. Fungsi hitung asli (priceForChannel, saleNetProfit) tetap dipakai.
 let authCallback = null;

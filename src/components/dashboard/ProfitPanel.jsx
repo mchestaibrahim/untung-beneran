@@ -163,7 +163,7 @@ export default function ProfitPanel({
 
         {allocNet > 0 && (
           <div>
-            <h3 className="text-base font-bold">
+            <h3 className="text-lg font-bold leading-snug">
               Pembagian untung <span className="font-semibold text-muted tabular-nums">{formatRupiah(allocNet)}</span>
             </h3>
             {/* Lebar segmen sebanding nilainya (flex-grow); segmen bukan nol minimal 6px agar tetap terlihat. */}

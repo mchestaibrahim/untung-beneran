@@ -313,7 +313,7 @@ export default function DashboardPage() {
             <EmptyDashboard productCount={productCount} />
           ) : (
             <section className="ub-card p-5 sm:p-6">
-              <h2 className="text-lg font-bold">Tidak ada penjualan di {monthLabel(month)}</h2>
+              <h2 className="text-[1.375rem] font-bold leading-tight">Tidak ada penjualan di {monthLabel(month)}</h2>
               <p className="mt-1 text-sm text-muted">Pilih bulan lain di atas, atau kembali ke bulan berjalan.</p>
             </section>
           )}
@@ -347,7 +347,7 @@ export default function DashboardPage() {
 
         {/* flex-col + flex-1: grafik mengisi tinggi kartu agar sejajar dengan kartu kanal di desktop. */}
         <Reveal soft delay={120} className="ub-card flex flex-col p-5 lg:col-span-2">
-          <h2 className="text-lg font-bold">Untung Harian</h2>
+          <h2 className="text-[1.375rem] font-bold leading-tight">Untung Harian</h2>
           <p className="text-xs text-muted">
             Bar = untung bersih per hari{isCurrentMonth ? ' sampai hari ini' : ''}. Hari tanpa penjualan = Rp 0. Omzet ada di keterangan saat bar disentuh.
           </p>
@@ -358,7 +358,7 @@ export default function DashboardPage() {
       {/* Transaksi terbaru: angka hijau diberi label "untung" agar tidak dibaca sebagai omzet. */}
       <Reveal soft className="ub-card p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Transaksi Terbaru</h2>
+          <h2 className="text-[1.375rem] font-bold leading-tight">Transaksi Terbaru</h2>
           <Link to="/penjualan" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand hover:underline">Lihat semua</Link>
         </div>
         <ul className="mt-3 divide-y divide-line">
@@ -455,7 +455,7 @@ function EmptyDashboard({ productCount }) {
   ];
   return (
     <section className="ub-card p-5 sm:p-6" aria-labelledby="empty-title">
-      <h2 id="empty-title" className="text-lg font-bold">
+      <h2 id="empty-title" className="text-[1.375rem] font-bold leading-tight">
         {hasProduct ? 'Belum ada penjualan bulan ini' : 'Mulai hitung untung asli usahamu'}
       </h2>
       <p className="mt-1 max-w-prose text-sm text-muted">
@@ -508,7 +508,7 @@ function EmptyDashboard({ productCount }) {
 function LoadError({ message, onRetry }) {
   return (
     <section className="ub-card p-5 sm:p-6" role="alert">
-      <h2 className="text-lg font-bold">Data belum bisa dimuat</h2>
+      <h2 className="text-[1.375rem] font-bold leading-tight">Data belum bisa dimuat</h2>
       <p className="mt-1 text-sm text-muted">{message}</p>
       <button type="button" onClick={onRetry} className="ub-btn-primary mt-4">
         <RefreshCw size={16} aria-hidden="true" /> Coba lagi
