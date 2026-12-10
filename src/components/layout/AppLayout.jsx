@@ -2,7 +2,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { DashboardSkeleton, PageSkeleton } from '../common/Skeleton.jsx';
 import {
-  LayoutDashboard, Package, Store, Receipt, Wallet, Settings, LogOut, Menu, X, Keyboard,
+  LayoutDashboard, Package, Store, Receipt, Wallet, Settings, LogOut, Menu, X, Keyboard, HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useShortcut } from '../../hooks/useShortcut.js';
@@ -16,6 +16,7 @@ const NAV = [
   { to: '/penjualan', label: 'Penjualan', icon: Receipt },
   { to: '/dompet', label: 'Dompet Usaha', icon: Wallet },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
+  { to: '/bantuan', label: 'Bantuan', icon: HelpCircle },
 ];
 
 export default function AppLayout() {

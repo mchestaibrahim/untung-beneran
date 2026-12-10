@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown } from 'lucide-react';
 import SalaryStateNote, { salaryStateOf } from './SalaryStateNote.jsx';
+import CalcExplainer from '../common/CalcExplainer.jsx';
 import { formatRupiah, formatPercent, formatRupiahCompact, formatRupiahCompactLabel } from '../../utils/currency.js';
 import { useCountUp } from '../../hooks/useCountUp.js';
 
@@ -72,7 +73,7 @@ export default function ProfitPanel({
           Teks putih di atasnya 6.1:1 (hijau) / 5.3:1 (merah). */}
       {/* xl: kolom ini setinggi kolom kanan. justify-between menaruh angka di atas dan bar + chip di bawah,
           bukan angka melayang di tengah dengan ruang kosong di atasnya. */}
-      <div className={`relative flex flex-col gap-6 p-6 text-white [container-type:inline-size] sm:p-8 xl:justify-between ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
+      <div data-tour="profit" data-tour-inset="" className={`relative flex flex-col gap-6 p-6 text-white [container-type:inline-size] sm:p-8 xl:justify-between ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
         <div>
         <h2 id="profit-title" className="text-sm font-semibold tracking-normal text-white">
           {loss ? 'Rugi bersih' : 'Untung bersih'} {monthTitle || 'bulan ini'}
@@ -126,7 +127,7 @@ export default function ProfitPanel({
       </div>
 
       {/* Kanan: gaji pemilik (angka kedua halaman), lalu ke mana seluruh untung dibagi. */}
-      <div className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
+      <div data-tour="salary" data-tour-inset="" className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
         <div>
           <h2 className="text-sm font-bold tracking-normal text-ink">Gaji Aman</h2>
           <p className="text-xs text-muted">masih boleh kamu ambil {monthTitle ? `di ${monthTitle}` : 'bulan ini'}</p>
@@ -193,18 +194,7 @@ export default function ProfitPanel({
                   </div>
                 )}
               </dl>
-              <ul className="space-y-2 border-t border-line pt-3 pb-3.5 text-muted">
-                <li><b className="text-ink">Untung bersih</b> = omzet − modal bahan − komisi kanal − kemasan − promo yang kamu tanggung.</li>
-                <li><b className="text-ink">Modal bahan (HPP)</b> = biaya bahan untuk satu porsi, dari harga tiap bahan dikali takarannya.</li>
-                <li><b className="text-ink">Dana cadangan</b> = untung bersih × {reservePct || '% cadangan'}. Simpanan untuk keadaan darurat usaha.</li>
-                <li><b className="text-ink">Jatah gaji</b> = untung bersih × {salaryPct || '% gaji'}. <b className="text-ink">Gaji Aman</b> = jatah gaji − yang sudah kamu ambil bulan ini.</li>
-                <li><b className="text-ink">Sisa untuk usaha</b> = untung bersih − dana cadangan − jatah gaji. Untuk belanja bahan dan modal berikutnya.</li>
-                <li>
-                  <Link to="/pengaturan" className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-brand hover:underline">
-                    Ubah persentase di Pengaturan <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
-                </li>
-              </ul>
+              <CalcExplainer reservePct={reservePct} salaryPct={salaryPct} className="border-t border-line pt-3 pb-3.5" />
             </details>
           </div>
         )}

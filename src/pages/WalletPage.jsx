@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Wallet, ShieldCheck, User, Store, HandCoins, X, Info, RefreshCw } from 'lucide-react';
+import { Wallet, ShieldCheck, User, Store, HandCoins, X, Info, RefreshCw, ChevronDown } from 'lucide-react';
+import CalcExplainer from '../components/common/CalcExplainer.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { Bone } from '../components/common/Skeleton.jsx';
 import StatCard from '../components/common/StatCard.jsx';
@@ -131,17 +131,24 @@ export default function WalletPage() {
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
             <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} compactValue={formatRupiahCompactLabel(n('net_profit'))} icon={Wallet} tone="profit" />
-            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} compactValue={formatRupiahCompactLabel(n('reserve_fund'))} icon={ShieldCheck} tone="warning"
+            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} compactValue={formatRupiahCompactLabel(n('reserve_fund'))} icon={ShieldCheck} tone="secondary"
               hint={`${formatPercent(Number(business.reserve_percentage))} dari untung`} />
-            <StatCard label="Jatah Gaji Pemilik" value={formatRupiah(n('salary_allocation'))} compactValue={formatRupiahCompactLabel(n('salary_allocation'))} icon={User} tone="secondary"
+            <StatCard label="Jatah Gaji" value={formatRupiah(n('salary_allocation'))} compactValue={formatRupiahCompactLabel(n('salary_allocation'))} icon={User} tone="secondary"
               hint={`${formatPercent(Number(business.salary_percentage))} dari untung`} />
             <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} compactValue={formatRupiahCompactLabel(n('remaining_funds'))} icon={Store} tone="primary"
               hint={`${formatPercent(remainingPct)} dari untung`} />
           </div>
 
-          <p className="text-xs text-muted">
-            Persentase bisa diubah di <Link to="/pengaturan" className="font-medium text-brand">Pengaturan</Link>.
-          </p>
+          {/* H10: rumus yang sama dengan Ringkasan (CalcExplainer), termasuk tautan ke Pengaturan. */}
+          <details className="group rounded-xl bg-white px-3.5 text-sm ring-1 ring-inset ring-line">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-ink">
+              Cara hitung
+              <ChevronDown size={16} aria-hidden="true" className="text-muted transition-transform group-open:rotate-180" />
+            </summary>
+            <CalcExplainer className="pb-3.5"
+              reservePct={formatPercent(Number(business.reserve_percentage))}
+              salaryPct={formatPercent(Number(business.salary_percentage))} />
+          </details>
 
           {/* Riwayat */}
           <div>

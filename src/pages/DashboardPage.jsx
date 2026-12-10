@@ -21,6 +21,7 @@ import { friendlyError } from '../services/errorMessage.js';
 import { useShortcut } from '../hooks/useShortcut.js';
 import { useCatalog } from '../hooks/useCatalog.js';
 import SaleForm from '../components/sales/SaleForm.jsx';
+import DashboardTour, { isTourDone } from '../components/dashboard/DashboardTour.jsx';
 
 const HEALTH = {
   sehat: { label: 'Sehat', tone: 'bg-profit/10 text-profit', desc: 'Margin ≥ 20%. Pertahankan!' },
@@ -128,6 +129,7 @@ export default function DashboardPage() {
   useShortcut('n', openForm, {
     enabled: isCurrentMonth && loadedOnce && !loading && !loadError && productCount !== 0 && !showForm,
   });
+  const [tourOpen, setTourOpen] = useState(() => !isTourDone(business?.id));
   // H7: ← / → ganti bulan, dalam rentang yang sama dengan MonthPicker (12 bulan ke belakang).
   const minMonth = shiftMonth(thisMonth(), -12);
   useShortcut('arrowleft', () => setMonth(prevMonth), { enabled: loadedOnce && !showForm && month > minMonth });
@@ -253,7 +255,7 @@ export default function DashboardPage() {
           needsProduct ? (
             <Link to={primary.to} className="ub-btn-primary hidden shrink-0 sm:inline-flex">{ctaContent}</Link>
           ) : (
-            <button type="button" onClick={openForm} className="ub-btn-primary hidden shrink-0 sm:inline-flex"
+            <button type="button" onClick={openForm} data-tour="record" className="ub-btn-primary hidden shrink-0 sm:inline-flex"
               title="Catat Penjualan (tombol N)" aria-keyshortcuts="n" aria-haspopup="dialog">
               {ctaContent}
               <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 lg:inline">N</kbd>
@@ -363,7 +365,7 @@ export default function DashboardPage() {
           needsProduct ? (
             <Link to={primary.to} className="ub-btn-primary w-full py-3">{ctaContent}</Link>
           ) : (
-            <button type="button" onClick={openForm} className="ub-btn-primary w-full py-3" aria-haspopup="dialog">{ctaContent}</button>
+            <button type="button" onClick={openForm} data-tour="record" className="ub-btn-primary w-full py-3" aria-haspopup="dialog">{ctaContent}</button>
           )
         ) : (
           <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary w-full py-3">
@@ -375,6 +377,11 @@ export default function DashboardPage() {
       {showForm && (
         <SaleForm businessId={business.id} products={catalog.products} channels={catalog.channels}
           recentSales={[...sales, ...prevSales]} onClose={closeForm} onSaved={onSaleSaved} />
+      )}
+
+      {/* H10: tur 3 langkah, sekali per usaha, hanya saat panel untung sudah tampil. */}
+      {tourOpen && isCurrentMonth && !loading && sales.length > 0 && !showForm && (
+        <DashboardTour businessId={business.id} onDone={() => setTourOpen(false)} />
       )}
     </div>
   );

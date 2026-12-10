@@ -7,10 +7,10 @@ import Preloader, { shouldShowIntro } from '../components/common/Preloader.jsx';
 import ParallaxImage from '../components/common/ParallaxImage.jsx';
 import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { calculateChannelProfit } from '../utils/calculations.js';
+import { EXAMPLE } from '../data/example.js';
 
 // Contoh hitungan satu porsi. Angka untung dihitung oleh rumus aplikasi yang sama,
 // bukan ditulis tangan, dan selalu diberi label "contoh" di halaman.
-const EXAMPLE = { sellingPrice: 20000, hpp: 9000, commissionRate: 0.2, packagingCost: 1500, sellerPromotion: 1000 };
 const exampleNet = calculateChannelProfit(EXAMPLE);
 // Keluarga warna biaya (cokelat netral bertingkat), sama dengan kartu kanal di Ringkasan.
 const CUTS = [

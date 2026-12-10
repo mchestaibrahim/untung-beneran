@@ -19,8 +19,9 @@ const SalesPage = lazy(() => import('./pages/SalesPage.jsx'));
 const WalletPage = lazy(() => import('./pages/WalletPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
+const HelpPage = lazy(() => import('./pages/HelpPage.jsx'));
 
-const APP_PATHS = ['/dashboard', '/produk', '/kanal', '/penjualan', '/dompet', '/pengaturan'];
+const APP_PATHS = ['/dashboard', '/produk', '/kanal', '/penjualan', '/dompet', '/pengaturan', '/bantuan'];
 
 // Saat potongan kode halaman masih diunduh: rute aplikasi memakai kerangka aplikasi
 // (sama dengan yang tampil saat sesi dicek), rute publik memakai penanda bermerek.
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/penjualan" element={<SalesPage />} />
           <Route path="/dompet" element={<WalletPage />} />
           <Route path="/pengaturan" element={<SettingsPage />} />
+          <Route path="/bantuan" element={<HelpPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
