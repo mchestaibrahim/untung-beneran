@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Search, Receipt } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -36,6 +36,21 @@ export default function SalesPage() {
   const [sales, setSales] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [filters, setFilters] = useState({ from: '', to: '', channelId: '', search: '' });
+
+  // H6: kelompokkan riwayat per hari dengan subtotal untung harian. `sales` sudah urut
+  // terbaru dulu dari server, jadi urutan grup dan urutan transaksi dalam grup ikut terjaga.
+  const salesByDay = useMemo(() => {
+    const groups = [];
+    const index = new Map();
+    for (const s of sales) {
+      const key = s.transaction_date;
+      let g = index.get(key);
+      if (!g) { g = { date: key, items: [], subtotal: 0 }; index.set(key, g); groups.push(g); }
+      g.items.push(s);
+      g.subtotal += saleNetProfit(s);
+    }
+    return groups;
+  }, [sales]);
 
   const loadRefs = async () => {
     const [pr, ch] = await Promise.all([listProducts(business.id), listChannels(business.id)]);
@@ -179,28 +194,42 @@ export default function SalesPage() {
           <p className="mt-3 text-sm text-muted">Belum ada transaksi.</p>
         </div>
       ) : (
-        <div className="ub-card divide-y divide-line">
-          {sales.map((s) => {
-            const untung = saleNetProfit(s);
-            return (
-              <div key={s.id} className="flex items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{s.products?.name || 'Produk'} × {s.quantity}</p>
-                  <p className="text-xs text-muted">{s.sales_channels?.name} · {formatShortDate(s.transaction_date)} · omzet <span className="tabular-nums">{formatRupiah(saleGrossRevenue(s))}</span></p>
-                  {s.notes && <p className="truncate text-xs text-muted">“{s.notes}”</p>}
-                </div>
-                <div className="flex items-center gap-1">
-                  {/* M7: label kecil "untung"/"rugi" seperti di dashboard, agar angka hijau/merah jelas artinya. */}
-                  <span className="text-right">
-                    <span className="block text-xs text-muted">{untung >= 0 ? 'untung' : 'rugi'}</span>
-                    <span className={`font-semibold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(untung)}</span>
-                  </span>
-                  <button type="button" onClick={() => setPendingDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
-                </div>
+        <div className="space-y-3">
+          {salesByDay.map((group) => (
+            <div key={group.date} className="ub-card overflow-hidden">
+              {/* H6: kepala hari + subtotal untung harian */}
+              <div className="flex items-center justify-between gap-3 border-b border-line bg-ink/[0.03] px-4 py-2.5">
+                <p className="text-sm font-semibold text-ink">{formatLongDate(group.date)}</p>
+                <p className="text-right text-xs text-muted">
+                  untung hari ini{' '}
+                  <span className={`font-semibold tabular-nums ${group.subtotal >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(group.subtotal)}</span>
+                </p>
               </div>
-            );
-          })}
+              <div className="divide-y divide-line">
+                {group.items.map((s) => {
+                  const untung = saleNetProfit(s);
+                  return (
+                    <div key={s.id} className="flex items-center justify-between gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{s.products?.name || 'Produk'} × {s.quantity}</p>
+                        <p className="text-xs text-muted">{s.sales_channels?.name} · omzet <span className="tabular-nums">{formatRupiah(saleGrossRevenue(s))}</span></p>
+                        {s.notes && <p className="truncate text-xs text-muted">“{s.notes}”</p>}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {/* M7: label kecil "untung"/"rugi" seperti di dashboard, agar angka hijau/merah jelas artinya. */}
+                        <span className="text-right">
+                          <span className="block text-xs text-muted">{untung >= 0 ? 'untung' : 'rugi'}</span>
+                          <span className={`font-semibold tabular-nums ${untung >= 0 ? 'text-profit' : 'text-loss'}`}>{formatRupiah(untung)}</span>
+                        </span>
+                        <button type="button" onClick={() => setPendingDelete(s)} aria-label={`Hapus transaksi ${s.products?.name || 'produk'} × ${s.quantity}`}
+                          className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-loss/10 hover:text-loss-strong focus-visible:text-loss-strong"><Trash2 size={16} aria-hidden="true" /></button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

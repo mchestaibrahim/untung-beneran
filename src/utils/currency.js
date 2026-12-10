@@ -41,6 +41,17 @@ export function formatRupiahCompact(value) {
 }
 
 /**
+ * Format ringkas berawalan Rp untuk kartu kecil: 2100000 -> "Rp 2,1 jt".
+ * Angka lengkap tetap tersedia lewat formatRupiah untuk tooltip/aria-label.
+ */
+export function formatRupiahCompactLabel(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n === 0) return 'Rp 0';
+  const sign = n < 0 ? '-' : '';
+  return `${sign}Rp ${formatRupiahCompact(Math.abs(n))}`;
+}
+
+/**
  * Format persen dari rasio desimal -> 0.2 menjadi "20%".
  * @param {number} ratio rasio desimal (0.2 = 20%)
  * @param {number} digits jumlah angka desimal

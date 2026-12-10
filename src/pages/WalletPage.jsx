@@ -7,7 +7,7 @@ import StatCard from '../components/common/StatCard.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { useDialog } from '../hooks/useDialog.js';
 import { useGuardedClose } from '../hooks/useGuardedClose.jsx';
-import { formatRupiah, formatPercent } from '../utils/currency.js';
+import { formatRupiah, formatPercent, formatRupiahCompactLabel } from '../utils/currency.js';
 import { validateRupiah } from '../utils/validators.js';
 import { toLocalISODate, formatShortDate } from '../utils/date.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
@@ -130,12 +130,12 @@ export default function WalletPage() {
             safe={n('safe_salary')} salaryAlloc={n('salary_allocation')} canRecord={isCurrentMonth} />
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
-            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} icon={Wallet} tone="profit" />
-            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} icon={ShieldCheck} tone="warning"
+            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} compactValue={formatRupiahCompactLabel(n('net_profit'))} icon={Wallet} tone="profit" />
+            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} compactValue={formatRupiahCompactLabel(n('reserve_fund'))} icon={ShieldCheck} tone="warning"
               hint={`${formatPercent(Number(business.reserve_percentage))} dari untung`} />
-            <StatCard label="Jatah Gaji Pemilik" value={formatRupiah(n('salary_allocation'))} icon={User} tone="secondary"
+            <StatCard label="Jatah Gaji Pemilik" value={formatRupiah(n('salary_allocation'))} compactValue={formatRupiahCompactLabel(n('salary_allocation'))} icon={User} tone="secondary"
               hint={`${formatPercent(Number(business.salary_percentage))} dari untung`} />
-            <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} icon={Store} tone="primary"
+            <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} compactValue={formatRupiahCompactLabel(n('remaining_funds'))} icon={Store} tone="primary"
               hint={`${formatPercent(remainingPct)} dari untung`} />
           </div>
 
