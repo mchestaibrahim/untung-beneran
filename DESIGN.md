@@ -173,6 +173,12 @@ Setiap pesan menyebut apa yang terjadi + langkah berikutnya. Gagal karena jaring
 isian tetap di form dan toast error punya tombol **Coba lagi** (`toast.error(msg, retry)`), yang mengirim
 isian terbaru. Simpan otomatis (harga per kanal) mengunci kotaknya selama menyimpan (`aria-busy`).
 
+Aksesibilitas (Fase 3, detail & hasil uji di `docs/a11y-check.md`): semua tombol/tautan ≥ 44px
+(`.ub-btn`/`.ub-input` sudah `min-h-[44px]`; tautan teks pakai `inline-flex min-h-[44px] items-center`;
+dicek `design-lint.test.js`). Grafik selalu punya ringkasan teks + "Lihat sebagai tabel". Kisi angka kecil
+memakai `repeat(auto-fit, minmax(5.75rem,1fr))` supaya turun kolom di 320px. Tabel data lebar boleh digeser
+di dalam kotaknya (`overflow-x-auto` + `tabIndex=0` + `role="region"`).
+
 Tanggal selalu lewat `DatePicker` (`components/common/`): label Indonesia, kalender Senin dulu, sel 44px,
 panah ±1/±7 hari, PageUp/PageDown ±1 bulan, Esc menutup kalender saja (tidak menutup form di belakangnya).
 Di dalam form yang menggulir pakai `inline` (popover akan terpotong). `<input type="date">` dilarang
