@@ -25,12 +25,14 @@ export function useInView({ rootMargin = '0px 0px -10% 0px' } = {}) {
 }
 
 // Naik halus saat di-scroll ke layar. `delay` (ms) untuk efek berurutan antar kartu.
-export default function Reveal({ as: Tag = 'div', delay = 0, className = '', style, children, ...rest }) {
-  const [ref, inView] = useInView();
+// `soft` (halaman aplikasi): mulai dari opacity 0,6 dan terpicu sebelum masuk layar, supaya
+// scroll cepat di HP tidak menampilkan kanvas kosong. Landing memakai versi penuh.
+export default function Reveal({ as: Tag = 'div', delay = 0, soft = false, className = '', style, children, ...rest }) {
+  const [ref, inView] = useInView(soft ? { rootMargin: '0px 0px 15% 0px' } : undefined);
   return (
     <Tag
       ref={ref}
-      className={`ub-reveal ${inView ? 'is-in' : ''} ${className}`}
+      className={`ub-reveal ${soft ? 'ub-reveal-soft' : ''} ${inView ? 'is-in' : ''} ${className}`}
       style={{ ...style, transitionDelay: inView && delay ? `${delay}ms` : undefined }}
       {...rest}
     >

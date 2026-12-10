@@ -3,7 +3,9 @@ import { Plus, Pencil, Trash2, X, Store, Calculator } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
-import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
+import { useDialog } from '../hooks/useDialog.js';
+import { useGuardedClose } from '../hooks/useGuardedClose.jsx';
+import { invalidateCatalog } from '../hooks/useCatalog.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
@@ -56,6 +58,7 @@ export default function ChannelsPage() {
     setDeleting(true);
     try {
       await deleteChannel(pendingDelete.id);
+      invalidateCatalog(business.id);
       toast.success('Kanal dihapus.');
       setPendingDelete(null);
       load();
@@ -74,6 +77,7 @@ export default function ChannelsPage() {
           row,
         ],
       }));
+      invalidateCatalog(business.id);
       toast.success('Harga kanal tersimpan.');
     } catch (e) { toast.error(friendlyError(e, 'Harga kanal belum tersimpan. Coba lagi.')); }
   };
@@ -102,7 +106,7 @@ export default function ChannelsPage() {
       <>
       <div className="grid gap-3 sm:grid-cols-2">
         {channels.map((c, i) => (
-          <Reveal key={c.id} delay={(i % 2) * 80} className="ub-card p-4">
+          <Reveal soft key={c.id} delay={(i % 2) * 80} className="ub-card p-4">
             <div className="flex items-start justify-between gap-2">
               <h3 className="flex min-w-0 items-center gap-2 font-bold">
                 <Store size={16} className="shrink-0 text-brand" aria-hidden="true" /> <span className="truncate">{c.name}</span>
@@ -131,7 +135,7 @@ export default function ChannelsPage() {
       </div>
 
       {/* Simulasi untung per kanal untuk 1 produk */}
-      <Reveal className="ub-card p-5">
+      <Reveal soft className="ub-card p-5">
         <h2 className="flex items-center gap-2 text-base font-bold"><Calculator size={18} className="text-brand" aria-hidden="true" /> Untung per Kanal</h2>
         {products.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Tambahkan produk dulu untuk melihat simulasi untung.</p>
@@ -179,7 +183,7 @@ export default function ChannelsPage() {
                         </td>
                         <td className={`pr-3 font-bold tabular-nums ${net >= 0 ? 'text-profit' : 'text-loss'}`}>
                           {formatRupiah(net)}
-                          {net < 0 && <span className="ml-1.5 rounded-pill bg-loss/10 px-1.5 py-0.5 text-[11px]">rugi</span>}
+                          {net < 0 && <span className="ml-1.5 rounded-pill bg-loss/10 px-1.5 py-0.5 text-xs">rugi</span>}
                         </td>
                         <td className="pr-3 tabular-nums">{(margin * 100).toFixed(1).replace('.', ',')}%</td>
                         <td className="tabular-nums">{minPrice === null ? '—' : formatRupiah(minPrice)}</td>
@@ -255,21 +259,26 @@ function ChannelModal({ businessId, channel, onClose, onSaved }) {
     try {
       if (channel) await updateChannel(channel.id, payload);
       else await createChannel(businessId, payload);
+      invalidateCatalog(businessId);
       toast.success('Kanal tersimpan.');
       onSaved();
     } catch (e) { toast.error(friendlyError(e, 'Kanal belum tersimpan. Coba lagi.')); } finally { setBusy(false); }
   };
 
-  const dialogRef = useDialog(onClose);
+  const snapshot = JSON.stringify({ name, commission: String(commission), packaging: Number(packaging) || 0, promo: Number(promo) || 0 });
+  const initial = useRef(snapshot);
+  const { requestClose, onBackdrop, confirm } = useGuardedClose(snapshot !== initial.current && !busy, onClose, 'kanal ini');
+  const dialogRef = useDialog(requestClose);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
-      onMouseDown={closeOnBackdrop(onClose)}>
+      onMouseDown={onBackdrop}>
+      {confirm}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="channel-modal-title"
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 id="channel-modal-title" className="text-lg font-bold">{channel ? 'Edit Kanal' : 'Kanal Baru'}</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup"
+          <button type="button" onClick={requestClose} aria-label="Tutup"
             className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
             <X size={20} aria-hidden="true" />
           </button>
@@ -291,7 +300,7 @@ function ChannelModal({ businessId, channel, onClose, onSaved }) {
             <RupiahInput id="channel-promo" value={promo} onChange={setPromo} placeholder="0" /></div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
+          <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
           <button type="button" onClick={save} disabled={busy} className="ub-btn-primary min-h-[44px]">{busy ? 'Menyimpan…' : 'Simpan'}</button>
         </div>
       </div>

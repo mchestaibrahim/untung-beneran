@@ -27,6 +27,19 @@ export function formatMonthYear(iso) {
   return fromISODate(iso).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 }
 
+/**
+ * Tanggal pembanding "hari yang sama di bulan lalu", sebagai YYYY-MM-DD.
+ * Dibatasi ke akhir bulan lalu: new Date(2026, 10, 31) TIDAK dibatasi oleh JavaScript, tapi
+ * meluber ke 1 Des. Jadi 31 Des -> 30 Nov, 30 Mar 2026 -> 28 Feb, 31 Jan -> 31 Des tahun lalu.
+ * `prevMonth` berformat "YYYY-MM".
+ */
+export function sameDayPrevMonthCutoff(todayISO, prevMonth) {
+  const day = Number(todayISO.slice(8, 10));
+  const [py, pm] = prevMonth.split('-').map(Number);
+  const lastDay = new Date(py, pm, 0).getDate();
+  return `${prevMonth}-${String(Math.min(day, lastDay)).padStart(2, '0')}`;
+}
+
 /** Rentang bulan kalender yang memuat `date`, sebagai { start, end } (YYYY-MM-DD). */
 export function currentPeriod(date = new Date()) {
   const y = date.getFullYear();

@@ -15,7 +15,7 @@ const toRatio = (pct) => Math.round(Number(pct) * 100) / 10000;
 // Satu bagian pengaturan: ikon kecil sebaris dengan judul (tanpa kotak warna).
 function Section({ icon: Icon, title, desc, children }) {
   return (
-    <Reveal as="section" className="ub-card p-5 sm:p-6">
+    <Reveal soft as="section" className="ub-card p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-base font-bold">
         <Icon size={18} className="shrink-0 text-brand" aria-hidden="true" /> {title}
       </h2>
@@ -132,7 +132,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Reveal>
+      <Reveal soft>
         <Link to="/kanal" className="ub-card group flex items-center justify-between gap-3 p-5 transition-shadow hover:shadow-card-lg sm:p-6">
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold">

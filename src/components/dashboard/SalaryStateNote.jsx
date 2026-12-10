@@ -10,8 +10,8 @@ export function salaryStateOf({ salaryAlloc, safe }) {
   return 'open';
 }
 
-// Kotak penjelasan untuk kondisi yang perlu tindakan, dipakai di Ringkasan dan Dompet.
-// Kuning lembut = peringatan (hampir/sudah habis); netral = belum ada untung.
+// Baris penjelasan untuk kondisi yang perlu tindakan, dipakai di Ringkasan dan Dompet.
+// Garis kiri kuning = peringatan (hampir/sudah habis); garis netral = belum ada untung.
 // `canRecord`: tampilkan ajakan mencatat penjualan (hanya bulan berjalan).
 export default function SalaryStateNote({ state, safe, salaryAlloc, canRecord = true, tone = 'light' }) {
   if (state === 'open') return null;
@@ -30,11 +30,12 @@ export default function SalaryStateNote({ state, safe, salaryAlloc, canRecord = 
     },
   }[state];
   const warn = state !== 'none';
+  // K13: baris peringatan dengan garis kiri, bukan kotak kedua di dalam kartu (nested card).
   const surface = tone === 'dark'
-    ? 'bg-white/10 text-white ring-1 ring-inset ring-white/20'
-    : warn ? 'bg-warning/10 text-ink ring-1 ring-inset ring-warning/30' : 'bg-canvas text-ink ring-1 ring-inset ring-line';
+    ? 'border-white/50 text-white'
+    : warn ? 'border-warning text-ink' : 'border-line text-ink';
   return (
-    <div className={`flex gap-3 rounded-xl p-3.5 text-sm ${surface}`}>
+    <div className={`flex gap-3 border-l-4 py-0.5 pl-3 text-sm ${surface}`}>
       <Info size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone === 'dark' ? 'text-white' : warn ? 'text-warning' : 'text-muted'}`} />
       <div className="min-w-0">
         <p className="font-bold">{copy.title}</p>

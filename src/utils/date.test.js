@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { toLocalISODate, currentPeriod, formatShortDate, formatMonthYear } from './date.js';
+import { toLocalISODate, currentPeriod, formatShortDate, formatMonthYear, sameDayPrevMonthCutoff } from './date.js';
 import { formatRupiahCompact } from './currency.js';
 
 // Uji di WIB (UTC+7), zona tempat bug toISOString() terjadi.
@@ -29,6 +29,31 @@ describe('currentPeriod', () => {
 
   it('tanggal 1 jam 00.30 tetap masuk bulan itu', () => {
     expect(currentPeriod(new Date(2027, 0, 1, 0, 30))).toEqual({ start: '2027-01-01', end: '2027-01-31' });
+  });
+});
+
+describe('sameDayPrevMonthCutoff', () => {
+  it('hari biasa: 10 Des -> 10 Nov', () => {
+    expect(sameDayPrevMonthCutoff('2026-12-10', '2026-11')).toBe('2026-11-10');
+  });
+
+  it('dibatasi akhir bulan, tidak meluber: 31 Des -> 30 Nov', () => {
+    expect(sameDayPrevMonthCutoff('2026-12-31', '2026-11')).toBe('2026-11-30');
+  });
+
+  it('29/30/31 Maret -> 28 Feb 2026', () => {
+    for (const d of ['29', '30', '31']) {
+      expect(sameDayPrevMonthCutoff(`2026-03-${d}`, '2026-02')).toBe('2026-02-28');
+    }
+  });
+
+  it('tahun kabisat: 30 Mar 2028 -> 29 Feb, 29 Mar 2028 -> 29 Feb', () => {
+    expect(sameDayPrevMonthCutoff('2028-03-30', '2028-02')).toBe('2028-02-29');
+    expect(sameDayPrevMonthCutoff('2028-03-29', '2028-02')).toBe('2028-02-29');
+  });
+
+  it('lewat tahun: 31 Jan 2027 -> 31 Des 2026', () => {
+    expect(sameDayPrevMonthCutoff('2027-01-31', '2026-12')).toBe('2026-12-31');
   });
 });
 

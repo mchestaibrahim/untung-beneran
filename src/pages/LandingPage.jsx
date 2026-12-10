@@ -78,10 +78,18 @@ export default function LandingPage() {
               Plus Gaji Aman: berapa yang masih boleh kamu ambil bulan ini.
             </p>
             <div className="ub-after mt-8 flex flex-wrap gap-3" style={{ transitionDelay: '450ms' }}>
-              <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
-                Mulai Sekarang <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link to="/masuk?demo=1" className="ub-btn-secondary min-h-[48px] px-5">Coba Akun Demo</Link>
+              {user ? (
+                <Link to="/dashboard" className="ub-btn-primary min-h-[48px] px-5">
+                  Ke Ringkasan <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              ) : (
+                <>
+                  <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
+                    Mulai Sekarang <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                  <Link to="/masuk?demo=1" className="ub-btn-secondary min-h-[48px] px-5">Coba Akun Demo</Link>
+                </>
+              )}
             </div>
           </div>
 
@@ -226,12 +234,20 @@ export default function LandingPage() {
               Gratis dicoba. Mau lihat dulu? Buka akun demo yang sudah berisi contoh penjualan.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
-                Buat Akun <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link to="/masuk?demo=1" className="ub-btn min-h-[48px] border border-white/25 px-5 text-white hover:bg-white/10">
-                Coba Akun Demo
-              </Link>
+              {user ? (
+                <Link to="/dashboard" className="ub-btn-primary min-h-[48px] px-5">
+                  Ke Ringkasan <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              ) : (
+                <>
+                  <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
+                    Buat Akun <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                  <Link to="/masuk?demo=1" className="ub-btn min-h-[48px] border border-white/25 px-5 text-white hover:bg-white/10">
+                    Coba Akun Demo
+                  </Link>
+                </>
+              )}
             </div>
           </Reveal>
         </section>

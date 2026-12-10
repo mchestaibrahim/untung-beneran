@@ -3,7 +3,9 @@ import { Plus, Pencil, Trash2, X, PackagePlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
-import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
+import { useDialog } from '../hooks/useDialog.js';
+import { useGuardedClose } from '../hooks/useGuardedClose.jsx';
+import { invalidateCatalog } from '../hooks/useCatalog.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
 import FieldError, { errorProps, focusFirstError } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
@@ -50,6 +52,7 @@ export default function ProductsPage() {
     setDeleting(true);
     try {
       await deleteProduct(pendingDelete.id);
+      invalidateCatalog(business.id);
       toast.success('Produk dihapus.');
       setPendingDelete(null);
       load();
@@ -92,7 +95,7 @@ export default function ProductsPage() {
             const margin = calculateProfitMargin(estProfit, p.base_price || 0);
             const health = margin >= 0.2 ? ['Sehat', 'text-profit'] : margin >= 0.1 ? ['Waspada', 'text-warning'] : ['Tipis', 'text-loss'];
             return (
-              <Reveal key={p.id} delay={(i % 2) * 80} className="ub-card p-4">
+              <Reveal soft key={p.id} delay={(i % 2) * 80} className="ub-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="truncate font-bold">{p.name}</h3>
@@ -188,21 +191,26 @@ function ProductModal({ businessId, product, onClose, onSaved }) {
         prod = await createProduct(businessId, { name: name.trim(), base_price: Number(basePrice) || 0, description });
       }
       await replaceIngredients(prod.id, ingredients);
+      invalidateCatalog(businessId);
       toast.success('Produk tersimpan.');
       onSaved();
     } catch (e) { toast.error(friendlyError(e, 'Produk belum tersimpan. Coba lagi.')); } finally { setBusy(false); }
   };
 
-  const dialogRef = useDialog(onClose);
+  const snapshot = JSON.stringify({ name, basePrice: Number(basePrice) || 0, description, ingredients });
+  const initial = useRef(snapshot);
+  const { requestClose, onBackdrop, confirm } = useGuardedClose(snapshot !== initial.current && !busy, onClose, 'produk ini');
+  const dialogRef = useDialog(requestClose);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onMouseDown={closeOnBackdrop(onClose)}>
+      onMouseDown={onBackdrop}>
+      {confirm}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="product-modal-title"
         className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-3 sm:px-6">
           <h2 id="product-modal-title" className="text-lg font-bold">{product ? 'Edit Produk' : 'Produk Baru'}</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup"
+          <button type="button" onClick={requestClose} aria-label="Tutup"
             className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
             <X size={20} aria-hidden="true" />
           </button>
@@ -252,7 +260,7 @@ function ProductModal({ businessId, product, onClose, onSaved }) {
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
-          <button type="button" onClick={onClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
+          <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
           <button type="button" onClick={save} disabled={busy} className="ub-btn-primary min-h-[44px]">{busy ? 'Menyimpan…' : 'Simpan'}</button>
         </div>
       </div>

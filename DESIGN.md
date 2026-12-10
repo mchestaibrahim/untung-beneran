@@ -55,7 +55,7 @@ cokelat netral bertingkat, hanya untung yang berwarna:
 
 | Arti | Token | Hex | Catatan |
 |---|---|---|---|
-| Gaji Aman (masih boleh diambil) — aksen terkuat | `alloc.salary` | `#EA580C` | beda dari tombol utama `brand.action #C2410C` (M4) |
+| Gaji Aman (masih boleh diambil) — aksen terkuat | `alloc.salary` | `#8B5CF6` | ungu, **tidak dipakai untuk arti lain** (bukan brand/aksi/fokus, peringatan, untung, rugi). ≥ 3:1 di putih dan cokelat tinta; hanya untuk bar & swatch, tidak untuk teks |
 | Gaji sudah diambil | — (garis) | — | **garis** dari `alloc.salary` (`TAKEN_STRIPE`), bukan isian; status "terpakai" |
 | Dana cadangan | `alloc.reserve` | `#475569` | slate netral; bukan cokelat (≠ `cost.modal`), bukan laut (≠ `alloc.business`) |
 | Sisa untuk usaha | `alloc.business` | `#0E7490` | laut |
@@ -102,14 +102,18 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 
 | Komponen | Pakai untuk |
 |---|---|
-| `Reveal` / `useInView` | Kartu naik halus saat di-scroll ke layar (sekali). `delay` untuk urutan. |
+| `Reveal` / `useInView` | Kartu naik halus saat di-scroll ke layar (sekali). `delay` untuk urutan. `soft` (semua halaman aplikasi): mulai dari opacity 0,6 dan terpicu 15% sebelum masuk layar, jadi scroll cepat tidak menampilkan kanvas kosong. Landing memakai versi penuh. |
 | `RupiahInput` | Semua input uang: tampil `15.000`, nilai tetap integer. Kursor dijaga. |
 | `FieldError` + `errorProps` + `focusFirstError` | Validasi inline di bawah field (`aria-invalid`, `aria-describedby`), fokus ke error pertama. |
 | `LoadError` | Gagal muat: pesan + "Coba lagi". Jangan pernah tampilkan Rp0/daftar kosong. |
 | `Toast` | Dua wilayah: error `role="alert"`, sukses `role="status"`; error tidak hilang sendiri; di HP muncul di atas (tidak menutupi sheet). |
 | `MonthPicker` | ‹ bulan › + popover kisi 12 bulan, label selalu bahasa Indonesia (bukan `<input type="month">`). `size="lg"` = judul halaman Ringkasan. Panel diukur saat dibuka dan digeser agar tetap di dalam gutter 16px layar. Bulan nonaktif diumumkan "di luar rentang". |
 | `ConfirmDialog` | Pengganti `confirm()` (hapus penjualan/produk/kanal). `role="alertdialog"`, fokus awal di Batal. |
-| `SalaryStateNote` | Kondisi Gaji Aman hampir habis (< 10% jatah) / habis / belum ada untung: kotak penjelasan + ajakan catat penjualan (bulan berjalan saja). Dipakai Ringkasan & Dompet. |
+| `SalaryStateNote` | Kondisi Gaji Aman hampir habis (< 10% jatah) / habis / belum ada untung: **baris dengan garis kiri** (kuning = peringatan, netral = belum ada untung), bukan kotak kedua di dalam kartu, + ajakan catat penjualan (bulan berjalan saja). Dipakai Ringkasan & Dompet. |
+| `SaleForm` (`components/sales/`) | Satu form Catat Penjualan untuk halaman Penjualan **dan** modal langsung di Ringkasan (tombol, sticky HP, shortcut N). Setelah simpan dari Ringkasan: data dimuat ulang di latar (tanpa skeleton), panel memutar kilat + chip "+Rp X dari penjualan barusan". `/penjualan?baru=1` tetap jalan untuk tautan lama. |
+| `useGuardedClose` | Dipakai semua form modal (penjualan, produk, kanal, ambil gaji). Form kotor: klik latar diabaikan, Esc/X/Batal membuka "Buang isian …?" (Lanjut isi / Buang). Form bersih menutup langsung. |
+| `useCatalog` | Cache produk & kanal per usaha, dibagi antarhalaman. Halaman Produk/Kanal memanggil `invalidateCatalog()` setelah simpan/hapus. |
+| `useDialog` | Dialog bertumpuk: hanya dialog paling atas yang menanggapi Esc dan Tab. |
 | `Skeleton` (`DashboardSkeleton`, `PageSkeleton`, `AppShellSkeleton`) | Memuat berbentuk halaman asli; ganti bulan memakai `withHeader={false}`. |
 
 Istilah: **Gaji Aman** = yang masih boleh diambil bulan ini; **jatah gaji** = % gaji × untung (total).

@@ -5,7 +5,8 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { Bone } from '../components/common/Skeleton.jsx';
 import StatCard from '../components/common/StatCard.jsx';
 import { useToast } from '../components/common/Toast.jsx';
-import { useDialog, closeOnBackdrop } from '../hooks/useDialog.js';
+import { useDialog } from '../hooks/useDialog.js';
+import { useGuardedClose } from '../hooks/useGuardedClose.jsx';
 import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { validateRupiah } from '../utils/validators.js';
 import { toLocalISODate, formatShortDate } from '../utils/date.js';
@@ -92,7 +93,7 @@ export default function WalletPage() {
             <h2 className="text-sm font-bold text-white">Gaji Aman</h2>
             <p className="text-xs text-white/80">masih boleh kamu ambil {isCurrentMonth ? 'bulan ini' : `di ${monthLabel(month)}`}</p>
             <p className="mt-1.5 text-3xl font-bold tabular-nums sm:text-4xl">{formatRupiah(n('safe_salary'))}</p>
-            {/* Encoding sama dengan panel Ringkasan: pucat = sudah diambil, terracotta solid = Gaji Aman (sisa). */}
+            {/* Encoding sama dengan panel Ringkasan: garis ungu = sudah diambil, ungu solid = Gaji Aman (sisa). */}
             <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
               {salaryUsedPct > 0 && (
                 <span className="h-full" style={{ width: `${salaryUsedPct * 100}%`, ...TAKEN_STRIPE }} />
@@ -199,16 +200,19 @@ function WithdrawForm({ businessId, max, onClose, onSaved }) {
     } catch (e) { toast.error(friendlyError(e, 'Penarikan belum tercatat. Coba lagi.')); } finally { setBusy(false); }
   };
 
-  const dialogRef = useDialog(onClose);
+  const dirty = (Number(amount) || 0) > 0 || notes.trim() !== '';
+  const { requestClose, onBackdrop, confirm } = useGuardedClose(dirty && !busy, onClose, 'penarikan ini');
+  const dialogRef = useDialog(requestClose);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
-      onMouseDown={closeOnBackdrop(onClose)}>
+      onMouseDown={onBackdrop}>
+      {confirm}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby="withdraw-desc"
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 id="withdraw-title" className="text-lg font-bold">Ambil Gaji</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup"
+          <button type="button" onClick={requestClose} aria-label="Tutup"
             className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
             <X size={20} aria-hidden="true" />
           </button>
@@ -227,7 +231,7 @@ function WithdrawForm({ businessId, max, onClose, onSaved }) {
             <input id="withdraw-notes" className="ub-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="mis. gaji minggu 1" /></div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
+          <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
           <button type="button" onClick={save} disabled={busy} className="ub-btn-primary min-h-[44px]">{busy ? 'Menyimpan…' : 'Simpan'}</button>
         </div>
       </div>

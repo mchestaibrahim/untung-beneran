@@ -72,7 +72,7 @@ export default function ChannelBreakdown({ sales }) {
   const rows = summarizeChannels(sales);
   return (
     <section className="ub-card p-5" aria-labelledby="channel-title">
-      <h2 id="channel-title" className="text-base font-bold">Ke mana uang tiap kanal pergi</h2>
+      <h2 id="channel-title" className="text-lg font-bold">Ke mana uang tiap kanal pergi</h2>
       <Insight rows={rows} />
 
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted" aria-label="Keterangan warna">

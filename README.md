@@ -90,7 +90,7 @@ Butuh **Node.js 18+** dan akun **Supabase** (gratis).
 
 ## Reset data demo
 
-Jalankan ulang `supabase/seed.sql`. Data usaha demo dihapus lalu dibuat ulang dengan transaksi 21 hari terakhir dari tanggal hari ini. Data user lain tidak tersentuh. Lakukan ini sebelum pengumpulan karya dan sebelum final, karena akun demo bisa diubah siapa saja yang mencobanya.
+Jalankan ulang `supabase/seed.sql`. Data usaha demo dihapus lalu dibuat ulang dengan transaksi sejak tanggal 1 bulan lalu sampai hari ini. Data user lain tidak tersentuh. Lakukan ini sebelum pengumpulan karya dan sebelum final, karena akun demo bisa diubah siapa saja yang mencobanya.
 
 ## Deploy ke Vercel
 

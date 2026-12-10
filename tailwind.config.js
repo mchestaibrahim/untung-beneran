@@ -38,9 +38,10 @@ export default {
         line: '#EADBCE',    // garis/pembatas hangat
         // Keluarga biaya per kanal (netral bertingkat) dan pembagian untung. Lihat DESIGN.md.
         cost: { modal: '#5E473C', komisi: '#9A8172', biaya: '#C9B3A3', promo: '#E2D3C6' },
-        // M4: salary dibedakan dari tombol utama (brand.action #C2410C); reserve pindah ke ocean
-        // dalam agar tak sewarna cost.modal; taken jadi outline (lihat ChannelBreakdown/ProfitPanel).
-        alloc: { salary: '#EA580C', taken: '#F2C4A6', reserve: '#475569', business: '#0E7490' },
+        // Pembagian untung. salary = ungu, dipakai HANYA untuk gaji (bukan brand/aksi/fokus);
+        // ≥ 3:1 di atas putih (Ringkasan) dan cokelat tinta (Dompet). reserve = slate, business = laut.
+        // "Gaji sudah diambil" = garis dari warna gaji (TAKEN_STRIPE di ProfitPanel), bukan isian.
+        alloc: { salary: '#8B5CF6', taken: '#F2C4A6', reserve: '#475569', business: '#0E7490' },
       },
       // text-brand / text-profit / text-warning / text-loss otomatis varian gelap.
       // Ditulis sebagai objek agar text-*-strong tetap ada (string polos menimpa seluruh grup).

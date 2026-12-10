@@ -48,13 +48,13 @@
 
   /* Satu warna = satu arti. Dua keluarga yang tidak saling pinjam:
      biaya per kanal = cokelat netral bertingkat (hanya untung yang berwarna),
-     pembagian untung = terracotta (gaji) + bata (cadangan) + laut (sisa usaha).
-     Kunyit (--color-warning) khusus peringatan. */
+     pembagian untung = ungu (gaji) + slate (cadangan) + laut (sisa usaha).
+     Kunyit (--color-warning) khusus peringatan; oranye (--color-brand) khusus brand/aksi/fokus. */
   --color-cost-modal: #5E473C;
   --color-cost-komisi: #9A8172;
   --color-cost-biaya: #C9B3A3;
   --color-cost-promo: #E2D3C6; /* promo dipisah dari kemasan hanya di struk rincian */
-  --color-alloc-salary: #EA580C; /* gaji di bar; dibedakan dari tombol utama brand.action #C2410C */
+  --color-alloc-salary: #8B5CF6; /* ungu, hanya untuk gaji; ≥ 3:1 di putih dan di cokelat tinta */
   --color-alloc-taken: #F2C4A6;  /* dipakai hanya sebagai garis (TAKEN_STRIPE), bukan isian penuh */
   --color-alloc-reserve: #475569; /* slate netral; tak sewarna cost.modal (cokelat) atau alloc.business (laut) */
   --color-alloc-business: #0E7490;
@@ -131,6 +131,7 @@ p, li {
   transform: translateY(16px);
   transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
+.ub-reveal-soft { opacity: 0.6; transform: translateY(8px); }
 .ub-reveal.is-in {
   opacity: 1;
   transform: none;

@@ -85,3 +85,49 @@ describe('Form penjualan saat event auth', () => {
     expect(screen.getByRole('dialog', { name: 'Catat Penjualan' })).toBeTruthy();
   });
 });
+
+describe('Form penjualan tidak membuang isian tanpa bertanya', () => {
+  const openForm = async () => {
+    render(
+      <MemoryRouter initialEntries={['/penjualan']}>
+        <ToastProvider><AuthProvider><SalesPage /></AuthProvider></ToastProvider>
+      </MemoryRouter>,
+    );
+    await fireAuthEvent({ user: { id: 'u1' }, access_token: 't1' });
+    fireEvent.click(await screen.findByRole('button', { name: /Catat Penjualan/ }));
+    return screen.findByRole('dialog', { name: 'Catat Penjualan' });
+  };
+  const esc = () => fireEvent.keyDown(document, { key: 'Escape' });
+
+  it('form bersih + Esc: langsung tertutup', async () => {
+    await openForm();
+    esc();
+    expect(screen.queryByRole('dialog', { name: 'Catat Penjualan' })).toBeNull();
+  });
+
+  it('form kotor + Esc: muncul konfirmasi; "Lanjut isi" mempertahankan isian, "Buang" menutup', async () => {
+    const dialog = await openForm();
+    fireEvent.click(screen.getByRole('radio', { name: 'ShopeeFood' }));
+
+    esc();
+    expect(screen.getByRole('alertdialog', { name: 'Buang isian penjualan ini?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Catat Penjualan' })).toBe(dialog);
+
+    // Esc kedua hanya menutup konfirmasi (dialog teratas), bukan form di bawahnya.
+    esc();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'ShopeeFood' }).checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buang' }));
+    expect(screen.queryByRole('dialog', { name: 'Catat Penjualan' })).toBeNull();
+  });
+
+  it('form kotor + klik latar: diabaikan', async () => {
+    const dialog = await openForm();
+    fireEvent.click(screen.getByRole('radio', { name: 'ShopeeFood' }));
+    fireEvent.mouseDown(dialog.parentElement);
+    expect(screen.getByRole('dialog', { name: 'Catat Penjualan' })).toBe(dialog);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});

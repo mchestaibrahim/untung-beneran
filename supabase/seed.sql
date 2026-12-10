@@ -7,7 +7,7 @@
 -- Hanya menyentuh akun demo; data user lain tidak tersentuh.
 --
 -- Email & password harus sama dengan VITE_DEMO_EMAIL / VITE_DEMO_PASSWORD.
--- Transaksi dibuat relatif ke tanggal hari ini (21 hari terakhir).
+-- Transaksi dibuat relatif ke tanggal hari ini (sejak tanggal 1 bulan lalu).
 -- =====================================================================
 
 do $$
@@ -140,10 +140,11 @@ begin
   end loop;
 
   -- ---------------------------------------------------------------
-  -- 5. Transaksi 21 hari terakhir (pola tetap/deterministik, bukan random,
-  --    supaya angka demo sama setiap kali di-reset)
+  -- 5. Transaksi sejak tanggal 1 bulan lalu sampai hari ini (pola tetap/deterministik,
+  --    bukan random, supaya angka demo sama setiap kali di-reset). Bulan lalu terisi penuh,
+  --    jadi chip "vs 1–N bulan lalu" di Ringkasan selalu punya pembanding setara.
   -- ---------------------------------------------------------------
-  for d in 0..20 loop
+  for d in 0..(current_date - v_prev_start) loop
     v_day := current_date - d;
     for p in 1..array_length(v_prod_ids, 1) loop
       for c in 1..array_length(v_ch_ids, 1) loop
@@ -172,7 +173,7 @@ begin
   -- ---------------------------------------------------------------
   -- 6. Penarikan gaji -- selalu di bawah jatah gaji (rumus = wallet_summary)
   -- ---------------------------------------------------------------
-  -- Bulan lalu (bila jendela 21 hari menyentuh bulan lalu): ambil 80% jatah
+  -- Bulan lalu: ambil 80% jatah
   select coalesce(sum(quantity * (selling_price_snapshot - hpp_snapshot
            - round(commission_snapshot * selling_price_snapshot)
            - packaging_cost_snapshot - seller_promotion_snapshot)), 0)::bigint

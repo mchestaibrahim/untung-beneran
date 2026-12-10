@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown } from 'lucide-react';
 import SalaryStateNote, { salaryStateOf } from './SalaryStateNote.jsx';
-import { formatRupiah, formatPercent } from '../../utils/currency.js';
+import { formatRupiah, formatPercent, formatRupiahCompact } from '../../utils/currency.js';
 import { useCountUp } from '../../hooks/useCountUp.js';
 
 // Panel pembuka dashboard. Kiri: satu angka yang memimpin (untung bersih bulan ini)
@@ -9,12 +9,12 @@ import { useCountUp } from '../../hooks/useCountUp.js';
 // rumus RPC wallet_summary (cadangan = untung × %cadangan, jatah gaji = untung × %gaji,
 // sisa untuk usaha = sisanya; gaji aman = jatah gaji − yang sudah diambil).
 // Warna segmen tidak berdiri sendiri: setiap segmen punya baris legenda dengan nama dan rupiahnya.
-// Keluarga "pembagian untung" (DESIGN.md): gaji yang masih boleh diambil = terracotta solid
-// (aksen terkuat), gaji sudah diambil = terracotta pucat, cadangan = bata, sisa usaha = laut.
-// Biaya di kartu kanal memakai keluarga cokelat netral, jadi tidak ada warna yang dipakai dua arti.
+// Keluarga "pembagian untung" (DESIGN.md): Gaji Aman = ungu solid, gaji sudah diambil = garis
+// ungu, cadangan = slate, sisa usaha = laut. Biaya di kartu kanal memakai keluarga cokelat netral,
+// dan oranye khusus brand/aksi, jadi tidak ada warna yang dipakai dua arti.
 const SEG = {
-  reserve: 'var(--color-alloc-reserve)',   // M4: laut dalam (bukan cokelat, tak sewarna cost.modal)
-  salaryLeft: 'var(--color-alloc-salary)', // terracotta; dibedakan dari tombol utama (brand.action)
+  reserve: 'var(--color-alloc-reserve)',   // slate (bukan cokelat cost.modal, bukan laut business)
+  salaryLeft: 'var(--color-alloc-salary)', // ungu, dipakai hanya untuk gaji
   business: 'var(--color-alloc-business)',
 };
 // "Gaji sudah diambil" = versi GARIS dari warna gaji, bukan isian krem (yang dulu sewarna cost.biaya).
@@ -33,6 +33,7 @@ const CTA = {
 
 export default function ProfitPanel({
   net, gross, margin, summary, business, justSaved, comparison, monthTitle, canRecord = true,
+  topChannel = null, spark = [],
 }) {
   const allocNet = Math.max(0, summary?.net_profit ?? net);
   const reserve = summary?.reserve_fund ?? 0;
@@ -84,6 +85,19 @@ export default function ProfitPanel({
           <span className="sr-only">{formatRupiah(net)}</span>
         </p>
         </div>
+
+        {/* K3: ruang di antara angka dan bar diisi jawaban, bukan dibiarkan kosong. */}
+        {(topChannel || spark.some((v) => v !== 0)) && (
+          <div className="space-y-4">
+            {topChannel && (
+              <p className="text-sm text-white">
+                Penyumbang terbesar: <b>{topChannel.name}</b>{' '}
+                <span className="font-semibold tabular-nums">{formatRupiah(topChannel.net)}</span>
+              </p>
+            )}
+            <Sparkline values={spark} />
+          </div>
+        )}
 
         {/* Tesis produk dalam satu bar: dari seluruh omzet, segini yang benar-benar jadi untung. */}
         <div>
@@ -139,7 +153,7 @@ export default function ProfitPanel({
 
         {allocNet > 0 && (
           <div>
-            <h3 className="text-sm font-bold">
+            <h3 className="text-base font-bold">
               Pembagian untung <span className="font-semibold text-muted tabular-nums">{formatRupiah(allocNet)}</span>
             </h3>
             {/* Lebar segmen sebanding nilainya (flex-grow); segmen bukan nol minimal 6px agar tetap terlihat. */}
@@ -192,24 +206,63 @@ export default function ProfitPanel({
 
 // Perbandingan dengan bulan sebelumnya: ikon + kata "Naik/Turun/Sama" + rupiah (+ persen bila
 // bulan lalu tidak nol). Di atas panel berwarna, jadi arah dibaca dari ikon & kata, bukan warna.
-function Comparison({ label, hasData, delta, pct }) {
+// Perbandingan dalam bahasa pemilik warung: untung rata-rata per hari, naik/turun dari bulan lalu.
+// Angka ringkas ("Rp 211 rb") untuk dibaca sekilas; angka lengkap di aria-label dan title.
+const rpShort = (v) => `${v < 0 ? '−' : ''}Rp ${formatRupiahCompact(Math.abs(Math.round(v)))}`;
+
+function Comparison({ hasData, prevName, avgNow, prevAvg, detail }) {
+  const avgText = <>Untung rata-rata <b className="tabular-nums" title={formatRupiah(Math.round(avgNow))}>{rpShort(avgNow)}</b> per hari</>;
   if (!hasData) {
-    return <p className="mt-4 text-sm text-white/95">Belum ada penjualan di {label} untuk dibandingkan.</p>;
+    return (
+      <p className="mt-4 text-sm text-white">
+        {avgText}. Belum ada penjualan di {prevName} untuk dibandingkan.
+      </p>
+    );
   }
+  const delta = Math.round(avgNow) - Math.round(prevAvg);
   const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus;
-  const word = delta > 0 ? 'Naik' : delta < 0 ? 'Turun' : 'Sama dengan';
-  const pctText = pct != null && delta !== 0
-    ? ` (${Math.abs(pct * 100).toLocaleString('id-ID', { maximumFractionDigits: 0 })}%)`
-    : '';
+  const word = delta > 0 ? `naik ${rpShort(delta)}` : delta < 0 ? `turun ${rpShort(-delta)}` : 'sama';
+  const full = `Untung rata-rata ${formatRupiah(Math.round(avgNow))} per hari, ${
+    delta > 0 ? 'naik' : delta < 0 ? 'turun' : 'sama dengan'} ${delta ? formatRupiah(Math.abs(delta)) : ''} dari ${prevName} (${formatRupiah(Math.round(prevAvg))} per hari), ${detail}.`;
   return (
-    <p className="mt-4">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25">
-        <Icon size={14} aria-hidden="true" />
-        <span className="tabular-nums">
-          {delta === 0 ? `${word} ${label}` : `${word} ${formatRupiah(Math.abs(delta))}${pctText} dari ${label}`}
+    <div className="mt-4">
+      <p className="text-sm text-white" aria-hidden="true">{avgText}</p>
+      <p className="mt-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25"
+          aria-hidden="true">
+          <Icon size={14} aria-hidden="true" />
+          <span className="tabular-nums">{delta === 0 ? `Sama dengan ${prevName}` : `${word[0].toUpperCase()}${word.slice(1)} dari ${prevName}`}</span>
         </span>
-      </span>
-    </p>
+        <span className="sr-only">{full}</span>
+      </p>
+      <p className="mt-1.5 text-xs text-white" aria-hidden="true">
+        {prevName}: <span className="tabular-nums">{rpShort(prevAvg)}</span> per hari · {detail}
+      </p>
+    </div>
+  );
+}
+
+// Grafik mini untung 14 hari terakhir. Dekoratif (grafik lengkap + tabelnya ada di bawah),
+// hanya di desktop, tempat kolom hijau punya ruang. Bar rugi digambar di bawah garis nol.
+function Sparkline({ values }) {
+  if (!values.some((v) => v !== 0)) return null;
+  const max = Math.max(...values.map(Math.abs), 1);
+  const hasLoss = values.some((v) => v < 0);
+  const H = 48;
+  const zero = hasLoss ? H / 2 : H;
+  return (
+    <div className="hidden xl:block" aria-hidden="true">
+      <p className="text-xs text-white">Untung {values.length} hari terakhir</p>
+      <svg viewBox={`0 0 ${values.length * 10} ${H}`} preserveAspectRatio="none" className="mt-2 h-12 w-full">
+        {values.map((v, i) => {
+          const h = Math.max(v === 0 ? 0 : 1.5, (Math.abs(v) / max) * (hasLoss ? H / 2 : H));
+          return (
+            <rect key={i} x={i * 10 + 1.5} width={7} rx={1.5} y={v >= 0 ? zero - h : zero} height={h}
+              fill={v >= 0 ? 'rgb(255 255 255 / 0.9)' : 'rgb(0 0 0 / 0.35)'} />
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

@@ -7,6 +7,10 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 // - Tab / Shift+Tab berputar di dalam dialog (focus trap);
 // - Esc menutup; halaman di belakang tidak ikut tergulir.
 // Pasang `ref` di panel dialog, beri panel role="dialog" aria-modal="true" aria-labelledby.
+// Dialog bisa bertumpuk (mis. konfirmasi "Buang isian?" di atas form): hanya dialog paling atas
+// yang menanggapi Esc dan Tab.
+const stack = [];
+
 export function useDialog(onClose) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
@@ -18,6 +22,7 @@ export function useDialog(onClose) {
     const opener = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    stack.push(panel);
 
     const items = () => [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
     // Isian pertama (bukan tombol tutup di header) mendapat fokus awal.
@@ -25,6 +30,7 @@ export function useDialog(onClose) {
     first?.focus({ preventScroll: true });
 
     const onKey = (e) => {
+      if (stack[stack.length - 1] !== panel) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         closeRef.current?.();
@@ -42,6 +48,7 @@ export function useDialog(onClose) {
 
     return () => {
       document.removeEventListener('keydown', onKey);
+      stack.splice(stack.indexOf(panel), 1);
       document.body.style.overflow = prevOverflow;
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };

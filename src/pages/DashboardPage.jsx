@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Plus, CheckCircle2, RefreshCw } from 'lucide-react';
 import {
@@ -10,7 +10,7 @@ import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
 import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
 import { formatRupiah, formatRupiahCompact } from '../utils/currency.js';
-import { formatShortDate, toLocalISODate } from '../utils/date.js';
+import { formatShortDate, toLocalISODate, sameDayPrevMonthCutoff } from '../utils/date.js';
 import { businessHealth, calculateProfitMargin } from '../utils/calculations.js';
 import { getWalletSummary } from '../services/walletService.js';
 import MonthPicker, { thisMonth, shiftMonth, periodOfMonth, monthLabel, monthName } from '../components/common/MonthPicker.jsx';
@@ -18,6 +18,8 @@ import { listSales, saleNetProfit, saleGrossRevenue } from '../services/salesSer
 import { listProducts } from '../services/productService.js';
 import { friendlyError } from '../services/errorMessage.js';
 import { useShortcut } from '../hooks/useShortcut.js';
+import { useCatalog } from '../hooks/useCatalog.js';
+import SaleForm from '../components/sales/SaleForm.jsx';
 
 const HEALTH = {
   sehat: { label: 'Sehat', tone: 'bg-profit/10 text-profit', desc: 'Margin ≥ 20%. Pertahankan!' },
@@ -44,14 +46,17 @@ export default function DashboardPage() {
   // State router dibersihkan agar refresh tidak menampilkannya lagi.
   const location = useLocation();
   const navigate = useNavigate();
-  const [justSaved] = useState(() => location.state?.saved ?? null);
+  // `at`: tiap simpan baru memasang ulang panel, jadi kilat (ub-flash) diputar lagi.
+  const [justSaved, setJustSaved] = useState(() =>
+    (location.state?.saved ? { ...location.state.saved, at: Date.now() } : null));
   useEffect(() => {
     if (location.state?.saved) navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const load = async () => {
-    setLoading(true);
+  // background = true: muat ulang diam-diam (setelah mencatat penjualan), tanpa skeleton.
+  const load = async ({ background = false } = {}) => {
+    if (!background) setLoading(true);
     setLoadError(null);
     try {
       const period = periodOfMonth(month);
@@ -80,9 +85,33 @@ export default function DashboardPage() {
     // id usaha, bukan objek: event auth tidak boleh memicu muat ulang (lihat mergeBusiness di AuthContext).
   }, [business?.id, month]);
 
+  // K6: Catat Penjualan dibuka sebagai modal di sini, tanpa pindah halaman. Produk & kanal dari
+  // cache bersama (dimuat duluan selama bulan berjalan, jadi modal terbuka seketika).
+  const catalog = useCatalog(business?.id, { enabled: isCurrentMonth });
+  const [showForm, setShowForm] = useState(false);
+  const session = useRef({ net: 0, count: 0 });
+  const openForm = () => {
+    // Cadangan: kalau katalog belum siap / kosong, pakai rute lama yang menangani semua kasus.
+    if (!catalog.ready || !catalog.products.length || !catalog.channels.length) {
+      navigate('/penjualan?baru=1');
+      return;
+    }
+    session.current = { net: 0, count: 0 };
+    setShowForm(true);
+  };
+  const closeForm = () => {
+    setShowForm(false);
+    if (session.current.count) setJustSaved({ ...session.current, at: Date.now() });
+  };
+  const onSaleSaved = ({ net: saleNet }, { again }) => {
+    session.current = { net: session.current.net + saleNet, count: session.current.count + 1 };
+    load({ background: true });
+    if (!again) closeForm();
+  };
+
   // Shortcut "N" = Catat Penjualan (hanya bulan berjalan, dan hanya kalau sudah ada produk).
-  useShortcut('n', () => navigate('/penjualan?baru=1'), {
-    enabled: isCurrentMonth && loadedOnce && !loading && !loadError && productCount !== 0,
+  useShortcut('n', openForm, {
+    enabled: isCurrentMonth && loadedOnce && !loading && !loadError && productCount !== 0 && !showForm,
   });
 
   // Muat pertama: kerangka penuh. Ganti bulan: header + pemilih bulan tetap, hanya isi yang berkerangka.
@@ -105,24 +134,47 @@ export default function DashboardPage() {
   // dengan SELURUH bulan lalu tidak adil (awal bulan hampir selalu "Turun"). Untuk bulan
   // berjalan, potong bulan lalu sampai tanggal yang sama (1–10 Nov vs 1–10 Des). Untuk bulan
   // yang sudah lewat, bandingkan bulan penuh vs bulan penuh.
-  let cmpPrevSales = prevSales;
-  let cmpLabel = monthName(prevMonth);
+  //
+  // Yang ditampilkan: untung RATA-RATA PER HARI (bahasa pemilik warung, dan tetap adil walau bulan
+  // berjalan baru 10 hari). Rentang setara jadi keterangan kecil. Kalau rentang setara kosong tapi
+  // bulan lalu punya data, pembandingnya rata-rata seluruh bulan lalu.
+  const sumNet = (rows) => rows.reduce((s, r) => s + saleNetProfit(r), 0);
+  const prevDays = new Date(...prevMonth.split('-').map(Number), 0).getDate();
+  const daysElapsed = isCurrentMonth ? new Date().getDate() : new Date(...month.split('-').map(Number), 0).getDate();
+  let cmpRows = prevSales;
+  let cmpDays = prevDays;
+  let rangeLabel = monthName(prevMonth);
   if (isCurrentMonth) {
-    const todayDay = new Date().getDate();
-    const [py, pm] = prevMonth.split('-').map(Number);
-    // Hari yang sama di bulan lalu; new Date(py, pm-1, day) otomatis dibatasi akhir bulan
-    // (mis. 31 Des dibandingkan 30 Nov, karena November tak punya tanggal 31).
-    const cutoff = toLocalISODate(new Date(py, pm - 1, todayDay));
-    cmpPrevSales = prevSales.filter((r) => r.transaction_date <= cutoff);
-    cmpLabel = `1–${Number(cutoff.slice(8))} ${monthName(prevMonth)}`;
+    // Hari yang sama di bulan lalu, dibatasi akhir bulan (31 Des -> 30 Nov). Lihat helper-nya.
+    const cutoff = sameDayPrevMonthCutoff(toLocalISODate(), prevMonth);
+    const sameRange = prevSales.filter((r) => r.transaction_date <= cutoff);
+    if (sameRange.length > 0) {
+      cmpRows = sameRange;
+      cmpDays = Number(cutoff.slice(8));
+      rangeLabel = `1–${cmpDays} ${monthName(prevMonth).slice(0, 3)}`;
+    }
   }
-  const prevNet = cmpPrevSales.reduce((s, r) => s + saleNetProfit(r), 0);
+  const avgNow = net / Math.max(1, daysElapsed);
+  const prevAvg = sumNet(cmpRows) / Math.max(1, cmpDays);
   const comparison = {
-    label: cmpLabel,
-    hasData: cmpPrevSales.length > 0,
-    delta: net - prevNet,
-    pct: cmpPrevSales.length > 0 && prevNet !== 0 ? (net - prevNet) / Math.abs(prevNet) : null,
+    hasData: cmpRows.length > 0,
+    prevName: monthName(prevMonth),
+    avgNow,
+    prevAvg,
+    // Keterangan rentang: "1–10 Des vs 1–10 Nov" (setara) atau "seluruh November" (cadangan).
+    detail: isCurrentMonth && cmpRows !== prevSales
+      ? `1–${daysElapsed} ${monthName(month).slice(0, 3)} vs ${rangeLabel}`
+      : `dibanding rata-rata seluruh ${monthName(prevMonth)}`,
   };
+
+  // Kanal penyumbang untung terbesar bulan ini (mengisi panel hijau dengan jawaban, bukan ruang kosong).
+  const byChannel = {};
+  for (const r of sales) {
+    const name = r.sales_channels?.name || 'Kanal';
+    byChannel[name] = (byChannel[name] || 0) + saleNetProfit(r);
+  }
+  const [topName, topNet] = Object.entries(byChannel).sort((a, b) => b[1] - a[1])[0] || [];
+  const topChannel = topName && topNet > 0 ? { name: topName, net: topNet } : null;
 
   // Tren untung harian sampai hari ini (bulan berjalan) atau akhir bulan (bulan lalu).
   // Hari tanpa penjualan = 0, supaya hari sepi terlihat, bukan hilang dari grafik.
@@ -168,14 +220,15 @@ export default function DashboardPage() {
         </div>
         {/* Aksi utama. Di HP diganti tombol menempel di bawah (lihat akhir halaman). */}
         {canAct ? (
-          <Link to={primary.to} className="ub-btn-primary hidden shrink-0 sm:inline-flex"
-            title={needsProduct ? undefined : 'Catat Penjualan (tombol N)'}
-            aria-keyshortcuts={needsProduct ? undefined : 'n'}>
-            {ctaContent}
-            {!needsProduct && (
-              <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-[11px] font-semibold leading-5 lg:inline">N</kbd>
-            )}
-          </Link>
+          needsProduct ? (
+            <Link to={primary.to} className="ub-btn-primary hidden shrink-0 sm:inline-flex">{ctaContent}</Link>
+          ) : (
+            <button type="button" onClick={openForm} className="ub-btn-primary hidden shrink-0 sm:inline-flex"
+              title="Catat Penjualan (tombol N)" aria-keyshortcuts="n" aria-haspopup="dialog">
+              {ctaContent}
+              <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 lg:inline">N</kbd>
+            </button>
+          )
         ) : (
           <span className="hidden shrink-0 text-right text-sm text-muted sm:block">
             Melihat {monthLabel(month)}.<br />
@@ -195,7 +248,8 @@ export default function DashboardPage() {
         <>
           {/* Awal bulan berjalan masih kosong: ringkasan bulan lalu tetap terlihat di atas langkah awal. */}
           {isCurrentMonth && prevSales.length > 0 && (
-            <PrevMonthSummary label={monthLabel(prevMonth)} net={prevNet} gross={prevGross}
+            <PrevMonthSummary label={monthLabel(prevMonth)} net={sumNet(prevSales)}
+              gross={prevSales.reduce((s, r) => s + saleGrossRevenue(r), 0)}
               count={prevSales.length} onOpen={() => setMonth(prevMonth)} />
           )}
           {isCurrentMonth ? (
@@ -211,9 +265,10 @@ export default function DashboardPage() {
       <>
 
       {/* Satu panel memimpin halaman: untung bersih bulan ini, lalu ke mana untung itu dibagi. */}
-      <Reveal>
-        <ProfitPanel net={net} gross={gross} margin={margin} summary={summary} business={business}
+      <Reveal soft>
+        <ProfitPanel key={justSaved?.at || 'panel'} net={net} gross={gross} margin={margin} summary={summary} business={business}
           justSaved={isCurrentMonth ? justSaved : null} comparison={comparison} monthTitle={monthName(month)}
+          topChannel={topChannel} spark={trendData.slice(-14).map((d) => d.untung)}
           canRecord={isCurrentMonth} />
       </Reveal>
 
@@ -231,11 +286,11 @@ export default function DashboardPage() {
 
       {/* Rincian kanal = temuan utama produk, diberi kolom lebih lebar dari grafik tren. */}
       <div className="grid gap-4 lg:grid-cols-5">
-        <Reveal className="lg:col-span-3"><ChannelBreakdown sales={sales} /></Reveal>
+        <Reveal soft className="lg:col-span-3"><ChannelBreakdown sales={sales} /></Reveal>
 
         {/* flex-col + flex-1: grafik mengisi tinggi kartu agar sejajar dengan kartu kanal di desktop. */}
-        <Reveal delay={120} className="ub-card flex flex-col p-5 lg:col-span-2">
-          <h2 className="text-base font-bold">Untung Harian</h2>
+        <Reveal soft delay={120} className="ub-card flex flex-col p-5 lg:col-span-2">
+          <h2 className="text-lg font-bold">Untung Harian</h2>
           <p className="text-xs text-muted">
             Bar = untung bersih per hari{isCurrentMonth ? ' sampai hari ini' : ''}. Hari tanpa penjualan = Rp 0. Omzet ada di keterangan saat bar disentuh.
           </p>
@@ -244,9 +299,9 @@ export default function DashboardPage() {
       </div>
 
       {/* Transaksi terbaru: angka hijau diberi label "untung" agar tidak dibaca sebagai omzet. */}
-      <Reveal className="ub-card p-5">
+      <Reveal soft className="ub-card p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">Transaksi Terbaru</h2>
+          <h2 className="text-lg font-bold">Transaksi Terbaru</h2>
           <Link to="/penjualan" className="text-sm font-semibold text-brand hover:underline">Lihat semua</Link>
         </div>
         <ul className="mt-3 divide-y divide-line">
@@ -277,13 +332,22 @@ export default function DashboardPage() {
       {/* HP: tombol aksi utama menempel di bawah, dalam jangkauan jempol. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
         {canAct ? (
-          <Link to={primary.to} className="ub-btn-primary w-full py-3">{ctaContent}</Link>
+          needsProduct ? (
+            <Link to={primary.to} className="ub-btn-primary w-full py-3">{ctaContent}</Link>
+          ) : (
+            <button type="button" onClick={openForm} className="ub-btn-primary w-full py-3" aria-haspopup="dialog">{ctaContent}</button>
+          )
         ) : (
           <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary w-full py-3">
             Kembali ke {monthLabel(thisMonth())}
           </button>
         )}
       </div>
+
+      {showForm && (
+        <SaleForm businessId={business.id} products={catalog.products} channels={catalog.channels}
+          onClose={closeForm} onSaved={onSaleSaved} />
+      )}
     </div>
   );
 }
