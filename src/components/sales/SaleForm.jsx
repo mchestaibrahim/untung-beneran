@@ -7,6 +7,7 @@ import { formatRupiah, formatPercent } from '../../utils/currency.js';
 import { calculateHPP, calculateChannelProfit } from '../../utils/calculations.js';
 import { validateQuantity } from '../../utils/validators.js';
 import { toLocalISODate } from '../../utils/date.js';
+import { topCombos } from '../../utils/combos.js';
 import { friendlyError } from '../../services/errorMessage.js';
 import { useDialog } from '../../hooks/useDialog.js';
 import { useGuardedClose } from '../../hooks/useGuardedClose.jsx';
@@ -24,7 +25,7 @@ const today = () => toLocalISODate();
 export const formatLongDate = (iso) => new Date(`${iso}T00:00:00`)
   .toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-export default function SaleForm({ businessId, products, channels, onClose, onSaved }) {
+export default function SaleForm({ businessId, products, channels, recentSales, onClose, onSaved }) {
   const toast = useToast();
   // Produk & kanal terakhir diingat per usaha: transaksi berikutnya biasanya sama.
   const last = readLastPick(businessId);
@@ -139,6 +140,31 @@ export default function SaleForm({ businessId, products, channels, onClose, onSa
           </button>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+          {/* H7: kombinasi produk + kanal yang paling sering dicatat, satu ketukan mengisi keduanya. */}
+          {(() => {
+            const combos = topCombos(recentSales)
+              .map((c) => ({ ...c, p: products.find((x) => x.id === c.productId), ch: channels.find((x) => x.id === c.channelId) }))
+              .filter((c) => c.p && c.ch);
+            if (!combos.length) return null;
+            return (
+              <div role="group" aria-labelledby="sale-combos-label">
+                <p id="sale-combos-label" className="ub-label">Sering dicatat</p>
+                <div className="flex flex-wrap gap-2">
+                  {combos.map((c) => {
+                    const active = productId === c.productId && channelId === c.channelId;
+                    return (
+                      <button key={`${c.productId}|${c.channelId}`} type="button" aria-pressed={active}
+                        onClick={() => { setProductId(c.productId); setChannelId(c.channelId); clearError('sale-product'); clearError('sale-channel'); }}
+                        className={`min-h-[44px] rounded-xl border border-dashed px-3 text-left text-sm transition-colors ${
+                          active ? 'border-ink bg-canvas font-semibold text-ink' : 'border-line bg-white text-ink hover:bg-canvas'}`}>
+                        {c.p.name} <span className="text-muted">· {c.ch.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
           <ChipGroup label="Produk" name="sale-product" value={productId} error={errors['sale-product']}
             onChange={(v) => { setProductId(v); clearError('sale-product'); }}
             options={products.map((p) => ({ value: p.id, label: p.name }))} />

@@ -370,7 +370,7 @@ export default function DashboardPage() {
 
       {showForm && (
         <SaleForm businessId={business.id} products={catalog.products} channels={catalog.channels}
-          onClose={closeForm} onSaved={onSaleSaved} />
+          recentSales={[...sales, ...prevSales]} onClose={closeForm} onSaved={onSaleSaved} />
       )}
     </div>
   );

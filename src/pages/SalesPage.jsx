@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Search, Receipt } from 'lucide-react';
+import { Plus, Trash2, Search, Receipt, Download } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { formatRupiah } from '../utils/currency.js';
+import { toCsv } from '../utils/csv.js';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import Money from '../components/common/Money.jsx';
 import SaleForm, { formatLongDate } from '../components/sales/SaleForm.jsx';
@@ -17,6 +18,29 @@ import { listChannels } from '../services/channelService.js';
 import { listSales, deleteSale, saleNetProfit, saleGrossRevenue } from '../services/salesService.js';
 
 const today = () => toLocalISODate();
+
+// H7: ekspor riwayat yang sedang tampil (ikut filter) sebagai CSV. Rincian biaya dari snapshot,
+// dengan rumus yang sama seperti saleNetProfit, jadi kolom Untung bersih = Omzet − semua biaya.
+function exportSalesCsv(sales, { from, to }) {
+  const n = (v) => Number(v) || 0;
+  const rows = [...sales].reverse().map((s) => {
+    const qty = n(s.quantity);
+    const price = n(s.selling_price_snapshot);
+    return [
+      s.transaction_date, s.products?.name || 'Produk', s.sales_channels?.name || '', qty, price,
+      saleGrossRevenue(s), n(s.hpp_snapshot) * qty, Math.round(n(s.commission_snapshot) * price) * qty,
+      n(s.packaging_cost_snapshot) * qty, n(s.seller_promotion_snapshot) * qty, saleNetProfit(s), s.notes || '',
+    ];
+  });
+  const csv = toCsv(['Tanggal', 'Produk', 'Kanal', 'Jumlah', 'Harga jual', 'Omzet', 'Modal bahan',
+    'Komisi', 'Kemasan', 'Promo', 'Untung bersih', 'Catatan'], rows);
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `penjualan-${from || 'awal'}_${to || today()}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 // Rentang cepat untuk filter riwayat. "Semua" = tanpa batas tanggal.
 const datePresets = () => {
   const now = new Date();
@@ -135,16 +159,22 @@ export default function SalesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Penjualan</h1>
           <p className="text-sm text-muted">Input cepat, untung langsung terhitung.</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => exportSalesCsv(sales, filters)} disabled={!sales.length}
+          className="ub-btn-secondary min-h-[44px]" title="Unduh riwayat yang sedang tampil (ikut filter)">
+          <Download size={18} aria-hidden="true" /> Unduh CSV
+        </button>
         <button type="button" onClick={openForm} disabled={!canRecord} className="ub-btn-primary min-h-[44px]"
           title="Catat Penjualan (tombol N)" aria-keyshortcuts="n">
           <Plus size={18} aria-hidden="true" /> Catat Penjualan
           <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 lg:inline">N</kbd>
         </button>
+        </div>
       </div>
 
       {(!products.length || !channels.length) && (
@@ -236,7 +266,7 @@ export default function SalesPage() {
 
       {showForm && (
         <SaleForm businessId={business.id} products={products} channels={channels}
-          onClose={finishForm} onSaved={onSaved} />
+          recentSales={sales} onClose={finishForm} onSaved={onSaved} />
       )}
 
       {pendingDelete && (
