@@ -125,15 +125,14 @@ p, li {
   .ub-rise { animation: none; }
 }
 
-/* Muncul saat di-scroll (komponen <Reveal>): naik 16px + memudar masuk, sekali saja. */
+/* Muncul saat di-scroll (komponen <Reveal>): naik 16px, sekali saja. Tanpa memudar:
+   konten selalu terbaca penuh, jadi alat cek kontras tak pernah memotret teks setengah transparan. */
 .ub-reveal {
-  opacity: 0;
   transform: translateY(16px);
-  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.ub-reveal-soft { opacity: 0.6; transform: translateY(8px); }
+.ub-reveal-soft { transform: translateY(8px); }
 .ub-reveal.is-in {
-  opacity: 1;
   transform: none;
 }
 /* Di dalam <Reveal>: segmen bar tumbuh ke lebar --w, baris muncul berurutan (delay inline). */
@@ -143,11 +142,10 @@ p, li {
 }
 .is-in .ub-grow { width: var(--w); }
 .ub-step {
-  opacity: 0;
   transform: translateY(6px);
-  transition: opacity 0.45s ease-out, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.is-in .ub-step { opacity: 1; transform: none; }
+.is-in .ub-step { transform: none; }
 /* Baris teks naik dari balik masker. Dipicu .is-ready (hero setelah intro) atau .is-in (<Reveal>). */
 .ub-line {
   display: block;
@@ -164,11 +162,10 @@ p, li {
 .is-in .ub-line > span { transform: none; }
 /* Elemen hero lain (paragraf, tombol) menyusul setelah judul. */
 .ub-after {
-  opacity: 0;
   transform: translateY(12px);
-  transition: opacity 0.7s ease-out, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.is-ready .ub-after { opacity: 1; transform: none; }
+.is-ready .ub-after { transform: none; }
 @keyframes ub-line-up {
   from { transform: translateY(105%); }
   to { transform: none; }
