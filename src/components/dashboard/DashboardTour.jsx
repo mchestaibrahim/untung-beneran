@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useFocusTrap } from '../../hooks/useFocusTrap.js';
 
 // H10: tur singkat 3 langkah di Ringkasan, sekali per usaha, bisa dilewati, bisa diulang dari Bantuan.
 // Bukan overlay penutup layar: kartu kecil di tepi atas/bawah (mana yang tidak menutupi target), dan bagian yang dijelaskan digulir ke tengah
@@ -30,9 +31,10 @@ export default function DashboardTour({ businessId, onDone }) {
 
   const finish = () => { markDone(businessId); onDone?.(); };
 
-  // L14: kartu menempel di tepi layar (atas atau bawah) yang paling sedikit menutupi target.
-  // Mis. tombol Catat yang menempel di bawah HP -> kartu pindah ke atas.
-  const cardRef = useRef(null);
+  // F9b: jebakan fokus + Esc + kembalikan fokus pakai hook bersama (sama seperti useDialog),
+  // bukan handler Tab/Esc sendiri. focusFirst 'container' = fokus ke kartu, bukan tombol pertama;
+  // tur non-modal, jadi hook ini TIDAK mengunci scroll body atau meng-inert halaman.
+  const cardRef = useFocusTrap(finish, { focusFirst: 'container', active: steps.length > 0 });
   const [edge, setEdge] = useState('bottom');
   useEffect(() => {
     if (!step) return undefined;
@@ -41,6 +43,7 @@ export default function DashboardTour({ businessId, onDone }) {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     el.classList.add('ub-tour-target');
+    // Tiap ganti langkah, fokuskan judul kartu (hook useFocusTrap fokus awal sekali saat mount).
     titleRef.current?.focus();
     const place = () => {
       const r = el.getBoundingClientRect();
@@ -67,34 +70,12 @@ export default function DashboardTour({ businessId, onDone }) {
     };
   }, [step]);
 
-  // F9: Esc menutup + focus-trap ringan. Tab tidak boleh bocor ke halaman hidup di belakang kartu;
-  // ia berputar di antara tombol tur saja. (Tur bukan modal penuh, jadi trap-nya ringan, bukan inert.)
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') { finish(); return; }
-      if (e.key !== 'Tab') return;
-      const card = cardRef.current;
-      if (!card) return;
-      const items = [...card.querySelectorAll('button:not(:disabled)')];
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (!card.contains(active)) { e.preventDefault(); first.focus(); return; }
-      if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   if (!step) return null;
   const last = i === steps.length - 1;
 
   return (
-    <div ref={cardRef} role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body"
-      className={`ub-pop fixed inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-ink p-4 text-white shadow-card-lg ${
+    <div ref={cardRef} role="dialog" aria-modal="false" tabIndex={-1} aria-labelledby="tour-title" aria-describedby="tour-body"
+      className={`ub-pop fixed inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-ink p-4 text-white shadow-card-lg focus:outline-none ${
         edge === 'top' ? 'top-3' : 'bottom-24 sm:bottom-6'}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
