@@ -108,12 +108,18 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Pita diam: kanal yang dihitung + tesisnya. Tidak bergerak, supaya bisa dibaca sekali lihat. */}
-        <section aria-label="Kanal yang dihitung" className="border-y border-ink bg-ink text-white">
-          <ul className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-4 text-lg font-extrabold tracking-[-0.02em] sm:gap-x-10 sm:px-6 sm:py-5 sm:text-2xl">
-            {['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee'].map((k) => <li key={k}>{k}</li>)}
-            <li className="text-brand-light">Omzet ≠ untung</li>
-          </ul>
+        {/* Pita teks berjalan (marquee): kanal yang dihitung + tesisnya, bergulir terus ke kiri.
+            Dua salinan bersebelahan supaya sambungannya mulus; salinan kedua aria-hidden agar
+            pembaca layar membaca daftar sekali saja. Berhenti saat "kurangi animasi". */}
+        <section aria-label="Kanal yang dihitung" className="overflow-hidden border-y border-ink bg-ink py-4 text-white sm:py-5">
+          <div className="ub-marquee flex w-max items-center gap-x-6 text-lg font-extrabold tracking-[-0.02em] sm:gap-x-10 sm:text-2xl">
+            {[0, 1].map((copy) => (
+              <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center gap-x-6 pl-6 sm:gap-x-10 sm:pl-10">
+                {['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee'].map((k) => <li key={k}>{k}</li>)}
+                <li className="text-brand-light">Omzet ≠ untung</li>
+              </ul>
+            ))}
+          </div>
         </section>
 
         {/* Tesis dalam satu kalimat besar, lalu penyebabnya sebagai daftar bernomor. */}
