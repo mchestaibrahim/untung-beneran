@@ -16,13 +16,14 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function doLogin(em, pw) {
+  async function doLogin(em, pw, next) {
     setBusy(true);
     setError('');
     try {
       await login(em, pw);
       const biz = await getBusiness();
-      navigate(biz ? '/dashboard' : '/onboarding');
+      // F-demo: hormati ?next=<rute> (mis. dari /dashboard?demo=1) bila usaha sudah ada.
+      navigate(biz ? (next || '/dashboard') : '/onboarding');
     } catch (e) {
       setError(friendlyAuthError(e));
     } finally {
@@ -35,9 +36,10 @@ export default function LoginPage() {
     doLogin(email, password);
   };
 
-  const onDemo = () => {
+  const onDemo = (next) => {
     toast.success('Masuk sebagai akun demo…');
-    doLogin(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
+    const safeNext = typeof next === 'string' && next.startsWith('/') ? next : undefined;
+    doLogin(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password, safeNext);
   };
 
   // Unduh kerangka aplikasi & Ringkasan selagi pengguna mengisi form, supaya setelah
@@ -54,7 +56,8 @@ export default function LoginPage() {
   useEffect(() => {
     if (params.get('demo') === '1' && !demoStarted.current) {
       demoStarted.current = true;
-      onDemo();
+      // F-demo: ?next=<rute> (dari ProtectedRoute saat membuka /dashboard?demo=1 tanpa sesi).
+      onDemo(params.get('next') || undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -82,7 +85,7 @@ export default function LoginPage() {
         <span className="h-px flex-1 bg-line" aria-hidden="true" /> atau <span className="h-px flex-1 bg-line" aria-hidden="true" />
       </div>
 
-      <button type="button" onClick={onDemo} disabled={busy} className="ub-btn-secondary min-h-[48px] w-full">
+      <button type="button" onClick={() => onDemo()} disabled={busy} className="ub-btn-secondary min-h-[48px] w-full">
         <PlayCircle size={18} aria-hidden="true" /> Coba Akun Demo (tanpa daftar)
       </button>
 

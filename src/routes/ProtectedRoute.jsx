@@ -13,6 +13,11 @@ export default function ProtectedRoute({ children, requireBusiness = true }) {
   const { session, business, loading } = useAuth();
   const location = useLocation();
 
+  // F-demo: membuka rute app dengan ?demo=1 tanpa sesi (mis. detector / juri yang memuat
+  // /dashboard?demo=1 langsung) teruskan ke /masuk?demo=1&next=<rute>, supaya login demo
+  // berjalan otomatis lalu mendarat di rute yang diminta — bukan buntu di layar login.
+  const wantsDemo = new URLSearchParams(location.search).get('demo') === '1';
+
   if (loading) {
     // Halaman bersidebar: tampilkan kerangka aplikasi, bukan spinner di layar kosong.
     if (requireBusiness) return <AppShellSkeleton pathname={location.pathname} />;
@@ -24,6 +29,10 @@ export default function ProtectedRoute({ children, requireBusiness = true }) {
   }
 
   if (!session) {
+    if (wantsDemo) {
+      const next = encodeURIComponent(location.pathname);
+      return <Navigate to={`/masuk?demo=1&next=${next}`} replace />;
+    }
     return <Navigate to="/masuk" state={{ from: location }} replace />;
   }
 
