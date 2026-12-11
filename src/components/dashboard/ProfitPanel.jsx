@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown } from 'lucide-react';
+import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown, HelpCircle } from 'lucide-react';
 import SalaryStateNote, { salaryStateOf } from './SalaryStateNote.jsx';
 import CalcExplainer from '../common/CalcExplainer.jsx';
 import { formatRupiah, formatPercent, formatRupiahCompact, formatRupiahCompactLabel } from '../../utils/currency.js';
@@ -131,7 +131,14 @@ export default function ProfitPanel({
           satu region berisi ~12 potongan data; kiri = "untung bersih", kanan = "Gaji Aman". */}
       <section aria-labelledby="salary-title" data-tour="salary" data-tour-inset="" className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
         <div>
-          <h2 id="salary-title" className="text-sm font-bold tracking-normal text-ink">Gaji Aman</h2>
+          {/* F-help: "?" kontekstual ke penjelasan Gaji Aman di Bantuan (anchor help-terms). */}
+          <h2 id="salary-title" className="flex items-center gap-1.5 text-sm font-bold tracking-normal text-ink">
+            Gaji Aman
+            <Link to="/bantuan#help-terms" aria-label="Apa itu Gaji Aman? Buka penjelasan di Bantuan"
+              className="-my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-brand">
+              <HelpCircle size={16} aria-hidden="true" />
+            </Link>
+          </h2>
           <p className="text-xs text-muted">masih boleh kamu ambil {monthTitle ? `di ${monthTitle}` : 'bulan ini'}</p>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink"

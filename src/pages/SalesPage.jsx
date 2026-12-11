@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil, SlidersHorizontal } from 'lucide-react';
+import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil, SlidersHorizontal, CheckSquare } from 'lucide-react';
 import RowMenu from '../components/common/RowMenu.jsx';
 import { scheduleDelete, extendDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import { keepaliveDelete } from '../services/keepaliveDelete.js';
@@ -172,6 +172,24 @@ export default function SalesPage() {
   // H3: ubah transaksi yang sudah tercatat, tanpa hapus lalu catat ulang.
   const [editing, setEditing] = useState(null);
 
+  // F7c: hapus-massal untuk mengimbangi rekap-massal. Pilih beberapa baris, lalu hapus sekaligus.
+  // Tiap item lewat removeSale yang sama (deferred-delete + undo), jadi toast-nya otomatis tergabung
+  // jadi "N transaksi akan terhapus" dengan satu Urungkan untuk semuanya.
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const toggleSelect = (id) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const exitSelect = () => { setSelectMode(false); setSelected(new Set()); };
+  const removeSelected = () => {
+    const ids = new Set(selected);
+    sales.filter((s) => ids.has(s.id)).forEach((s) => removeSale(s));
+    exitSelect();
+  };
+  // Baris yang menunggu dihapus hilang dari `sales`, jadi id terpilih yang sudah tak ada dibersihkan.
+  useEffect(() => {
+    setSelected((s) => new Set([...s].filter((id) => sales.some((x) => x.id === id))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sales]);
+
   const canRecord = products.length > 0 && channels.length > 0;
   const [showBulk, setShowBulk] = useState(false);
   const openForm = () => { session.current = { net: 0, count: 0 }; setShowForm(true); };
@@ -217,6 +235,12 @@ export default function SalesPage() {
         <button type="button" onClick={() => exportSalesCsv(sales, filters)} disabled={!sales.length}
           className="ub-btn-secondary min-h-[44px]" title="Unduh riwayat yang sedang tampil (ikut filter)">
           <Download size={18} aria-hidden="true" /> Unduh CSV
+        </button>
+        {/* F7c: masuk mode pilih untuk hapus beberapa transaksi sekaligus. */}
+        <button type="button" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} disabled={!sales.length}
+          className="ub-btn-secondary min-h-[44px]" aria-pressed={selectMode}
+          title="Pilih beberapa transaksi untuk dihapus sekaligus">
+          <CheckSquare size={18} aria-hidden="true" /> {selectMode ? 'Batal pilih' : 'Pilih'}
         </button>
         <button type="button" onClick={openForm} disabled={!canRecord} className="ub-btn-primary hidden min-h-[44px] sm:inline-flex"
           title="Catat Penjualan (tombol N)" aria-keyshortcuts="n">
@@ -312,6 +336,13 @@ export default function SalesPage() {
                   const untung = saleNetProfit(s);
                   return (
                     <div key={s.id} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2">
+                      {selectMode && (
+                        <label className="flex h-11 w-11 shrink-0 items-center justify-center -ml-2">
+                          <input type="checkbox" className="h-5 w-5 accent-brand" checked={selected.has(s.id)}
+                            onChange={() => toggleSelect(s.id)}
+                            aria-label={`Pilih transaksi ${s.products?.name || 'produk'} × ${s.quantity}`} />
+                        </label>
+                      )}
                       <div className="min-w-0">
                         <p className="line-clamp-2 font-medium">{s.products?.name || 'Produk'} × {s.quantity}</p>
                         <p className="text-xs text-muted">{s.sales_channels?.name} · omzet <span className="tabular-nums">{formatRupiah(saleGrossRevenue(s))}</span></p>
@@ -324,12 +355,15 @@ export default function SalesPage() {
                           <Money value={untung} signed className="block font-semibold" />
                         </span>
                         {/* L1: Ubah + Hapus dalam satu menu "⋯". Produk/kanal yang sudah dihapus tidak
-                            bisa dipilih lagi, jadi transaksinya hanya bisa dihapus. */}
+                            bisa dipilih lagi, jadi transaksinya hanya bisa dihapus. Di mode pilih,
+                            aksi per-baris disembunyikan supaya tidak campur dengan hapus-massal. */}
+                        {!selectMode && (
                         <RowMenu label={`Aksi transaksi ${s.products?.name || 'produk'} × ${s.quantity}`} items={[
                           ...(products.some((p) => p.id === s.product_id) && channels.some((c) => c.id === s.sales_channel_id)
                             ? [{ label: 'Ubah', icon: Pencil, onSelect: () => setEditing(s) }] : []),
                           { label: 'Hapus', icon: Trash2, danger: true, onSelect: () => removeSale(s) },
                         ]} />
+                        )}
                       </div>
                     </div>
                   );
@@ -345,8 +379,22 @@ export default function SalesPage() {
         </div>
       )}
 
+      {/* F7c: bilah hapus-massal menempel di bawah selama mode pilih (menimpa tombol Catat). */}
+      {selectMode && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+          <span className="text-sm font-medium text-ink" aria-live="polite">{selected.size} dipilih</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={exitSelect} className="ub-btn-ghost min-h-[44px]">Batal</button>
+            <button type="button" onClick={removeSelected} disabled={selected.size === 0}
+              className="ub-btn-ghost min-h-[44px] text-loss hover:bg-loss/10 disabled:opacity-40">
+              <Trash2 size={18} aria-hidden="true" /> Hapus {selected.size || ''}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* L1: HP: tombol aksi utama menempel di bawah, sama seperti di Ringkasan. */}
-      {canRecord && (
+      {canRecord && !selectMode && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
           <button type="button" onClick={openForm} className="ub-btn-primary w-full py-3" aria-haspopup="dialog">
             <Plus size={18} aria-hidden="true" /> Catat Penjualan

@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { PlayCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import CalcExplainer from '../components/common/CalcExplainer.jsx';
@@ -40,6 +41,17 @@ const FAQ = [
 export default function HelpPage() {
   const { business } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // F-help: dibuka lewat "?" di Ringkasan (mis. /bantuan#help-terms) -> gulir ke bagiannya.
+  useEffect(() => {
+    const id = location.hash.replace('#', '');
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  }, [location.hash]);
   const net = calculateChannelProfit(EXAMPLE);
   const commission = Math.round(EXAMPLE.sellingPrice * EXAMPLE.commissionRate);
   const rows = [
