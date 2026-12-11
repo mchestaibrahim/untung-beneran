@@ -8,7 +8,11 @@ export default function ParallaxImage({
   src, srcSet, sizes = '100vw', alt, width, height, className = '', imgClassName = '', speed = 0.06, priority = false,
   active = true, // false: tahan tirai (mis. menunggu layar pembuka selesai)
 }) {
-  const [wrapRef, inView] = useInView({ rootMargin: '0px 0px -5% 0px' });
+  const [wrapRef, inViewRaw] = useInView({ rootMargin: '0px 0px -5% 0px' });
+  // F5: foto hero (priority) ada di atas fold dan pasti terlihat. Jangan tunggu IntersectionObserver
+  // untuk membuka tirainya — kalau IO belum sempat memicu (mis. tangkapan tanpa scroll, atau fokus
+  // berpindah), fotonya tampil kosong. Begitu `active`, hero langsung dianggap terlihat.
+  const inView = inViewRaw || (priority && active);
   const imgRef = useRef(null);
 
   useEffect(() => {

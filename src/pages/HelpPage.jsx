@@ -70,7 +70,8 @@ export default function HelpPage() {
           {TERMS.map(([t, d]) => (
             <div key={t} className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
               <dt className="font-semibold text-ink">{t}</dt>
-              <dd className="text-sm text-muted">{d}</dd>
+              {/* F16: text-wrap pretty menghindari baris tunggal "yatim" saat teks reflow. */}
+              <dd className="text-sm text-muted [text-wrap:pretty]">{d}</dd>
             </div>
           ))}
         </dl>
@@ -114,7 +115,7 @@ export default function HelpPage() {
                 {q}
                 <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-45">+</span>
               </summary>
-              <p className="pb-3 text-sm text-muted">{a}</p>
+              <p className="pb-3 text-sm text-muted [text-wrap:pretty]">{a}</p>
             </details>
           ))}
         </div>

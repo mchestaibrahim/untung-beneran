@@ -64,6 +64,10 @@ export function ToastProvider({ children }) {
   };
 
   const byType = (pred) => toasts.filter(pred).map((t) => <ToastItem key={t.id} t={t} onClose={remove} />);
+  // F12: toast urungkan dari grup berbeda (mis. produk + kanal) bisa menumpuk ke zona jempol tombol
+  // lengket. Render hanya 2 terbaru; selebihnya tetap aktif (bisa diurungkan sampai timernya habis),
+  // hanya tidak ikut ditumpuk ke bawah menutupi tombol utama.
+  const undoToasts = toasts.filter((t) => t.type === 'undo').slice(-2).map((t) => <ToastItem key={t.id} t={t} onClose={remove} />);
 
   return (
     <ToastContext.Provider value={api}>
@@ -79,8 +83,8 @@ export function ToastProvider({ children }) {
           {byType((t) => t.type === 'success')}
         </div>
         <div role="status" aria-live="polite"
-          className="fixed inset-x-4 bottom-24 flex flex-col items-center gap-2 sm:static sm:inset-auto sm:w-full sm:items-end">
-          {byType((t) => t.type === 'undo')}
+          className="fixed inset-x-4 bottom-28 flex flex-col items-center gap-2 sm:static sm:inset-auto sm:bottom-auto sm:w-full sm:items-end">
+          {undoToasts}
         </div>
       </div>
     </ToastContext.Provider>

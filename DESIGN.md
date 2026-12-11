@@ -279,3 +279,35 @@ focus ring (`brand`). Angka tabular pakai `tnum`+`lnum`.
 - State jujur: error muat ≠ Rp0; empty state per tahap; skeleton, bukan spinner
   layar penuh.
 - Chart pakai warna dari token (CSS var), bukan hex hardcode di JSX.
+
+## Putaran 7 (dari kritik 29/40: 16 temuan ditutup)
+
+- **Angka persen koma-aware (F13).** `parseDecimal` di `src/utils/validators.js` menerima koma
+  desimal Indonesia ("12,5" → 12.5) dan mengembalikan NaN untuk input bukan-angka. Dipakai
+  `clampShare`, `validatePercentInput`, `validateWalletAllocation`, dan `toRatio` di Pengaturan,
+  jadi persen gaji/cadangan tidak pernah menol-kan ketikan secara diam-diam. Input bukan-angka
+  dipertahankan apa adanya lalu ditolak dengan pesan saat Simpan, bukan dipaksa jadi 0.
+- **Pengaturan jujur soal simpan (F3).** Subjudul tidak lagi mengklaim "langsung tersimpan":
+  tiap bagian butuh tombol Simpan. Badge "Belum disimpan" muncul di bagian yang berubah, dan
+  `beforeunload` mencegah refresh/tutup tab saat ada edit tertunda. (Navigasi sidebar internal
+  tidak dicegat karena app pakai `BrowserRouter`, bukan data router.)
+- **Rekap harian atomik, dijelaskan di muka (F10).** Baris kecil di dekat tombol Simpan
+  menyatakan "semua baris disimpan sekaligus; kalau gagal tidak ada yang tersimpan sebagian".
+  Isian memang sudah bertahan setelah gagal.
+- **ProfitPanel = dua region berjudul (F7).** Kolom kiri `aria-labelledby="profit-title"`
+  ("untung bersih"), kolom kanan `<section aria-labelledby="salary-title">` ("Gaji Aman"),
+  jadi panel tidak terbaca sebagai satu region berisi belasan potongan data.
+- **Hierarki heading tidak melompat (F14).** Produk & Kanal menambah `<h2>` seksi (sr-only)
+  sebelum kartu ber-`h3`, jadi urutannya h1 → h2 → h3 saat ada data, bukan h1 → h3.
+- **Tur (F2/F9/F15).** Kemunculan tur ditunda ~3,8 dtk setelah mount supaya toast+banner login
+  tidak bertabrakan dengan kartu langkah 1. Kartu tur punya focus-trap ringan (Tab berputar di
+  tombol tur, tidak bocor ke halaman). Posisi kartu diukur beberapa kali agar tidak menutupi
+  targetnya sendiri saat login di 360×800.
+- **Preloader bisa dilewati (F4).** Tombol "Lewati", tap layar, atau Esc mempercepat selesai.
+- **"Sering dicatat" konsisten (F8).** Saran di form selalu dari riwayat penuh tak terfilter,
+  baik dibuka dari Ringkasan maupun Penjualan (sebelumnya Penjualan memakai daftar terfilter).
+- **Minor:** hint shortcut `N` tampil sejak `sm:` (F6); tombol lengket HP menjelaskan "Kamu
+  sedang melihat [bulan]" sebelum berganti jadi "Kembali ke …" (F11); maksimal 2 toast urungkan
+  dirender dan dinaikkan dari tombol lengket (F12); foto hero (`priority`) tidak menunggu
+  IntersectionObserver untuk membuka tirainya (F5); paragraf Bantuan pakai `text-wrap: pretty`
+  untuk menghindari baris yatim (F16).

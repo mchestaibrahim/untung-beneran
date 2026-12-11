@@ -291,7 +291,9 @@ export default function DashboardPage() {
             <button type="button" onClick={openForm} data-tour="record" className="ub-btn-primary hidden shrink-0 sm:inline-flex"
               title="Catat Penjualan (tombol N)" aria-keyshortcuts="n" aria-haspopup="dialog">
               {ctaContent}
-              <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 lg:inline">N</kbd>
+              {/* F6: hint shortcut tampil sejak sm: (tombolnya juga sm:), bukan baru di lg:, agar
+                  pengguna desktop berjendela sempit tetap menemukan sinyal tercepat di aplikasi. */}
+              <kbd aria-hidden="true" className="ml-1 hidden rounded border border-white/40 px-1.5 text-xs font-semibold leading-5 sm:inline">N</kbd>
             </button>
           )
         ) : (
@@ -401,9 +403,14 @@ export default function DashboardPage() {
             <button type="button" onClick={openForm} data-tour="record" className="ub-btn-primary w-full py-3" aria-haspopup="dialog">{ctaContent}</button>
           )
         ) : (
-          <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary w-full py-3">
-            Kembali ke {monthLabel(thisMonth())}
-          </button>
+          // F11: beri alasan tombol berganti fungsi — di HP konteks "Melihat [bulan]" tidak terlihat
+          // (hanya ada di versi desktop), jadi tombolnya seperti berganti tanpa sebab.
+          <>
+            <p className="mb-1.5 text-center text-xs text-muted">Kamu sedang melihat {monthLabel(month)}.</p>
+            <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary w-full py-3">
+              Kembali ke {monthLabel(thisMonth())}
+            </button>
+          </>
         )}
       </div>
 
