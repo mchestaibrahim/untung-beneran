@@ -164,10 +164,16 @@ export default function ProfitPanel({
         </div>
 
         {allocNet > 0 && (
-          <div>
-            <h3 className="text-lg font-bold leading-snug">
-              Pembagian untung <span className="font-semibold text-muted tabular-nums">{formatRupiah(allocNet)}</span>
-            </h3>
+          // F7b: pembagian untung (bar + legenda + rincian) dibungkus satu accordion tertutup default,
+          // supaya kolom Gaji Aman default ≤4 unit (angka+CTA, bar gaji, catatan, baris pembagian ini).
+          // Detail muncul saat diklik — progressive disclosure, bukan semua terbuka sekaligus.
+          <details className="group/alloc">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2">
+              <h3 className="text-lg font-bold leading-snug">
+                Pembagian untung <span className="font-semibold text-muted tabular-nums">{formatRupiah(allocNet)}</span>
+              </h3>
+              <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/alloc:rotate-180" />
+            </summary>
             {/* Lebar segmen sebanding nilainya (flex-grow); segmen bukan nol minimal 6px agar tetap terlihat. */}
             <div
               className="ub-bar-in mt-3 flex h-3 gap-0.5 overflow-hidden rounded"
@@ -217,7 +223,7 @@ export default function ProfitPanel({
               </dl>
               <CalcExplainer reservePct={reservePct} salaryPct={salaryPct} className="border-t border-line pt-3 pb-3.5" />
             </details>
-          </div>
+          </details>
         )}
       </section>
     </section>
