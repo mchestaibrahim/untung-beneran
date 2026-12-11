@@ -1,22 +1,12 @@
 import { useEffect, useState } from 'react';
 
-const SEEN_KEY = 'ub:intro-seen';
-
-// L16: sesi supabase-js tersimpan di localStorage dengan kunci "sb-<proyek>-auth-token". Dibaca
-// langsung (sinkron), karena status login dari AuthContext baru ada setelah Supabase dimuat.
-function hasStoredSession() {
-  try {
-    return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'));
-  } catch { return false; }
-}
-
-// Tampil hanya sekali per sesi, hanya untuk pengunjung yang belum login, dan tidak sama sekali
-// untuk pengguna "kurangi animasi".
+// Tampil tiap kali app dibuka (permintaan pemilik), termasuk saat sudah login dan tiap refresh.
+// Satu-satunya pengecualian: pengguna "kurangi animasi" (reduced-motion) — itu aksesibilitas wajib,
+// bukan sekadar preferensi tampilan, jadi tetap dilewati supaya tidak memicu mabuk gerak.
 export function shouldShowIntro() {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if (hasStoredSession()) return false;
-  try { return sessionStorage.getItem(SEEN_KEY) !== '1'; } catch { return false; }
+  return true;
 }
 
 // Layar pembuka landing: merek naik dari balik masker, persen menghitung ke 100,
@@ -33,7 +23,6 @@ export default function Preloader({ onDone }) {
     skippedRef.done = true;
     setCount(100);
     setLeaving(true);
-    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* mode privat */ }
     window.setTimeout(onDone, 350);
   };
 
@@ -50,7 +39,6 @@ export default function Preloader({ onDone }) {
         raf = requestAnimationFrame(tick);
       } else {
         setLeaving(true);
-        try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* mode privat */ }
         doneTimer = window.setTimeout(onDone, 850);
       }
     };

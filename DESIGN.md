@@ -311,3 +311,18 @@ focus ring (`brand`). Angka tabular pakai `tnum`+`lnum`.
   dirender dan dinaikkan dari tombol lengket (F12); foto hero (`priority`) tidak menunggu
   IntersectionObserver untuk membuka tirainya (F5); paragraf Bantuan pakai `text-wrap: pretty`
   untuk menghindari baris yatim (F16).
+
+## Pembuka & animasi (permintaan pemilik, membalik F4/L16)
+
+Pemilik ingin rasa "cinematic" seperti charlesleclerc.com: layar pembuka tiap kali app dibuka,
+lalu banyak elemen masuk beranimasi.
+- **Preloader tampil tiap buka app**, termasuk saat sudah login dan tiap refresh. `shouldShowIntro`
+  tidak lagi mengecek sesi login atau `sessionStorage` "sudah pernah". Ini sengaja membalik L16
+  (dulu hanya tamu pertama) dan F4 (hanya sekali per sesi). Tombol "Lewati" tetap ada.
+- **Animasi masuk kembali memakai fade + geser** (`.ub-reveal`, `.ub-reveal-soft`, `.ub-step`,
+  `.ub-after`): elemen mulai transparan lalu fade naik ke posisi. Ini membalik perubahan sebelumnya
+  yang membuang fade demi menghindari Lighthouse menangkap teks setengah transparan. Konsekuensi:
+  skor Lighthouse Accessibility di Landing bisa kembali turun ke ~96 (bukan 100) karena alat memotret
+  elemen mid-fade; ini trade-off yang pemilik pilih demi rasa visual.
+- **Reduced-motion tetap dihormati** (`prefers-reduced-motion: reduce`): preloader dilewati dan semua
+  animasi dimatikan. Ini aksesibilitas wajib, bukan preferensi tampilan, jadi tidak ikut dibalik.
