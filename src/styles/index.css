@@ -179,7 +179,7 @@ p, li {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-.ub-marquee { animation: ub-marquee 22s linear infinite; }
+.ub-marquee { animation: ub-marquee 15s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .ub-marquee { animation: none; }
 }

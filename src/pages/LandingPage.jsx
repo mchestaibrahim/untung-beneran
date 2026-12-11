@@ -112,11 +112,15 @@ export default function LandingPage() {
             Dua salinan bersebelahan supaya sambungannya mulus; salinan kedua aria-hidden agar
             pembaca layar membaca daftar sekali saja. Berhenti saat "kurangi animasi". */}
         <section aria-label="Kanal yang dihitung" className="overflow-hidden border-y border-ink bg-ink py-4 text-white sm:py-5">
-          <div className="ub-marquee flex w-max items-center gap-x-6 text-lg font-extrabold tracking-[-0.02em] sm:gap-x-10 sm:text-2xl">
+          {/* Jarak seragam: tiap item diberi padding kiri yang sama (pl-6/pl-10), bukan gap di
+              pembungkus — supaya jarak di sambungan antar-salinan sama dengan jarak antar-item. */}
+          <div className="ub-marquee flex w-max items-center text-lg font-extrabold tracking-[-0.02em] sm:text-2xl">
             {[0, 1].map((copy) => (
-              <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center gap-x-6 pl-6 sm:gap-x-10 sm:pl-10">
-                {['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee'].map((k) => <li key={k}>{k}</li>)}
-                <li className="text-brand-light">Omzet ≠ untung</li>
+              <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
+                {['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee'].map((k) => (
+                  <li key={k} className="pl-6 sm:pl-10">{k}</li>
+                ))}
+                <li className="pl-6 text-brand-light sm:pl-10">Omzet ≠ untung</li>
               </ul>
             ))}
           </div>
