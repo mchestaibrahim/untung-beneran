@@ -148,7 +148,7 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 
 | Komponen | Pakai untuk |
 |---|---|
-| `Reveal` / `useInView` | Kartu naik halus saat di-scroll ke layar (sekali). `delay` untuk urutan. `soft` (semua halaman aplikasi): mulai dari opacity 0,6 dan terpicu 15% sebelum masuk layar, jadi scroll cepat tidak menampilkan kanvas kosong. Landing memakai versi penuh. |
+| `Reveal` / `useInView` | Kartu naik halus saat di-scroll ke layar (sekali). `delay` untuk urutan. `soft` (semua halaman aplikasi): hanya geser, tanpa memudar, jadi angka langsung terbaca. Landing memakai versi penuh (fade + geser). |
 | `RupiahInput` | Semua input uang: tampil `15.000`, nilai tetap integer. Kursor dijaga. |
 | `FieldError` + `errorProps` + `focusFirstError` | Validasi inline di bawah field (`aria-invalid`, `aria-describedby`), fokus ke error pertama. |
 | `LoadError` | Gagal muat: pesan + "Coba lagi". Jangan pernah tampilkan Rp0/daftar kosong. |
@@ -157,11 +157,11 @@ varian gelap (sama dengan `text-*-strong`). Isian (`bg-*`) memakai nada terang.
 | `ConfirmDialog` | Pengganti `confirm()` (hapus penjualan/produk/kanal). `role="alertdialog"`, fokus awal di Batal. |
 | `SalaryStateNote` | Kondisi Gaji Aman hampir habis (< 10% jatah) / habis / belum ada untung: **baris dengan garis kiri** (kuning = peringatan, netral = belum ada untung), bukan kotak kedua di dalam kartu, + ajakan catat penjualan (bulan berjalan saja). Dipakai Ringkasan & Dompet. |
 | `SaleForm` (`components/sales/`) | Satu form Catat Penjualan untuk halaman Penjualan **dan** modal langsung di Ringkasan (tombol, sticky HP, shortcut N). Setelah simpan dari Ringkasan: data dimuat ulang di latar (tanpa skeleton), panel memutar kilat + chip "+Rp X dari penjualan barusan". `/penjualan?baru=1` tetap jalan untuk tautan lama. |
-| `BulkSaleForm` (`components/sales/`) | "Rekap harian" di halaman Penjualan: satu tanggal, tab kanal, stepper jumlah (min 0) per produk; isian disimpan per produk × kanal, jadi pindah tab tidak menghapusnya. Simpan = `createSale` per baris berurutan ("Menyimpan 3/7…"). Gagal di tengah: baris yang tersimpan keluar dari form, sisanya tetap untuk dicoba lagi. |
+| `BulkSaleForm` (`components/sales/`) | "Rekap harian" di halaman Penjualan: satu tanggal, tab kanal, stepper jumlah (min 0) per produk; isian disimpan per produk × kanal, jadi pindah tab tidak menghapusnya. Simpan = satu RPC (`createSalesBatch`), semua baris atau tidak sama sekali. |
 | `CalcExplainer` (`components/common/`) | Satu-satunya sumber rumus "cara hitung" (untung bersih, HPP, cadangan, jatah gaji, Gaji Aman, sisa untuk usaha). Dipakai di Ringkasan ("Rincian & cara hitung"), Dompet ("Cara hitung"), dan Bantuan. Ubah rumus di sini saja. |
 | `DashboardTour` (`components/dashboard/`) | Tur 3 langkah (untung bersih → Gaji Aman → Catat Penjualan), sekali per usaha (`localStorage`), bisa dilewati/Esc, bisa diulang dari Bantuan. Kartu kecil di bawah, bukan overlay; target lewat `data-tour`, diberi cincin dua warna `.ub-tour-target` (`data-tour-inset` untuk kolom di dalam kartu). Langkah tanpa target dilewati. |
 | `HelpPage` (`/bantuan`) | Arti tiap angka, contoh hitungan (`data/example.js`, sama dengan Landing, dihitung rumus aplikasi), cara hitung, FAQ komisi. Tidak menulis angka komisi resmi aplikasi karena bisa berubah. |
-| Hapus + Urungkan (`services/deferredDelete.js`) | Penjualan, produk, kanal: baris langsung hilang, toast "… dihapus · Urungkan" selama 6 dtk (`toast.undo`). Panggilan hapus ke server baru dikirim setelah waktunya habis; urungkan = tidak pernah terhapus. Tanpa soft-delete/migrasi. Tab ditutup di tengah: hapus dicoba dikirim saat `pagehide`, gagal = baris tetap ada (arah aman). Daftar yang dimuat ulang menyembunyikan `isPendingDelete`. Tidak ada lagi dialog "tidak bisa diurungkan". |
+| Hapus + Urungkan (`services/deferredDelete.js`) | Penjualan, produk, kanal: baris langsung hilang, toast "… dihapus · Urungkan" selama 10 dtk, berhenti saat disorot atau dipakai keyboard (`toast.undo`). Panggilan hapus ke server baru dikirim setelah waktunya habis; urungkan = tidak pernah terhapus. Tanpa soft-delete/migrasi. Tab ditutup di tengah: hapus dicoba dikirim saat `pagehide`, gagal = baris tetap ada (arah aman). Daftar yang dimuat ulang menyembunyikan `isPendingDelete`. Tidak ada lagi dialog "tidak bisa diurungkan". |
 | `SaleForm` mode ubah (`sale` prop) | Ubah transaksi tercatat (tombol pensil di riwayat). Produk & kanal sama: snapshot biaya lama dipertahankan, pratinjau untung memakai snapshot itu (`buildSaleUpdate`). Produk/kanal diganti: snapshot baru. Tanpa "Simpan & catat lagi", cek duplikat, atau "Sering dicatat". Transaksi dengan produk/kanal yang sudah dihapus tidak bisa diubah. |
 | Draf form penjualan | Form baru yang kotor disimpan di `sessionStorage` per usaha; dibuka lagi: "Lanjutkan isian tadi?" (Lanjutkan / Mulai baru). Dibuang saat tersimpan atau "Buang"; form bersih yang ditutup tidak menghapus draf. |
 | `useGuardedClose` | Dipakai semua form modal (penjualan, produk, kanal, ambil gaji). Form kotor: klik latar diabaikan, Esc/X/Batal membuka "Buang isian …?" (Lanjut isi / Buang). Form bersih menutup langsung. |
@@ -231,13 +231,14 @@ bernomor (01-04) tanpa ikon berkotak; fitur dipisah garis atas `border-ink`, buk
 - `.ub-reveal` (lewat `<Reveal>`): naik 16px + fade saat masuk layar, sekali.
 - `.ub-grow` / `.ub-step` di dalam `Reveal`: segmen bar tumbuh ke `--w`, baris muncul berurutan (delay inline).
 - Grafik Untung Harian baru di-render saat terlihat, jadi bar Recharts tumbuh ketika di-scroll.
-- `Preloader` (landing saja, sekali per sesi, tidak untuk reduced-motion): merek naik dari masker,
+- `Preloader` (landing saja, tiap buka, tidak untuk reduced-motion): merek naik dari masker,
   persen 0→100 (±1,1 dtk), lalu tirai tinta + tirai `brand-action` terangkat. Hero menunggu (`.is-ready`).
 - `.ub-line`: judul besar dipecah per baris, tiap baris naik dari balik masker (delay ±90 ms antar baris).
   Judul diberi `aria-label` kalimat utuh, baris-barisnya `aria-hidden`.
 - `ParallaxImage`: foto terbuka seperti tirai dari bawah (`clip-path`) saat masuk layar, lalu bergeser
   pelan saat scroll (skala 1,15, maks ±6–10%). Prop `active` menahan tirai sampai intro selesai.
-- Pita kanal di Landing: **diam** (bukan teks berjalan), supaya terbaca sekali lihat. Tidak
+- Pita kanal di Landing: teks berjalan (permintaan pemilik), bisa dijeda lewat tombol atau hover;
+  saat "kurangi animasi" diam dan membungkus. Tidak
   ada eyebrow di atas judul hero; audiens ("Untuk UMKM kuliner") ada di kalimat pembuka.
 - Kolom Gaji Aman di Ringkasan maksimal 4 unit terlihat: angka + tombol, kotak kondisi (hanya
   saat ada peringatan), bar pembagian, dan legenda ringkas yang menempel di bawah bar. Angka

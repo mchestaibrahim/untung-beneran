@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { Info, ArrowRight } from 'lucide-react';
-import { formatRupiah } from '../../utils/currency.js';
 
 // Kondisi Gaji Aman: 'open' | 'low' (< 10% jatah) | 'empty' | 'none' (belum ada untung).
 export function salaryStateOf({ salaryAlloc, safe }) {
@@ -13,16 +12,16 @@ export function salaryStateOf({ salaryAlloc, safe }) {
 // Baris penjelasan untuk kondisi yang perlu tindakan, dipakai di Ringkasan dan Dompet.
 // Garis kiri kuning = peringatan (hampir/sudah habis); garis netral = belum ada untung.
 // `canRecord`: tampilkan ajakan mencatat penjualan (hanya bulan berjalan).
-export default function SalaryStateNote({ state, safe, salaryAlloc, canRecord = true, tone = 'light' }) {
+export default function SalaryStateNote({ state, canRecord = true, tone = 'light' }) {
   if (state === 'open') return null;
   const copy = {
     low: {
       title: 'Gaji Aman tinggal sedikit',
-      body: <>Tersisa <b className="tabular-nums">{formatRupiah(safe)}</b> dari jatah gaji <span className="tabular-nums">{formatRupiah(salaryAlloc)}</span>. Jatah bertambah otomatis setiap ada untung baru.</>,
+      body: <>Jatah bertambah otomatis setiap ada untung baru.</>,
     },
     empty: {
       title: 'Gaji Aman bulan ini sudah habis',
-      body: <>Seluruh jatah gaji <span className="tabular-nums">{formatRupiah(salaryAlloc)}</span> sudah diambil. Sisa untung tetap untuk usaha dan dana cadangan.</>,
+      body: <>Sisa untung tetap untuk usaha dan dana cadangan.</>,
     },
     none: {
       title: 'Belum ada untung untuk dibagi',

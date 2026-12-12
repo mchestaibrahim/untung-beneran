@@ -1,8 +1,9 @@
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Search, Receipt, Download, ListPlus, Pencil, SlidersHorizontal, CheckSquare } from 'lucide-react';
 import RowMenu from '../components/common/RowMenu.jsx';
-import { scheduleDelete, extendDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
+import { scheduleDelete, extendDelete, pauseDelete, isPendingDelete, UNDO_MS } from '../services/deferredDelete.js';
 import { keepaliveDelete } from '../services/keepaliveDelete.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
@@ -156,16 +157,32 @@ export default function SalesPage() {
     if (!again) finishForm();
   };
 
+  // Gagal hapus beberapa baris sekaligus = satu pesan dengan "Coba lagi", bukan satu per baris.
+  const failed = useRef({ items: [], timer: 0 });
+  const reportDeleteFailure = (sale, e) => {
+    const f = failed.current;
+    f.items.push(sale);
+    clearTimeout(f.timer);
+    f.timer = setTimeout(() => {
+      const items = f.items.splice(0);
+      loadSales();
+      toast.error(`${items.length} transaksi belum terhapus. ${friendlyError(e, '')}`.trim(), () => {
+        setSales((list) => list.filter((x) => !items.some((i) => i.id === x.id)));
+        items.forEach((i) => deleteSale(i.id).catch((err) => reportDeleteFailure(i, err)));
+      });
+    }, 600);
+  };
+
   // H3: hapus langsung hilang dari daftar, dengan "Urungkan" selama UNDO_MS. Panggilan hapus ke
   // server baru dikirim setelah waktunya habis (deferredDelete), jadi urungkan = tidak pernah terhapus.
   const removeSale = (s) => {
     setSales((list) => list.filter((x) => x.id !== s.id));
     const undo = scheduleDelete(s.id, () => deleteSale(s.id), {
       onUnload: () => keepaliveDelete('sales', s.id),
-      onError: (e) => { toast.error(friendlyError(e, 'Transaksi belum terhapus. Coba lagi.')); loadSales(); },
+      onError: (e) => reportDeleteFailure(s, e),
     });
     toast.undo(`Transaksi ${s.products?.name || 'produk'} × ${s.quantity} akan terhapus dalam ${UNDO_MS / 1000} detik.`, () => { undo(); loadSales(); }, UNDO_MS, {
-      group: 'transaksi', plural: (n) => `${n} transaksi akan terhapus dalam ${UNDO_MS / 1000} detik.`, extend: () => extendDelete(s.id),
+      group: 'transaksi', plural: (n) => `${n} transaksi akan terhapus dalam ${UNDO_MS / 1000} detik.`, extend: () => extendDelete(s.id), pause: () => pauseDelete(s.id),
     });
   };
 
@@ -178,10 +195,19 @@ export default function SalesPage() {
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
   const toggleSelect = (id) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleDay = (items) => setSelected((s) => {
+    const n = new Set(s);
+    const all = items.every((i) => n.has(i.id));
+    items.forEach((i) => (all ? n.delete(i.id) : n.add(i.id)));
+    return n;
+  });
   const exitSelect = () => { setSelectMode(false); setSelected(new Set()); };
+  // Lebih dari satu baris: konfirmasi dulu (jumlah + total), karena jendela Urungkan singkat.
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const selectedSales = sales.filter((s) => selected.has(s.id));
   const removeSelected = () => {
-    const ids = new Set(selected);
-    sales.filter((s) => ids.has(s.id)).forEach((s) => removeSale(s));
+    setConfirmBulk(false);
+    selectedSales.forEach((s) => removeSale(s));
     exitSelect();
   };
   // Baris yang menunggu dihapus hilang dari `sales`, jadi id terpilih yang sudah tak ada dibersihkan.
@@ -325,7 +351,16 @@ export default function SalesPage() {
             <div key={group.date} className="ub-card">
               {/* H6: kepala hari + subtotal untung harian */}
               <div className="flex items-center justify-between gap-3 rounded-t-[inherit] border-b border-line bg-ink/[0.03] px-4 py-2.5">
-                <p className="text-sm font-semibold text-ink">{formatLongDate(group.date)}</p>
+                <div className="flex min-w-0 items-center gap-1">
+                  {selectMode && (
+                    <label className="-my-2 -ml-2 flex h-11 w-11 shrink-0 items-center justify-center">
+                      <input type="checkbox" className="h-5 w-5 accent-brand" checked={group.items.every((i) => selected.has(i.id))}
+                        ref={(el) => { if (el) el.indeterminate = group.items.some((i) => selected.has(i.id)) && !group.items.every((i) => selected.has(i.id)); }}
+                        onChange={() => toggleDay(group.items)} aria-label={`Pilih semua transaksi ${formatLongDate(group.date)}`} />
+                    </label>
+                  )}
+                  <p className="text-sm font-semibold text-ink">{formatLongDate(group.date)}</p>
+                </div>
                 <p className="text-right text-xs text-muted">
                   untung hari ini{' '}
                   <Money value={group.subtotal} signed className="font-semibold" />
@@ -335,7 +370,9 @@ export default function SalesPage() {
                 {group.items.map((s) => {
                   const untung = saleNetProfit(s);
                   return (
-                    <div key={s.id} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2">
+                    // Mode pilih: seluruh baris bisa ditap (checkbox tetap jalur keyboard & pembaca layar).
+                    <div key={s.id} className={`flex items-center justify-between gap-3 py-3 pl-4 pr-2 ${selectMode ? 'cursor-pointer' : ''}`}
+                      onClick={selectMode ? (e) => { if (!e.target.closest('label')) toggleSelect(s.id); } : undefined}>
                       {selectMode && (
                         <label className="flex h-11 w-11 shrink-0 items-center justify-center -ml-2">
                           <input type="checkbox" className="h-5 w-5 accent-brand" checked={selected.has(s.id)}
@@ -343,7 +380,7 @@ export default function SalesPage() {
                             aria-label={`Pilih transaksi ${s.products?.name || 'produk'} × ${s.quantity}`} />
                         </label>
                       )}
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="line-clamp-2 font-medium">{s.products?.name || 'Produk'} × {s.quantity}</p>
                         <p className="text-xs text-muted">{s.sales_channels?.name} · omzet <span className="tabular-nums">{formatRupiah(saleGrossRevenue(s))}</span></p>
                         {s.notes && <p className="truncate text-xs text-muted">“{s.notes}”</p>}
@@ -381,11 +418,11 @@ export default function SalesPage() {
 
       {/* F7c: bilah hapus-massal menempel di bawah selama mode pilih (menimpa tombol Catat). */}
       {selectMode && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t lg:left-64 border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <span className="text-sm font-medium text-ink" aria-live="polite">{selected.size} dipilih</span>
           <div className="flex gap-2">
             <button type="button" onClick={exitSelect} className="ub-btn-ghost min-h-[44px]">Batal</button>
-            <button type="button" onClick={removeSelected} disabled={selected.size === 0}
+            <button type="button" onClick={() => (selected.size === 1 ? removeSelected() : setConfirmBulk(true))} disabled={selected.size === 0}
               className="ub-btn-ghost min-h-[44px] text-loss hover:bg-loss/10 disabled:opacity-40">
               <Trash2 size={18} aria-hidden="true" /> Hapus {selected.size || ''}
             </button>
@@ -400,6 +437,14 @@ export default function SalesPage() {
             <Plus size={18} aria-hidden="true" /> Catat Penjualan
           </button>
         </div>
+      )}
+
+      {confirmBulk && (
+        <ConfirmDialog title={`Hapus ${selectedSales.length} transaksi?`} confirmLabel={`Hapus ${selectedSales.length}`}
+          onConfirm={removeSelected} onCancel={() => setConfirmBulk(false)}>
+          Total untung <Money value={selectedSales.reduce((sum, s) => sum + saleNetProfit(s), 0)} signed className="font-semibold" /> akan
+          hilang dari catatan. Masih bisa diurungkan selama {UNDO_MS / 1000} detik setelah dihapus.
+        </ConfirmDialog>
       )}
 
       {showForm && (

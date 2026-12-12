@@ -262,26 +262,27 @@ export default function DashboardPage() {
           <div className="-ml-3 mt-0.5">
             <MonthPicker value={month} onChange={setMonth} size="lg" id="dashboard-month" />
           </div>
-          {/* Status kesehatan; aturannya tampil inline, bukan hanya tooltip. */}
-          {hasSales && !loading && (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <span className={`ub-pill ${health.tone}`}>
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" /> {health.label}
+          {/* Status kesehatan + kapan angka terakhir diambil (H1), satu baris. */}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+            {hasSales && !loading && (
+              <>
+                <span className={`ub-pill ${health.tone}`}>
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" /> {health.label}
+                </span>
+                <span className="hidden text-sm sm:inline">{health.desc}</span>
+              </>
+            )}
+            {updatedAt && (
+              <span className="flex items-center gap-x-1">
+                <span aria-live="polite">{refreshing ? 'Memperbarui…' : `Diperbarui ${timeAgo(updatedAt, now)}`}</span>
+                <button type="button" onClick={() => refresh()} disabled={refreshing}
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-brand-strong hover:bg-white disabled:opacity-60">
+                  <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
+                  Muat ulang
+                </button>
               </span>
-              <span className="text-muted">{health.desc}</span>
-            </p>
-          )}
-          {/* H1: kapan angka terakhir diambil dari server, plus muat ulang manual. */}
-          {updatedAt && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted">
-              <span aria-live="polite">{refreshing ? 'Memperbarui…' : `Diperbarui ${timeAgo(updatedAt, now)}`}</span>
-              <button type="button" onClick={() => refresh()} disabled={refreshing}
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-brand-strong hover:bg-white disabled:opacity-60">
-                <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
-                Muat ulang
-              </button>
-            </p>
-          )}
+            )}
+          </div>
         </div>
         {/* Aksi utama. Di HP diganti tombol menempel di bawah (lihat akhir halaman). */}
         {canAct ? (

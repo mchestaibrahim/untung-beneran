@@ -52,9 +52,16 @@ export default function SettingsPage() {
       salary: toPct(business.salary_percentage),
       margin: toPct(business.target_margin),
     };
-    setName(init.name); setReserve(init.reserve); setSalary(init.salary); setMargin(init.margin);
+    const key = `ub-settings-draft:${business.id}`;
+    let draft = null;
+    try { draft = JSON.parse(sessionStorage.getItem(key)); } catch { /* draf rusak: abaikan */ }
+    const v = draft || init;
+    setName(v.name); setReserve(v.reserve); setSalary(v.salary); setMargin(v.margin);
     setSaved(init);
+    setLoadedFor(key);
   }, [business]);
+  const draftKey = business ? `ub-settings-draft:${business.id}` : null;
+  const [loadedFor, setLoadedFor] = useState(null);
 
   // F3: bagian mana yang punya perubahan belum disimpan.
   const dirtyProfile = name.trim() !== String(saved.name).trim();
@@ -62,15 +69,25 @@ export default function SettingsPage() {
   const dirtyMargin = String(margin) !== String(saved.margin);
   const anyDirty = dirtyProfile || dirtyWallet || dirtyMargin;
 
-  // F3: cegah refresh/tutup tab saat ada edit belum disimpan. Navigasi sidebar internal tidak bisa
-  // dicegat karena app pakai BrowserRouter (bukan data router), jadi sinyalnya lewat badge "Belum
-  // disimpan" + copy yang jujur, bukan klaim autosave.
+  // F3: edit yang belum disimpan jadi draf (sessionStorage). Pindah halaman, tombol Back, Keluar,
+  // atau refresh tidak membuangnya: draf muncul lagi di sini dengan badge "Belum disimpan".
   useEffect(() => {
-    if (!anyDirty) return;
+    if (!draftKey || loadedFor !== draftKey) return;
+    if (anyDirty) sessionStorage.setItem(draftKey, JSON.stringify({ name, reserve, salary, margin }));
+    else sessionStorage.removeItem(draftKey);
+  }, [draftKey, loadedFor, anyDirty, name, reserve, salary, margin]);
+
+  // Draf hilang bila tab ditutup, jadi browser diminta bertanya dulu.
+  useEffect(() => {
+    if (!anyDirty) return undefined;
     const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [anyDirty]);
+
+  const discardDraft = () => {
+    setName(saved.name); setReserve(saved.reserve); setSalary(saved.salary); setMargin(saved.margin);
+  };
 
   const save = async (key, patch, nextSaved) => {
     setBusy(key);
@@ -117,6 +134,13 @@ export default function SettingsPage() {
         <h1 className="text-2xl font-bold">Pengaturan</h1>
         <p className="text-sm text-muted">Ubah lalu tekan tombol <b>Simpan</b> di tiap bagian. Perubahan belum tersimpan sampai kamu menekannya.</p>
       </div>
+
+      {anyDirty && (
+        <p className="flex flex-wrap items-center gap-x-2 rounded-xl border border-warning/40 bg-warning/10 px-4 text-sm text-ink">
+          Ada perubahan belum disimpan.
+          <button type="button" onClick={discardDraft} className="min-h-[44px] font-semibold text-brand-strong underline underline-offset-2">Batalkan perubahan</button>
+        </p>
+      )}
 
       <Section icon={Store} title="Profil Usaha" dirty={dirtyProfile}>
         <label htmlFor="set-name" className="ub-label">Nama usaha</label>

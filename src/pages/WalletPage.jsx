@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wallet, ShieldCheck, User, Store, HandCoins, X, Info, RefreshCw, ChevronDown } from 'lucide-react';
+import { Wallet, ShieldCheck, Store, HandCoins, X, Info, RefreshCw, ChevronDown } from 'lucide-react';
 import CalcExplainer from '../components/common/CalcExplainer.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { Bone } from '../components/common/Skeleton.jsx';
@@ -7,7 +7,7 @@ import StatCard from '../components/common/StatCard.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { useDialog } from '../hooks/useDialog.js';
 import { useGuardedClose } from '../hooks/useGuardedClose.jsx';
-import { formatRupiah, formatPercent, formatRupiahCompactLabel } from '../utils/currency.js';
+import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { validateRupiah } from '../utils/validators.js';
 import { toLocalISODate, formatShortDate } from '../utils/date.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
@@ -110,8 +110,8 @@ export default function WalletPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-salary" />
-                <dt>Gaji Aman</dt>
-                <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('safe_salary'))}</dd>
+                <dt className="sr-only">Keterangan warna</dt>
+                <dd>Gaji Aman</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <dt>Jatah gaji</dt>
@@ -129,13 +129,11 @@ export default function WalletPage() {
             state={salaryStateOf({ salaryAlloc: n('salary_allocation'), safe: n('safe_salary') })}
             safe={n('safe_salary')} salaryAlloc={n('salary_allocation')} canRecord={isCurrentMonth} />
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
-            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} compactValue={formatRupiahCompactLabel(n('net_profit'))} icon={Wallet} tone="profit" />
-            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} compactValue={formatRupiahCompactLabel(n('reserve_fund'))} icon={ShieldCheck} tone="secondary"
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} icon={Wallet} tone="profit" />
+            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} icon={ShieldCheck} tone="secondary"
               hint={`${formatPercent(Number(business.reserve_percentage))} dari untung`} />
-            <StatCard label="Jatah Gaji" value={formatRupiah(n('salary_allocation'))} compactValue={formatRupiahCompactLabel(n('salary_allocation'))} icon={User} tone="secondary"
-              hint={`${formatPercent(Number(business.salary_percentage))} dari untung`} />
-            <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} compactValue={formatRupiahCompactLabel(n('remaining_funds'))} icon={Store} tone="primary"
+            <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} icon={Store} tone="primary"
               hint={`${formatPercent(remainingPct)} dari untung`} />
           </div>
 

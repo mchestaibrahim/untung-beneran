@@ -19,7 +19,7 @@ export default function StatCard({ label, value, compactValue, tone = 'primary',
       <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
         <p className={`text-sm ${featured ? 'font-semibold text-ink' : 'font-medium text-muted'}`}>{label}</p>
         <p
-          className="whitespace-nowrap text-lg font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:mt-1.5 sm:text-[1.625rem] sm:leading-tight"
+          className="whitespace-nowrap text-lg font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:mt-1.5 sm:text-xl sm:leading-tight xl:text-[1.625rem]"
           title={full}
           aria-label={full ? `${label}: ${full}` : undefined}
         >

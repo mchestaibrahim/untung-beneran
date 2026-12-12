@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Store, PackageCheck, Calculator, PiggyBank } from 'lucide-react';
+import { ArrowRight, Store, PackageCheck, Calculator, PiggyBank, Pause, Play } from 'lucide-react';
 import Reveal from '../components/common/Reveal.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import Preloader, { shouldShowIntro } from '../components/common/Preloader.jsx';
@@ -31,8 +31,7 @@ export default function LandingPage() {
   useEffect(() => { document.title = 'Untung Beneran · Hitung untung asli usaha kuliner'; }, []);
   const { user } = useAuth();
   const [intro, setIntro] = useState(shouldShowIntro);
-  // L16: sesi ternyata ada (mis. tersimpan dengan cara lain): lewati layar pembuka.
-  useEffect(() => { if (user) setIntro(false); }, [user]);
+  const [paused, setPaused] = useState(false);
   // Hero menahan animasinya sampai layar pembuka terangkat.
   const ready = !intro;
 
@@ -109,21 +108,29 @@ export default function LandingPage() {
         </section>
 
         {/* Pita teks berjalan (marquee): kanal yang dihitung + tesisnya, bergulir terus ke kiri.
-            Dua salinan bersebelahan supaya sambungannya mulus; salinan kedua aria-hidden agar
-            pembaca layar membaca daftar sekali saja. Berhenti saat "kurangi animasi". */}
-        <section aria-label="Kanal yang dihitung" className="overflow-hidden border-y border-ink bg-ink py-4 text-white sm:py-5">
+            Dua salinan bersebelahan supaya sambungannya mulus; tiap salinan berisi daftar 3x supaya
+            selalu lebih lebar dari layar (tanpa celah). Pembaca layar membaca daftar sekali saja.
+            Bisa dijeda (tombol, hover). Saat "kurangi animasi": diam, daftar tunggal yang membungkus. */}
+        <section aria-label="Kanal yang dihitung" className="relative overflow-hidden border-y border-ink bg-ink py-4 text-white sm:py-5">
           {/* Jarak seragam: tiap item diberi padding kiri yang sama (pl-6/pl-10), bukan gap di
-              pembungkus — supaya jarak di sambungan antar-salinan sama dengan jarak antar-item. */}
-          <div className="ub-marquee flex w-max items-center text-lg font-extrabold tracking-[-0.02em] sm:text-2xl">
+              pembungkus, supaya jarak di sambungan antar-salinan sama dengan jarak antar-item. */}
+          <div className="ub-marquee-lane mr-16 overflow-hidden">
+          <div className={`ub-marquee flex w-max items-center text-lg font-extrabold tracking-[-0.02em] sm:text-2xl ${paused ? 'is-paused' : ''}`}>
             {[0, 1].map((copy) => (
               <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
-                {['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee'].map((k) => (
-                  <li key={k} className="pl-6 sm:pl-10">{k}</li>
-                ))}
-                <li className="pl-6 text-brand-light sm:pl-10">Omzet ≠ untung</li>
+                {[0, 1, 2].flatMap((rep) => ['Toko Offline', 'GoFood', 'GrabFood', 'ShopeeFood', 'Shopee', 'Omzet ≠ untung'].map((k) => (
+                  <li key={`${rep}-${k}`} aria-hidden={rep > 0 || undefined} data-repeat={rep > 0 || undefined}
+                    className={`pl-6 sm:pl-10 ${k === 'Omzet ≠ untung' ? 'text-brand-light' : ''}`}>{k}</li>
+                )))}
               </ul>
             ))}
           </div>
+          </div>
+          <button type="button" onClick={() => setPaused((p) => !p)} aria-pressed={paused}
+            aria-label="Jeda teks berjalan"
+            className="ub-marquee-toggle absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-ink text-white ring-1 ring-inset ring-white/30">
+            {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+          </button>
         </section>
 
         {/* Tesis dalam satu kalimat besar, lalu penyebabnya sebagai daftar bernomor. */}

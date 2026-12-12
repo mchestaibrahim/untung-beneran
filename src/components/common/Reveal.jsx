@@ -25,8 +25,8 @@ export function useInView({ rootMargin = '0px 0px -10% 0px' } = {}) {
 }
 
 // Naik halus saat di-scroll ke layar. `delay` (ms) untuk efek berurutan antar kartu.
-// `soft` (halaman aplikasi): mulai dari opacity 0,6 dan terpicu sebelum masuk layar, supaya
-// scroll cepat di HP tidak menampilkan kanvas kosong. Landing memakai versi penuh.
+// `soft` (halaman aplikasi): hanya geser, tanpa memudar, jadi angka langsung terbaca.
+// Landing memakai versi penuh (fade + geser).
 export default function Reveal({ as: Tag = 'div', delay = 0, soft = false, className = '', style, children, ...rest }) {
   const [ref, inView] = useInView(soft ? { rootMargin: '0px 0px 15% 0px' } : undefined);
   return (

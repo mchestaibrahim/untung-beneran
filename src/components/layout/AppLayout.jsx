@@ -126,8 +126,8 @@ export default function AppLayout() {
         {/* Akun demo dipakai bersama: jujur bahwa datanya bisa berubah oleh pengunjung lain. */}
         {isDemoUser(user) && (
           <p className="border-b border-line bg-canvas px-4 py-2 text-center text-sm text-ink">
-            <b>Ini akun demo:</b> datanya dipakai bersama dan bisa berubah.{' '}
-            <NavLink to="/daftar" className="inline-flex min-h-[44px] items-center font-semibold text-brand-strong underline underline-offset-2">Buat akun sendiri</NavLink>
+            <b>Akun demo,</b> data dipakai bersama.{' '}
+            <NavLink to="/daftar" className="-my-3 inline-block py-3 font-semibold text-brand-strong underline underline-offset-2">Buat akun sendiri</NavLink>
           </p>
         )}
         <main id="konten" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">

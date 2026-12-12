@@ -132,7 +132,7 @@ p, li {
   transform: translateY(16px);
   transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.ub-reveal-soft { opacity: 0.001; transform: translateY(8px); }
+.ub-reveal-soft { opacity: 1; transform: translateY(8px); }
 .ub-reveal.is-in {
   opacity: 1;
   transform: none;
@@ -179,9 +179,14 @@ p, li {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-.ub-marquee { animation: ub-marquee 15s linear infinite; }
+.ub-marquee { animation: ub-marquee 45s linear infinite; }
+.ub-marquee:hover, .ub-marquee.is-paused { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .ub-marquee { animation: none; }
+  /* Diam dan membungkus, supaya semua kanal terbaca (bukan satu baris yang terpotong). */
+  .ub-marquee-lane { margin-right: 0; }
+  .ub-marquee { animation: none; width: auto; justify-content: center; }
+  .ub-marquee > ul { flex-wrap: wrap; justify-content: center; flex-shrink: 1; }
+  .ub-marquee > ul[aria-hidden='true'], .ub-marquee li[data-repeat], .ub-marquee-toggle { display: none; }
 }
 .ub-intro .ub-line > span { animation: ub-line-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
 

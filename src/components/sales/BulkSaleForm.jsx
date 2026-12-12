@@ -138,8 +138,8 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
                 const inputId = `bulk-${p.id}`;
                 return (
                   <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                    <label htmlFor={inputId} className="min-w-0">
-                      <span className="block truncate font-medium text-ink">{p.name}</span>
+                    <label htmlFor={inputId} className="min-w-0 flex-1">
+                      <span className="line-clamp-2 font-medium text-ink">{p.name}</span>
                       <span className="block text-xs text-muted tabular-nums">
                         {formatRupiah(priceForChannel(p, channel.id))} · {u < 0 ? 'rugi' : 'untung'} {formatRupiah(Math.abs(u))}/porsi
                       </span>

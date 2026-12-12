@@ -7,7 +7,7 @@
 // juga lewat `onUnload` (fetch keepalive, lihat keepaliveDelete.js), karena fetch biasa dibatalkan
 // browser saat halaman dibongkar. Kalau tetap gagal terkirim, barisnya tetap ada: arah gagalnya aman.
 
-export const UNDO_MS = 6000;
+export const UNDO_MS = 10000;
 const pending = new Map(); // key -> { timer, run, onUnload }
 
 /**
@@ -38,6 +38,12 @@ export function extendDelete(key, ms = UNDO_MS) {
   clearTimeout(p.timer);
   p.timer = setTimeout(p.run, ms);
   return true;
+}
+
+/** Tahan hapus yang tertunda (mis. toast sedang disorot); lanjutkan dengan extendDelete. */
+export function pauseDelete(key) {
+  const p = pending.get(key);
+  if (p) clearTimeout(p.timer);
 }
 
 /** Tab ditutup: kirim semua yang tertunda dengan cara yang bertahan saat halaman dibongkar. */

@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, TrendingUp, TrendingDown, Minus, ChevronDown, HelpCircle } from 'lucide-react';
 import SalaryStateNote, { salaryStateOf } from './SalaryStateNote.jsx';
 import CalcExplainer from '../common/CalcExplainer.jsx';
-import { formatRupiah, formatPercent, formatRupiahCompact, formatRupiahCompactLabel } from '../../utils/currency.js';
+import { formatRupiah, formatPercent } from '../../utils/currency.js';
 import { useCountUp } from '../../hooks/useCountUp.js';
+
+const ALLOC_KEY = 'ub-alloc-open';
 
 // Panel pembuka dashboard. Kiri: satu angka yang memimpin (untung bersih bulan ini)
 // dengan omzet & margin sebagai konteksnya. Kanan: ke mana untung itu dibagi, mengikuti
@@ -56,6 +59,9 @@ export default function ProfitPanel({
     { key: 'business', label: 'Sisa untuk usaha', value: rest, color: SEG.business },
   ];
   const loss = net < 0;
+  const [helpOpen, setHelpOpen] = useState(false);
+  // Pilihan buka/tutup "Pembagian untung" diingat, juga setelah panel dipasang ulang.
+  const [allocOpen, setAllocOpen] = useState(() => localStorage.getItem(ALLOC_KEY) === '1');
   const marginLabel = `${(margin * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
   // Dua angka utama menghitung naik saat panel tampil (versi animasi aria-hidden, nilai akhir untuk pembaca layar).
   // `key`: hitungan lanjut dari angka terakhir yang tampil (mis. setelah kembali dari mencatat
@@ -73,7 +79,7 @@ export default function ProfitPanel({
           Teks putih di atasnya 6.1:1 (hijau) / 5.3:1 (merah). */}
       {/* xl: kolom ini setinggi kolom kanan. justify-between menaruh angka di atas dan bar + chip di bawah,
           bukan angka melayang di tengah dengan ruang kosong di atasnya. */}
-      <div data-tour="profit" data-tour-inset="" className={`relative flex flex-col gap-6 p-6 text-white [container-type:inline-size] sm:p-8 xl:justify-between ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
+      <div data-tour="profit" data-tour-inset="" className={`relative flex flex-col gap-4 p-5 text-white [container-type:inline-size] sm:gap-6 sm:p-8 xl:justify-between ${loss ? 'bg-loss-strong' : 'bg-profit-strong'}`}>
         <div>
         <h2 id="profit-title" className="text-sm font-semibold tracking-normal text-white">
           {loss ? 'Rugi bersih' : 'Untung bersih'} {monthTitle || 'bulan ini'}
@@ -89,7 +95,7 @@ export default function ProfitPanel({
 
         {/* K3: ruang di antara angka dan bar diisi jawaban, bukan dibiarkan kosong. */}
         {(topChannel || spark.some((v) => v !== 0)) && (
-          <div className="space-y-4">
+          <div className="hidden space-y-4 sm:block">
             {topChannel && (
               <p className="text-sm text-white">
                 Penyumbang terbesar: <b>{topChannel.name}</b>{' '}
@@ -129,17 +135,23 @@ export default function ProfitPanel({
       {/* Kanan: gaji pemilik (angka kedua halaman), lalu ke mana seluruh untung dibagi. */}
       {/* F7: kolom ini region tersendiri dengan judulnya sendiri, supaya panel tidak terbaca sebagai
           satu region berisi ~12 potongan data; kiri = "untung bersih", kanan = "Gaji Aman". */}
-      <section aria-labelledby="salary-title" data-tour="salary" data-tour-inset="" className="flex flex-col gap-6 border-t border-line p-6 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
+      <section aria-labelledby="salary-title" data-tour="salary" data-tour-inset="" className="flex flex-col gap-6 border-t border-line p-5 [container-type:inline-size] sm:p-8 xl:border-l xl:border-t-0">
         <div>
           {/* F-help: "?" kontekstual ke penjelasan Gaji Aman di Bantuan (anchor help-terms). */}
-          <h2 id="salary-title" className="flex items-center gap-1.5 text-sm font-bold tracking-normal text-ink">
-            Gaji Aman
-            <Link to="/bantuan#help-terms" aria-label="Apa itu Gaji Aman? Buka penjelasan di Bantuan"
+          <div className="flex items-center gap-1.5">
+            <h2 id="salary-title" className="text-sm font-bold tracking-normal text-ink">Gaji Aman</h2>
+            <button type="button" onClick={() => setHelpOpen((o) => !o)} aria-expanded={helpOpen} aria-controls="salary-help"
+              aria-label="Apa itu Gaji Aman?"
               className="-my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-brand">
               <HelpCircle size={16} aria-hidden="true" />
-            </Link>
-          </h2>
+            </button>
+          </div>
           <p className="text-xs text-muted">masih boleh kamu ambil {monthTitle ? `di ${monthTitle}` : 'bulan ini'}</p>
+          {/* F-help: penjelasan di tempat, tanpa meninggalkan Ringkasan. */}
+          <div id="salary-help" hidden={!helpOpen} className="mt-1.5 rounded-lg bg-canvas px-3 py-2 text-xs text-ink">
+            Jatah gaji{salaryPct ? ` (${salaryPct} dari untung bersih)` : ''} dikurangi gaji yang sudah kamu ambil.
+            <Link to="/bantuan#help-terms" className="flex min-h-[44px] w-fit items-center font-semibold text-brand hover:underline">Arti tiap angka</Link>
+          </div>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-ink"
               style={{ fontSize: 'clamp(1.4rem, 9cqi, 2.25rem)' }}>
@@ -174,11 +186,18 @@ export default function ProfitPanel({
           // F7b: pembagian untung (bar + legenda + rincian) dibungkus satu accordion tertutup default,
           // supaya kolom Gaji Aman default ≤4 unit (angka+CTA, bar gaji, catatan, baris pembagian ini).
           // Detail muncul saat diklik — progressive disclosure, bukan semua terbuka sekaligus.
-          <details className="group/alloc">
+          <details className="group/alloc" open={allocOpen}
+            onToggle={(e) => { setAllocOpen(e.currentTarget.open); localStorage.setItem(ALLOC_KEY, e.currentTarget.open ? '1' : '0'); }}>
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2">
-              <h3 className="text-lg font-bold leading-snug">
-                Pembagian untung <span className="font-semibold text-muted tabular-nums">{formatRupiah(allocNet)}</span>
-              </h3>
+              <div>
+                <h3 className="text-lg font-bold leading-snug">
+                  Pembagian untung <span className="font-semibold text-muted tabular-nums">{formatRupiah(allocNet)}</span>
+                </h3>
+                {/* Saat tertutup, dua pos yang tidak tampil di atas tetap terbaca satu baris. */}
+                <p className="text-xs text-muted group-open/alloc:hidden">
+                  Cadangan <span className="tabular-nums">{formatRupiah(reserve)}</span> · Usaha <span className="tabular-nums">{formatRupiah(rest)}</span>
+                </p>
+              </div>
               <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/alloc:rotate-180" />
             </summary>
             {/* Lebar segmen sebanding nilainya (flex-grow); segmen bukan nol minimal 6px agar tetap terlihat. */}
@@ -199,11 +218,7 @@ export default function ProfitPanel({
                 <li key={p.key} className="flex items-center gap-1.5" title={`${p.label}: ${formatRupiah(p.value)}`}>
                   <Swatch color={p.color} striped={p.striped} />
                   <span>{p.label}</span>
-                  {/* L4/L9: uang gaji ditulis lengkap (orang menariknya sampai rupiah terakhir);
-                      bagian lain boleh ringkas, angka penuh di title. */}
-                  <span className="font-semibold tabular-nums">
-                    {p.key === 'taken' || p.key === 'left' ? formatRupiah(p.value) : formatRupiahCompactLabel(p.value)}
-                  </span>
+                  <span className="font-semibold tabular-nums">{formatRupiah(p.value)}</span>
                 </li>
               ))}
             </ul>
@@ -240,8 +255,8 @@ export default function ProfitPanel({
 // Perbandingan dengan bulan sebelumnya: ikon + kata "Naik/Turun/Sama" + rupiah (+ persen bila
 // bulan lalu tidak nol). Di atas panel berwarna, jadi arah dibaca dari ikon & kata, bukan warna.
 // Perbandingan dalam bahasa pemilik warung: untung rata-rata per hari, naik/turun dari bulan lalu.
-// Angka ringkas ("Rp 211 rb") untuk dibaca sekilas; angka lengkap di aria-label dan title.
-const rpShort = (v) => `${v < 0 ? '−' : ''}Rp ${formatRupiahCompact(Math.abs(Math.round(v)))}`;
+// Rupiah ditulis penuh, sama seperti angka lain di panel.
+const rpShort = (v) => `${v < 0 ? '−' : ''}${formatRupiah(Math.abs(Math.round(v)))}`;
 
 function Comparison({ hasData, prevName, avgNow, prevAvg, detail }) {
   const avgText = <>Untung rata-rata <b className="tabular-nums" title={formatRupiah(Math.round(avgNow))}>{rpShort(avgNow)}</b> per hari</>;
@@ -268,7 +283,7 @@ function Comparison({ hasData, prevName, avgNow, prevAvg, detail }) {
         </span>
         <span className="sr-only">{full}</span>
       </p>
-      <p className="mt-1.5 text-xs text-white" aria-hidden="true">
+      <p className="mt-1.5 hidden text-xs text-white sm:block" aria-hidden="true">
         {prevName}: <span className="tabular-nums">{rpShort(prevAvg)}</span> per hari · {detail}
       </p>
     </div>

@@ -22,9 +22,9 @@ export function ToastProvider({ children }) {
   }, [remove]);
 
   const push = useCallback(
-    (message, type = 'success', { action, ms = 3500 } = {}) => {
+    (message, type = 'success', { action, ms = 3500, hold, resume } = {}) => {
       const id = Math.random().toString(36).slice(2);
-      setToasts((t) => [...t, { id, message, type, action }]);
+      setToasts((t) => [...t, { id, message, type, action, ms, hold, resume }]);
       // Error tetap tampil sampai ditutup, supaya tidak terlewat saat pengguna sedang melayani pembeli.
       if (type !== 'error') arm(id, ms);
       return id;
@@ -37,12 +37,13 @@ export function ToastProvider({ children }) {
   // halaman. Dengan `group`, hapus berikutnya selagi toast masih tampil digabung jadi satu toast
   // ("2 transaksi akan terhapus"): maks satu toast urungkan per grup, Urungkan membatalkan semuanya,
   // dan `extend` tiap hapus dipanggil supaya tenggat semuanya sama dengan toast.
-  const undo = (message, onUndo, ms, { group, plural, extend } = {}) => {
+  const undo = (message, onUndo, ms, { group, plural, extend, pause } = {}) => {
     const existing = group && undoGroups.current.get(group);
     if (existing) {
       existing.count += 1;
       existing.undos.push(onUndo);
       existing.extends.push(extend);
+      existing.pauses.push(pause);
       existing.extends.forEach((fn) => fn?.());
       const undoAll = () => existing.undos.forEach((fn) => fn());
       setToasts((t) => t.map((x) => (x.id === existing.id
@@ -51,8 +52,15 @@ export function ToastProvider({ children }) {
       arm(existing.id, ms);
       return;
     }
-    const entry = { count: 1, undos: [onUndo], extends: [extend] };
-    entry.id = push(message, 'undo', { action: { label: 'Urungkan', onClick: () => entry.undos.forEach((fn) => fn()), focus: true }, ms });
+    const entry = { count: 1, undos: [onUndo], extends: [extend], pauses: [pause] };
+    // Disorot atau dipakai keyboard: waktu berhenti; dilepas: hitung ulang penuh. Hanya bila hapusnya
+    // juga bisa ditahan (`pause`), supaya toast tidak menjanjikan Urungkan yang sudah terkirim.
+    const hold = () => { clearTimeout(timers.current.get(entry.id)); entry.pauses.forEach((fn) => fn?.()); };
+    const resume = () => { entry.extends.forEach((fn) => fn?.()); arm(entry.id, ms); };
+    entry.id = push(message, 'undo', {
+      action: { label: 'Urungkan', onClick: () => entry.undos.forEach((fn) => fn()), focus: true }, ms,
+      ...(pause ? { hold, resume } : {}),
+    });
     if (group) undoGroups.current.set(group, entry);
   };
 
@@ -63,11 +71,13 @@ export function ToastProvider({ children }) {
     undo,
   };
 
-  const byType = (pred) => toasts.filter(pred).map((t) => <ToastItem key={t.id} t={t} onClose={remove} />);
+  // Menutup toast yang sedang ditahan harus melanjutkan hitungan hapusnya, bukan menggantungnya.
+  const close = (id) => { toasts.find((x) => x.id === id)?.resume?.(); remove(id); };
+  const byType = (pred) => toasts.filter(pred).map((t) => <ToastItem key={t.id} t={t} onClose={close} />);
   // F12: toast urungkan dari grup berbeda (mis. produk + kanal) bisa menumpuk ke zona jempol tombol
   // lengket. Render hanya 2 terbaru; selebihnya tetap aktif (bisa diurungkan sampai timernya habis),
   // hanya tidak ikut ditumpuk ke bawah menutupi tombol utama.
-  const undoToasts = toasts.filter((t) => t.type === 'undo').slice(-2).map((t) => <ToastItem key={t.id} t={t} onClose={remove} />);
+  const undoToasts = toasts.filter((t) => t.type === 'undo').slice(-2).map((t) => <ToastItem key={t.id} t={t} onClose={close} />);
 
   return (
     <ToastContext.Provider value={api}>
@@ -97,7 +107,9 @@ function ToastItem({ t, onClose }) {
   const error = t.type === 'error';
   const Icon = error ? AlertTriangle : t.type === 'undo' ? Trash2 : CheckCircle2;
   return (
-    <div className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
+    <div onPointerEnter={t.hold} onPointerLeave={t.resume} onKeyDown={t.hold}
+      onBlur={t.resume && ((e) => { if (!e.currentTarget.contains(e.relatedTarget)) t.resume(); })}
+      className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
       error ? 'bg-loss-strong' : t.type === 'undo' ? 'bg-ink' : 'bg-profit-strong'
     }`}>
       <Icon size={18} className="shrink-0" aria-hidden="true" />
