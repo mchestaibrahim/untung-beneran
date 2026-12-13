@@ -4,21 +4,23 @@
 -- CARA MENJALANKAN
 --   Supabase Dashboard -> SQL Editor -> tempel seluruh file ini -> Run.
 --   (atau: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_check.sql)
---   Jalankan SETELAH migrasi 0001-0006.
+--   Jalankan SETELAH migrasi 0001-0007.
 --
 -- AMAN: semuanya di dalam BEGIN ... ROLLBACK. Pengguna A/B dan data uji
 -- tidak pernah tersimpan; data asli tidak disentuh.
 --
 -- HASIL YANG DIHARAPKAN
---   * Tab "Messages"/output berisi baris NOTICE "LULUS: ..." (34 baris) lalu
+--   * Tab "Messages"/output berisi baris NOTICE "LULUS: ..." (39 baris) lalu
 --     "SEMUA LULUS". Tidak ada ERROR.
 --   * Kalau ada kebocoran, skrip berhenti dengan ERROR "GAGAL: ..." yang
 --     menyebut tabel/operasi yang bocor. Jangan rilis sebelum itu dibetulkan.
 --
 -- Yang diuji untuk B terhadap data A:
 --   SELECT / INSERT / UPDATE / DELETE di businesses, products, ingredients,
---   product_channel_prices, sales_channels, sales, salary_withdrawals;
---   memanggil wallet_summary, withdraw_salary, create_sales_batch untuk usaha A.
+--   product_channel_prices, sales_channels, sales, salary_withdrawals,
+--   operating_expenses;
+--   memanggil wallet_summary, withdraw_salary, create_sales_batch,
+--   copy_recurring_expenses untuk usaha A.
 -- Kontrol positif: B tetap bisa membaca usahanya sendiri (membuktikan peran &
 -- klaim JWT benar-benar berlaku, jadi "0 baris" bukan karena salah setel).
 -- =====================================================================
@@ -49,6 +51,8 @@ insert into public.sales (id, business_id, product_id, sales_channel_id, quantit
    'a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000004', 2, 20000);
 insert into public.salary_withdrawals (id, business_id, amount) values
   ('a0000000-0000-0000-0000-000000000007', 'a0000000-0000-0000-0000-000000000001', 1000);
+insert into public.operating_expenses (id, business_id, amount, category, is_recurring) values
+  ('a0000000-0000-0000-0000-000000000008', 'a0000000-0000-0000-0000-000000000001', 500000, 'sewa', true);
 
 -- ---- 2. Masuk sebagai pengguna B -------------------------------------
 set local role authenticated;
@@ -67,7 +71,8 @@ declare
     ['sales_channels',         'a0000000-0000-0000-0000-000000000004'],
     ['product_channel_prices', 'a0000000-0000-0000-0000-000000000005'],
     ['sales',                  'a0000000-0000-0000-0000-000000000006'],
-    ['salary_withdrawals',     'a0000000-0000-0000-0000-000000000007']
+    ['salary_withdrawals',     'a0000000-0000-0000-0000-000000000007'],
+    ['operating_expenses',     'a0000000-0000-0000-0000-000000000008']
   ];
   i int;
   id_a text;
@@ -159,6 +164,12 @@ begin
     raise exception 'GAGAL: B bisa INSERT salary_withdrawals';
   exception when insufficient_privilege then raise notice 'LULUS: B tidak bisa INSERT salary_withdrawals';
   end;
+  begin
+    insert into public.operating_expenses (business_id, amount, category)
+    values ('a0000000-0000-0000-0000-000000000001', 1, 'sewa');
+    raise exception 'GAGAL: B bisa INSERT operating_expenses';
+  exception when insufficient_privilege then raise notice 'LULUS: B tidak bisa INSERT operating_expenses';
+  end;
 
   -- RPC untuk usaha A: harus "Akses ditolak"
   begin
@@ -191,6 +202,13 @@ begin
   exception when others then
     if sqlerrm like 'GAGAL%' then raise; end if;
     raise notice 'LULUS: create_sales_batch B menolak produk/kanal milik A (%)', sqlerrm;
+  end;
+  begin
+    perform * from public.copy_recurring_expenses('a0000000-0000-0000-0000-000000000001', '2000-01-01', '2000-02-01');
+    raise exception 'GAGAL: B bisa memanggil copy_recurring_expenses usaha A';
+  exception when others then
+    if sqlerrm like 'GAGAL%' then raise; end if;
+    raise notice 'LULUS: copy_recurring_expenses usaha A ditolak (%)', sqlerrm;
   end;
 
   raise notice 'SEMUA LULUS';

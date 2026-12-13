@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wallet, ShieldCheck, Store, HandCoins, X, Info, RefreshCw, ChevronDown } from 'lucide-react';
+import { Wallet, ShieldCheck, Store, HandCoins, X, Info, RefreshCw, ChevronDown, Receipt, Plus, Trash2, Copy } from 'lucide-react';
 import CalcExplainer from '../components/common/CalcExplainer.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { Bone } from '../components/common/Skeleton.jsx';
@@ -11,12 +11,18 @@ import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { validateRupiah } from '../utils/validators.js';
 import { toLocalISODate, formatShortDate } from '../utils/date.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
+import DatePicker from '../components/common/DatePicker.jsx';
 import MonthPicker, { monthLabel } from '../components/common/MonthPicker.jsx';
 import SalaryStateNote, { salaryStateOf } from '../components/dashboard/SalaryStateNote.jsx';
 import { TAKEN_STRIPE } from '../components/dashboard/ProfitPanel.jsx';
 import FieldError, { errorProps } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import { currentPeriod, getWalletSummary, listWithdrawals, withdrawSalary } from '../services/walletService.js';
+import {
+  EXPENSE_CATEGORIES, expenseCategoryLabel,
+  listExpenses, addExpense, deleteExpense, copyRecurringExpenses,
+} from '../services/expenseService.js';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 
 const today = () => toLocalISODate();
 
@@ -26,13 +32,22 @@ function periodFromMonth(month) {
   return currentPeriod(new Date(y, m - 1, 1));
 }
 
+/** "2026-12" -> "2026-11" (bulan sebelumnya). */
+function prevMonthKey(month) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export default function WalletPage() {
   const { business } = useAuth();
   const [month, setMonth] = useState(today().slice(0, 7));
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState(null);
   const [withdrawals, setWithdrawals] = useState([]);
+  const [expenses, setExpenses] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
   const load = async () => {
@@ -40,8 +55,12 @@ export default function WalletPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [s, w] = await Promise.all([getWalletSummary(business.id, period), listWithdrawals(business.id, period)]);
-      setSummary(s); setWithdrawals(w);
+      const [s, w, ex] = await Promise.all([
+        getWalletSummary(business.id, period),
+        listWithdrawals(business.id, period),
+        listExpenses(business.id, period),
+      ]);
+      setSummary(s); setWithdrawals(w); setExpenses(ex);
     } catch (e) {
       // Jangan tampilkan Rp0 seolah data asli: ganti seluruh isi dengan pesan + tombol coba lagi.
       setLoadError(friendlyError(e, 'Data dompet belum bisa dimuat.'));
@@ -129,8 +148,11 @@ export default function WalletPage() {
             state={salaryStateOf({ salaryAlloc: n('salary_allocation'), safe: n('safe_salary') })}
             safe={n('safe_salary')} salaryAlloc={n('salary_allocation')} canRecord={isCurrentMonth} />
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
-            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} icon={Wallet} tone="profit" />
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} icon={Wallet} tone="profit"
+              hint="setelah biaya operasional" />
+            <StatCard label="Biaya Operasional" value={formatRupiah(n('operating_expenses'))} icon={Receipt} tone="secondary"
+              hint="sewa, gas, listrik, upah, dll" />
             <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} icon={ShieldCheck} tone="secondary"
               hint={`${formatPercent(Number(business.reserve_percentage))} dari untung`} />
             <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} icon={Store} tone="primary"
@@ -168,6 +190,14 @@ export default function WalletPage() {
               </div>
             )}
           </div>
+
+          {/* Biaya operasional: sewa, gas, listrik, upah. Mengurangi untung bersih
+              (lihat kartu di atas). Hanya bulan berjalan yang bisa diubah, sama
+              seperti penarikan gaji. */}
+          <ExpensesSection
+            businessId={business.id} month={month} expenses={expenses}
+            canEdit={isCurrentMonth} total={n('operating_expenses')}
+            onAdd={() => setShowExpenseForm(true)} onChanged={load} />
         </>
       )}
 
@@ -175,6 +205,207 @@ export default function WalletPage() {
         <WithdrawForm businessId={business.id} max={n('safe_salary')}
           onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); load(); }} />
       )}
+
+      {showExpenseForm && (
+        <ExpenseForm businessId={business.id} month={month}
+          onClose={() => setShowExpenseForm(false)} onSaved={() => { setShowExpenseForm(false); load(); }} />
+      )}
+    </div>
+  );
+}
+
+function ExpensesSection({ businessId, month, expenses, canEdit, total, onAdd, onChanged }) {
+  const toast = useToast();
+  const [confirmDel, setConfirmDel] = useState(null); // baris yang mau dihapus
+  const [delBusy, setDelBusy] = useState(false);
+  const [copyBusy, setCopyBusy] = useState(false);
+
+  const remove = async () => {
+    setDelBusy(true);
+    try {
+      await deleteExpense(confirmDel.id);
+      toast.success('Biaya dihapus.');
+      setConfirmDel(null);
+      onChanged();
+    } catch (e) {
+      toast.error(friendlyError(e, 'Biaya belum bisa dihapus. Coba lagi.'));
+    } finally { setDelBusy(false); }
+  };
+
+  const copyLastMonth = async () => {
+    setCopyBusy(true);
+    try {
+      const fromMonth = `${prevMonthKey(month)}-01`;
+      const toMonth = `${month}-01`;
+      const created = await copyRecurringExpenses(businessId, { fromMonth, toMonth });
+      if (created.length === 0) {
+        toast.success('Tidak ada biaya "tiap bulan" baru untuk disalin dari bulan lalu.');
+      } else {
+        toast.success(`${created.length} biaya tiap bulan disalin dari bulan lalu.`);
+        onChanged();
+      }
+    } catch (e) {
+      toast.error(friendlyError(e, 'Gagal menyalin biaya bulan lalu. Coba lagi.'));
+    } finally { setCopyBusy(false); }
+  };
+
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold">Biaya Operasional</h2>
+          <p className="text-xs text-muted">Total bulan ini: <span className="font-semibold tabular-nums text-ink">{formatRupiah(total)}</span></p>
+        </div>
+        {canEdit && (
+          <div className="flex gap-2">
+            <button type="button" onClick={copyLastMonth} disabled={copyBusy}
+              className="ub-btn-secondary min-h-[44px]">
+              <Copy size={16} aria-hidden="true" /> {copyBusy ? 'Menyalin…' : 'Salin bulan lalu'}
+            </button>
+            <button type="button" onClick={onAdd} className="ub-btn-primary min-h-[44px]" aria-haspopup="dialog">
+              <Plus size={16} aria-hidden="true" /> Tambah
+            </button>
+          </div>
+        )}
+      </div>
+
+      {expenses.length === 0 ? (
+        <div className="ub-card p-8 text-center text-sm text-muted">
+          {canEdit
+            ? 'Belum ada biaya operasional di bulan ini. Catat sewa, gas, listrik, atau upah agar untung bersih lebih akurat.'
+            : 'Tidak ada biaya operasional tercatat di periode ini.'}
+        </div>
+      ) : (
+        <div className="ub-card divide-y divide-line">
+          {expenses.map((ex) => (
+            <div key={ex.id} className="flex items-center justify-between gap-3 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  {expenseCategoryLabel(ex.category)}
+                  {ex.is_recurring && (
+                    <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-muted">tiap bulan</span>
+                  )}
+                </p>
+                <p className="text-xs text-muted">
+                  {formatShortDate(ex.expense_date)}{ex.notes && <> · “{ex.notes}”</>}
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="font-semibold tabular-nums text-ink">−{formatRupiah(ex.amount)}</span>
+                {canEdit && (
+                  <button type="button" onClick={() => setConfirmDel(ex)} aria-label={`Hapus biaya ${expenseCategoryLabel(ex.category)}`}
+                    className="-mr-1 flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-loss-strong">
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {confirmDel && (
+        <ConfirmDialog title="Hapus biaya ini?" confirmLabel="Hapus" busy={delBusy}
+          onConfirm={remove} onCancel={() => setConfirmDel(null)}>
+          {expenseCategoryLabel(confirmDel.category)} sebesar{' '}
+          <span className="font-semibold tabular-nums">{formatRupiah(confirmDel.amount)}</span> akan dihapus.
+          Untung bersih akan dihitung ulang.
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+function ExpenseForm({ businessId, month, onClose, onSaved }) {
+  const toast = useToast();
+  const [amount, setAmount] = useState(0);
+  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0].value);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  // Tanggal dibatasi ke dalam bulan terpilih dan tidak boleh di masa depan:
+  // min = awal bulan, max = yang lebih awal antara hari ini dan akhir bulan.
+  const monthStart = `${month}-01`;
+  const [yy, mm] = month.split('-').map(Number);
+  const monthEnd = toLocalISODate(new Date(yy, mm, 0));
+  const maxDate = today() < monthEnd ? today() : monthEnd;
+  // Default: hari ini bila bulan berjalan, selain itu awal bulan terpilih.
+  const [date, setDate] = useState(() => (month === today().slice(0, 7) ? today() : monthStart));
+
+  const save = async () => {
+    const v = validateRupiah(amount, { field: 'Jumlah', allowZero: false });
+    const message = !v.valid ? 'Isi jumlah biaya, minimal Rp 1.' : '';
+    setError(message);
+    if (message) { document.getElementById('expense-amount')?.focus(); return; }
+    setBusy(true);
+    try {
+      await addExpense(businessId, {
+        amount: Math.round(Number(amount)), category, date, isRecurring, notes,
+      });
+      toast.success('Biaya operasional tercatat.');
+      onSaved();
+    } catch (e) {
+      toast.error(friendlyError(e, 'Biaya belum tercatat. Coba lagi.'));
+    } finally { setBusy(false); }
+  };
+
+  const dirty = (Number(amount) || 0) > 0 || notes.trim() !== '' || isRecurring;
+  const { requestClose, onBackdrop, confirm } = useGuardedClose(dirty && !busy, onClose, 'biaya ini');
+  const dialogRef = useDialog(requestClose);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      onMouseDown={onBackdrop}>
+      {confirm}
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="expense-title" aria-describedby="expense-desc"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
+        <div className="flex items-center justify-between">
+          <h2 id="expense-title" className="text-lg font-bold">Catat Biaya Operasional</h2>
+          <button type="button" onClick={requestClose} aria-label="Tutup"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <p id="expense-desc" className="mt-1 text-sm text-muted">Biaya ini mengurangi untung bersih {monthLabel(month)}.</p>
+        <div className="mt-4 space-y-3">
+          <div>
+            <label htmlFor="expense-category" className="ub-label">Kategori</label>
+            <select id="expense-category" className="ub-input" value={category} onChange={(e) => setCategory(e.target.value)}>
+              {EXPENSE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="expense-amount" className="ub-label">Jumlah (Rp)</label>
+            <RupiahInput id="expense-amount" value={amount} placeholder="mis. 1.500.000"
+              onChange={(val) => { setAmount(val); setError(''); }}
+              {...errorProps('expense-amount', error)} />
+            <FieldError id="expense-amount-error" message={error} />
+          </div>
+          <div>
+            <label htmlFor="expense-date" className="ub-label">Tanggal</label>
+            <DatePicker id="expense-date" label="Tanggal biaya" value={date} onChange={setDate}
+              min={monthStart} max={maxDate} inline />
+          </div>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5">
+            <input type="checkbox" className="h-5 w-5 rounded border-line text-brand focus:ring-brand"
+              checked={isRecurring} onChange={(e) => setIsRecurring(e.target.checked)} />
+            <span className="text-sm">
+              <span className="font-semibold">Biaya tiap bulan</span>
+              <span className="block text-xs text-muted">Mudah disalin ke bulan berikutnya dengan tombol “Salin bulan lalu”.</span>
+            </span>
+          </label>
+          <div>
+            <label htmlFor="expense-notes" className="ub-label">Catatan (opsional)</label>
+            <input id="expense-notes" className="ub-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="mis. sewa kios bulan ini" />
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" onClick={requestClose} className="ub-btn-ghost min-h-[44px]">Batal</button>
+          <button type="button" onClick={save} disabled={busy} className="ub-btn-primary min-h-[44px]">{busy ? 'Menyimpan…' : 'Simpan'}</button>
+        </div>
+      </div>
     </div>
   );
 }
