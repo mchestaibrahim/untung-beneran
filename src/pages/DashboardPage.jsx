@@ -181,8 +181,17 @@ export default function DashboardPage() {
   const canAct = isCurrentMonth || needsProduct;
 
   const gross = sales.reduce((s, r) => s + saleGrossRevenue(r), 0);
-  const net = sales.reduce((s, r) => s + saleNetProfit(r), 0);
-  const margin = calculateProfitMargin(net, gross);
+  // Untung dari penjualan saja (sebelum biaya operasional): dipakai untuk margin,
+  // rata-rata per hari, pembagian per kanal, dan grafik tren — semuanya per-transaksi,
+  // jadi biaya operasional bulanan yang berupa lump-sum tidak masuk ke sini.
+  const salesNet = sales.reduce((s, r) => s + saleNetProfit(r), 0);
+  // Untung bersih "beneran" bulan ini: setelah biaya operasional. Angka inilah yang
+  // tampil sebagai headline dan jadi dasar pembagian untung (sumber: wallet_summary,
+  // sama dengan halaman Dompet). Sebelum ringkasan termuat, pakai salesNet sebagai perkiraan.
+  const net = summary ? Number(summary.net_profit) : salesNet;
+  // Margin tetap "omzet -> untung penjualan" (bukan setelah biaya operasional), karena
+  // biaya operasional tidak proporsional terhadap omzet.
+  const margin = calculateProfitMargin(salesNet, gross);
   const health = HEALTH[businessHealth(margin)];
   // Perbandingan setara (M2). Bulan berjalan masih separuh jalan, jadi membandingkannya
   // dengan SELURUH bulan lalu tidak adil (awal bulan hampir selalu "Turun"). Untuk bulan
@@ -208,7 +217,9 @@ export default function DashboardPage() {
       rangeLabel = `1–${cmpDays} ${monthName(prevMonth).slice(0, 3)}`;
     }
   }
-  const avgNow = net / Math.max(1, daysElapsed);
+  // Rata-rata per hari dibandingkan apple-to-apple: untung penjualan di kedua sisi
+  // (biaya operasional bulanan tidak dibagi rata ke hari).
+  const avgNow = salesNet / Math.max(1, daysElapsed);
   const prevAvg = sumNet(cmpRows) / Math.max(1, cmpDays);
   const comparison = {
     hasData: cmpRows.length > 0,
