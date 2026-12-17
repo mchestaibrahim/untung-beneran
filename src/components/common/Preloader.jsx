@@ -59,13 +59,13 @@ export default function Preloader({ onDone }) {
   return (
     <div className={`ub-intro fixed inset-0 z-[80] ${leaving ? 'is-leaving' : ''}`}
       onClick={skip} role="presentation">
-      <div aria-hidden="true" className="ub-intro-curtain absolute inset-0 bg-brand-action" />
+      <div aria-hidden="true" className="ub-intro-curtain absolute inset-0 bg-accent" />
       {/* F4: tombol lewati nyata (bukan aria-hidden) di pojok, agar bisa difokus keyboard + terbaca. */}
       <button type="button" onClick={(e) => { e.stopPropagation(); skip(); }}
         className="absolute right-4 top-4 z-10 min-h-[44px] rounded-full bg-white/10 px-4 text-sm font-semibold text-white/90 backdrop-blur hover:bg-white/20">
         Lewati
       </button>
-      <div aria-hidden="true" className="ub-intro-panel absolute inset-0 flex flex-col justify-between bg-ink p-6 text-white sm:p-10">
+      <div aria-hidden="true" className="ub-intro-panel absolute inset-0 flex flex-col justify-between bg-obsidian p-6 text-white sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">Untuk UMKM kuliner</p>
         <p className="text-[clamp(3rem,13vw,9rem)] font-extrabold leading-[0.92] tracking-[-0.045em]">
           <span className="ub-line"><span style={{ animationDelay: '80ms' }}>Untung</span></span>

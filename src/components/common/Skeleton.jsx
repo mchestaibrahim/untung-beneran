@@ -24,18 +24,25 @@ export function DashboardSkeleton({ withHeader = true }) {
           <Bone className="h-8 w-56" />
         </div>
       )}
-      <div className="ub-card grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="space-y-4 bg-profit-strong/90 p-6 sm:p-8">
+      <div className="ub-card overflow-hidden">
+        <div className="space-y-4 bg-profit-strong/90 p-5 sm:p-7">
           <span aria-hidden="true" className="ub-skel-dark block h-4 w-40 rounded-lg" />
           <span aria-hidden="true" className="ub-skel-dark block h-12 w-64 max-w-full rounded-lg" />
-          <span aria-hidden="true" className="ub-skel-dark mt-6 block h-2.5 w-full rounded-full" />
-          <span aria-hidden="true" className="ub-skel-dark block h-4 w-52 rounded-lg" />
+          <span aria-hidden="true" className="ub-skel-dark mt-4 block h-2.5 w-full max-w-sm rounded-full" />
         </div>
-        <div className="space-y-4 border-t border-line p-6 sm:p-8 xl:border-l xl:border-t-0">
-          <Bone className="h-4 w-48" />
-          <Bone className="h-10 w-52" />
-          <Bone className="mt-6 h-3 w-full rounded" />
-          {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-4 w-full" />)}
+        <div className="grid grid-cols-4 gap-2 border-t border-line bg-surface p-3 sm:px-5">
+          {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-14 rounded-2xl" />)}
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-12">
+        <div className="ub-card space-y-4 p-5 md:col-span-6">
+          <Bone className="h-5 w-40" />
+          <Bone className="h-9 w-48" />
+          <Bone className="h-2.5 w-full rounded-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-6">
+          <Bone className="h-32 rounded-card" />
+          <Bone className="h-32 rounded-card" />
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-5">

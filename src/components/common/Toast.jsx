@@ -82,18 +82,16 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Desktop: pojok kanan ATAS, supaya tidak menutupi tombol aksi baris (⋯) di kanan bawah daftar.
-          HP: sukses & error di atas (tidak menutupi Simpan di sheet); toast urungkan di bawah, tepat di
-          atas tombol yang menempel (jangkauan jempol). Error lewat role="alert", lainnya role="status". */}
-      <div data-inert-exempt="" className="pointer-events-none fixed inset-x-4 top-4 z-[70] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-4 sm:items-end">
-        <div role="alert" className="flex w-full flex-col items-center gap-2 sm:items-end">
+      {/* iOS Floating Dynamic-Island-style Banner di atas tengah layar. */}
+      <div data-inert-exempt="" className="pointer-events-none fixed inset-x-4 top-3 z-[70] flex flex-col items-center gap-2">
+        <div role="alert" className="flex w-full flex-col items-center gap-2">
           {byType((t) => t.type === 'error')}
         </div>
-        <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2 sm:items-end">
+        <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2">
           {byType((t) => t.type === 'success')}
         </div>
         <div role="status" aria-live="polite"
-          className="fixed inset-x-4 bottom-28 flex flex-col items-center gap-2 sm:static sm:inset-auto sm:bottom-auto sm:w-full sm:items-end">
+          className="fixed inset-x-4 bottom-20 flex flex-col items-center gap-2 md:static md:inset-auto md:bottom-auto md:w-full">
           {undoToasts}
         </div>
       </div>
@@ -106,20 +104,25 @@ const PREFIX = { error: 'Gagal: ', success: 'Berhasil: ', undo: 'Dihapus: ' };
 function ToastItem({ t, onClose }) {
   const error = t.type === 'error';
   const Icon = error ? AlertTriangle : t.type === 'undo' ? Trash2 : CheckCircle2;
+  const badgeCls = error
+    ? 'bg-loss/15 text-loss'
+    : t.type === 'undo'
+      ? 'bg-warning/15 text-warning-strong'
+      : 'bg-profit/15 text-profit-strong';
   return (
     <div onPointerEnter={t.hold} onPointerLeave={t.resume} onKeyDown={t.hold}
       onBlur={t.resume && ((e) => { if (!e.currentTarget.contains(e.relatedTarget)) t.resume(); })}
-      className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1.5 pl-4 pr-1.5 text-sm text-white shadow-card ${
-      error ? 'bg-loss-strong' : t.type === 'undo' ? 'bg-ink' : 'bg-profit-strong'
-    }`}>
-      <Icon size={18} className="shrink-0" aria-hidden="true" />
-      <span className="flex-1 py-1.5">
+      className="ios-glass ios-toast-in pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-full border border-line py-1.5 pl-2.5 pr-1.5 text-[14px] text-ink shadow-popover">
+      <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${badgeCls}`}>
+        <Icon size={17} strokeWidth={2} aria-hidden="true" />
+      </span>
+      <span className="flex-1 py-1 font-medium leading-snug">
         <span className="sr-only">{PREFIX[t.type]}</span>
         {t.message}
       </span>
       {t.action && (
         <button type="button" onClick={() => { t.action.onClick(); onClose(t.id); }} autoFocus={t.action.focus}
-          className="min-h-[44px] shrink-0 rounded-lg px-3 font-semibold underline underline-offset-2 hover:bg-white/15">
+          className="min-h-[44px] shrink-0 rounded-full px-3 text-[14px] font-semibold text-accent hover:bg-accent/10">
           {t.action.label}
         </button>
       )}
@@ -127,7 +130,7 @@ function ToastItem({ t, onClose }) {
         type="button"
         onClick={() => onClose(t.id)}
         aria-label="Tutup pemberitahuan"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-80 hover:bg-white/15 hover:opacity-100"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel hover:text-ink"
       >
         <X size={16} aria-hidden="true" />
       </button>

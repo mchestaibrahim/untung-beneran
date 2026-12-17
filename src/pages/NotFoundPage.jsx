@@ -9,7 +9,7 @@ export default function NotFoundPage() {
   return (
     <div className="flex min-h-screen flex-col text-ink">
       {/* L15: header sederhana, supaya halaman ini tetap terasa bagian dari aplikasi. */}
-      <header className="border-b border-line bg-canvas/90">
+      <header className="ios-glass sticky top-0 z-20 border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <Link to={user ? '/dashboard' : '/'} className="inline-flex min-h-[44px] items-center font-bold text-brand-strong">Untung Beneran</Link>
           {user && (

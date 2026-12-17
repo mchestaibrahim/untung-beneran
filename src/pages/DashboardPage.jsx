@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Plus, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ArrowRight, Plus, CheckCircle2, RefreshCw, Receipt } from 'lucide-react';
 // Fase 4: Recharts dimuat terpisah (ProfitBars), bukan bagian dari kode halaman Ringkasan.
 const loadProfitBars = () => import('../components/dashboard/ProfitBars.jsx');
 const ProfitBars = lazy(loadProfitBars);
@@ -221,15 +221,6 @@ export default function DashboardPage() {
       : `dibanding rata-rata seluruh ${monthName(prevMonth)}`,
   };
 
-  // Kanal penyumbang untung terbesar bulan ini (mengisi panel hijau dengan jawaban, bukan ruang kosong).
-  const byChannel = {};
-  for (const r of sales) {
-    const name = r.sales_channels?.name || 'Kanal';
-    byChannel[name] = (byChannel[name] || 0) + saleNetProfit(r);
-  }
-  const [topName, topNet] = Object.entries(byChannel).sort((a, b) => b[1] - a[1])[0] || [];
-  const topChannel = topName && topNet > 0 ? { name: topName, net: topNet } : null;
-
   // Tren untung harian sampai hari ini (bulan berjalan) atau akhir bulan (bulan lalu).
   // Hari tanpa penjualan = 0, supaya hari sepi terlihat, bukan hilang dari grafik.
   const perDate = {};
@@ -251,8 +242,7 @@ export default function DashboardPage() {
   const ctaContent = <><Plus size={18} aria-hidden="true" /> {primary.label}</>;
 
   return (
-    // pb-24 di HP: ruang untuk tombol "Catat Penjualan" yang menempel di bawah layar.
-    <div className="space-y-6 pb-24 sm:pb-0">
+    <div className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           {/* Nama usaha sudah ada di sidebar desktop; di sini hanya untuk HP. */}
@@ -262,8 +252,8 @@ export default function DashboardPage() {
           <div className="-ml-3 mt-0.5">
             <MonthPicker value={month} onChange={setMonth} size="lg" id="dashboard-month" />
           </div>
-          {/* Status kesehatan + kapan angka terakhir diambil (H1), satu baris. */}
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+          {/* Status kesehatan + kapan angka terakhir diambil (H1), satu baris rapat. */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             {hasSales && !loading && (
               <>
                 <span className={`ub-pill ${health.tone}`}>
@@ -276,7 +266,7 @@ export default function DashboardPage() {
               <span className="flex items-center gap-x-1">
                 <span aria-live="polite">{refreshing ? 'Memperbarui…' : `Diperbarui ${timeAgo(updatedAt, now)}`}</span>
                 <button type="button" onClick={() => refresh()} disabled={refreshing}
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-brand-strong hover:bg-white disabled:opacity-60">
+                  className="-my-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-brand-strong hover:bg-surface disabled:opacity-60">
                   <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
                   Muat ulang
                 </button>
@@ -332,12 +322,11 @@ export default function DashboardPage() {
       ) : (
       <>
 
-      {/* Satu panel memimpin halaman: untung bersih bulan ini, lalu ke mana untung itu dibagi. */}
+      {/* Kartu saldo utama + bar aksi cepat + kantong usaha bergaya GoPay. */}
       <Reveal soft>
         <ProfitPanel key={justSaved?.at || 'panel'} net={net} gross={gross} margin={margin} summary={summary} business={business}
           justSaved={isCurrentMonth ? justSaved : null} comparison={comparison} monthTitle={monthName(month)}
-          topChannel={topChannel} spark={trendData.slice(-14).map((d) => d.untung)}
-          canRecord={isCurrentMonth} />
+          canRecord={isCurrentMonth} onRecord={openForm} needsProduct={needsProduct} />
       </Reveal>
 
       {/* Status "Sehat" cukup lewat pill di header. Banner hanya muncul saat perlu tindakan. */}
@@ -353,67 +342,111 @@ export default function DashboardPage() {
       )}
 
       {/* Rincian kanal = temuan utama produk, diberi kolom lebih lebar dari grafik tren. */}
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Reveal soft className="lg:col-span-3"><ChannelBreakdown sales={sales} /></Reveal>
+      <div>
+        <p className="ios-section-title">Analitik &amp; Kanal</p>
+        <div className="grid gap-4 lg:grid-cols-5">
+          <Reveal soft className="lg:col-span-3"><ChannelBreakdown sales={sales} /></Reveal>
 
-        {/* flex-col + flex-1: grafik mengisi tinggi kartu agar sejajar dengan kartu kanal di desktop. */}
-        <Reveal soft delay={120} className="ub-card flex flex-col p-5 lg:col-span-2">
-          <h2 className="text-[1.375rem] font-bold leading-tight">Untung Harian</h2>
-          <p className="text-xs text-muted">
-            Bar = untung bersih per hari{isCurrentMonth ? ' sampai hari ini' : ''}. Hari tanpa penjualan = Rp 0. Omzet ada di keterangan saat bar disentuh.
-          </p>
-          {trendData.length === 0 ? <EmptyChart /> : <DailyProfitChart data={trendData} />}
-        </Reveal>
+          {/* flex-col + flex-1: grafik mengisi tinggi kartu agar sejajar dengan kartu kanal di desktop. */}
+          <Reveal soft delay={120} className="ub-card flex flex-col p-5 lg:col-span-2">
+            <h2 className="text-[19px] font-bold leading-tight">Untung Harian</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Untung bersih per hari{isCurrentMonth ? ' sampai hari ini' : ''}. Sentuh bar untuk melihat omzet.
+            </p>
+            {trendData.length === 0 ? <EmptyChart /> : <DailyProfitChart data={trendData} />}
+          </Reveal>
+        </div>
       </div>
 
-      {/* Transaksi terbaru: angka hijau diberi label "untung" agar tidak dibaca sebagai omzet. */}
-      <Reveal soft className="ub-card p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[1.375rem] font-bold leading-tight">Transaksi Terbaru</h2>
-          <Link to="/penjualan" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand hover:underline">Lihat semua</Link>
+      {/* Transaksi terbaru: iOS Inset Grouped List (HP) / clean table (desktop). */}
+      <div>
+        <div className="flex items-center justify-between pr-1">
+          <p className="ios-section-title">Transaksi Terbaru</p>
+          <Link to="/penjualan" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent hover:underline">
+            Lihat semua
+          </Link>
         </div>
-        <ul className="mt-3 divide-y divide-line">
-          {sales.slice(0, 5).map((r) => {
-            const untung = saleNetProfit(r);
-            return (
-              <li key={r.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{r.products?.name || 'Produk'} × {r.quantity}</p>
-                  <p className="text-xs text-muted">
-                    {r.sales_channels?.name} · {formatShortDate(r.transaction_date)} · omzet {formatRupiah(saleGrossRevenue(r))}
+        <Reveal soft className="ub-card overflow-hidden">
+          <h2 className="sr-only">Transaksi Terbaru</h2>
+
+          {/* HP: iOS Inset Grouped Rows */}
+          <ul className="divide-y divide-line sm:hidden">
+            {sales.slice(0, 5).map((r) => {
+              const untung = saleNetProfit(r);
+              return (
+                <li key={r.id} className="flex items-center gap-3 px-4 py-3 text-[15px]">
+                  <span aria-hidden="true" className={`ub-avatar ${untung < 0 ? 'bg-loss/12 text-loss' : 'bg-profit/12 text-profit-strong'}`}>
+                    <Receipt size={17} strokeWidth={1.85} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink">{r.products?.name || 'Produk'} × {r.quantity}</p>
+                    <p className="truncate text-[13px] text-muted">
+                      {r.sales_channels?.name} · {formatShortDate(r.transaction_date)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-right">
+                    <Money value={untung} signed className="block font-semibold" />
+                    <span className="block text-[12px] tabular-nums text-muted">{formatRupiah(saleGrossRevenue(r))}</span>
                   </p>
-                </div>
-                <p className="shrink-0 text-right">
-                  <span className="block text-xs text-muted">{untung < 0 ? 'rugi' : 'untung'}</span>
-                  <Money value={untung} signed className="font-bold" />
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </Reveal>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Tablet & desktop: tabel 5 kolom yang bersih */}
+          <div className="hidden overflow-x-auto px-5 py-3 sm:block">
+            <table className="w-full text-[14px]">
+              <thead>
+                <tr className="border-b border-line text-left text-xs font-medium text-muted">
+                  <th scope="col" className="pb-2.5 pr-4 font-medium">Produk</th>
+                  <th scope="col" className="pb-2.5 pr-4 font-medium">Kanal</th>
+                  <th scope="col" className="pb-2.5 pr-4 font-medium">Tanggal</th>
+                  <th scope="col" className="pb-2.5 pr-4 text-right font-medium">Omzet</th>
+                  <th scope="col" className="pb-2.5 text-right font-medium">Untung bersih</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {sales.slice(0, 5).map((r) => {
+                  const untung = saleNetProfit(r);
+                  return (
+                    <tr key={r.id} className="transition-colors hover:bg-canvas/50">
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-3">
+                          <span aria-hidden="true" className={`ub-avatar h-9 w-9 ${untung < 0 ? 'bg-loss/12 text-loss' : 'bg-profit/12 text-profit-strong'}`}>
+                            <Receipt size={16} strokeWidth={1.85} aria-hidden="true" />
+                          </span>
+                          <span className="font-semibold text-ink">
+                            {r.products?.name || 'Produk'}{' '}
+                            <span className="font-normal text-muted tabular-nums">× {r.quantity}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-muted">{r.sales_channels?.name || '—'}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-muted tabular-nums">{formatShortDate(r.transaction_date)}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-right text-muted tabular-nums">{formatRupiah(saleGrossRevenue(r))}</td>
+                      <td className="whitespace-nowrap py-3 text-right">
+                        <Money value={untung} signed className="font-semibold" />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Reveal>
+      </div>
       </>
       )}
 
-      {/* HP: tombol aksi utama menempel di bawah, dalam jangkauan jempol. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
-        {canAct ? (
-          needsProduct ? (
-            <Link to={primary.to} className="ub-btn-primary w-full py-3">{ctaContent}</Link>
-          ) : (
-            <button type="button" onClick={openForm} data-tour="record" className="ub-btn-primary w-full py-3" aria-haspopup="dialog">{ctaContent}</button>
-          )
-        ) : (
-          // F11: beri alasan tombol berganti fungsi — di HP konteks "Melihat [bulan]" tidak terlihat
-          // (hanya ada di versi desktop), jadi tombolnya seperti berganti tanpa sebab.
-          <>
-            <p className="mb-1.5 text-center text-xs text-muted">Kamu sedang melihat {monthLabel(month)}.</p>
-            <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary w-full py-3">
-              Kembali ke {monthLabel(thisMonth())}
-            </button>
-          </>
-        )}
-      </div>
+      {/* Saat melihat bulan lalu di HP, tampilkan banner kembali ke bulan berjalan di atas bottom nav. */}
+      {!canAct && (
+        <div className="ub-card flex items-center justify-between gap-3 p-4 sm:hidden">
+          <p className="text-xs text-muted">Melihat {monthLabel(month)}.</p>
+          <button type="button" onClick={() => setMonth(thisMonth())} className="ub-btn-secondary px-3.5 py-2 text-xs">
+            Ke {monthName(thisMonth())}
+          </button>
+        </div>
+      )}
 
       {showForm && (
         <SaleForm businessId={business.id} products={catalog.products} channels={catalog.channels}
@@ -495,7 +528,7 @@ function EmptyDashboard({ productCount }) {
                 <span
                   aria-hidden="true"
                   className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    current ? 'bg-ink text-white' : 'bg-canvas text-muted'
+                    current ? 'bg-accent text-white' : 'bg-panel text-muted'
                   }`}
                 >
                   {i + 1}
@@ -550,13 +583,31 @@ function DailyProfitChart({ data }) {
     + (best.untung > 0 ? ` Hari terbaik ${best.tanggal}, ${formatRupiah(best.untung)}.` : '')
     + (lossDays ? ` ${lossDays} hari rugi.` : ' Tidak ada hari rugi.');
 
-  // Fase 3: data yang sama sebagai tabel, untuk pembaca layar, zoom besar, atau yang lebih suka angka.
+  // iOS Segmented Control: Grafik | Tabel
   const [asTable, setAsTable] = useState(false);
   const toggle = (
-    <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
-      className="mt-2 inline-flex min-h-[44px] items-center self-start rounded-lg px-2 text-sm font-semibold text-brand hover:bg-canvas">
-      {asTable ? 'Lihat sebagai grafik' : 'Lihat sebagai tabel'}
-    </button>
+    <div className="ios-segmented mt-3 self-start" role="group" aria-label="Tampilan untung harian">
+      <button
+        type="button"
+        onClick={() => setAsTable(false)}
+        aria-pressed={!asTable}
+        className={`min-h-[44px] rounded-[8px] px-3.5 text-[13px] font-semibold transition-all ${
+          !asTable ? 'bg-surface text-ink shadow-seg' : 'text-muted hover:text-ink'
+        }`}
+      >
+        Grafik
+      </button>
+      <button
+        type="button"
+        onClick={() => setAsTable(true)}
+        aria-pressed={asTable}
+        className={`min-h-[44px] rounded-[8px] px-3.5 text-[13px] font-semibold transition-all ${
+          asTable ? 'bg-surface text-ink shadow-seg' : 'text-muted hover:text-ink'
+        }`}
+      >
+        Tabel
+      </button>
+    </div>
   );
   if (asTable) {
     return (

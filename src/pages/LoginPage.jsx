@@ -111,21 +111,21 @@ export function AuthShell({ title, subtitle, children }) {
           <div className="ub-card mt-6 p-6 sm:p-7">{children}</div>
         </div>
       </main>
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
-        {/* Foto sate warung (Unsplash) di belakang scrim tinta: teks tetap ≥ 4.5:1. */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-surface p-12 text-white lg:flex">
+        {/* Foto sate warung (Unsplash) di belakang scrim gelap: teks tetap ≥ 4.5:1. */}
         <img src="/images/sate-700.webp" srcSet="/images/sate-700.webp 700w, /images/sate-1100.webp 1100w" sizes="34rem"
           alt="" width={1100} height={1400} decoding="async"
-          className="ub-kenburns absolute inset-0 h-full w-full object-cover" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink via-ink/80 to-ink/40" />
-        <p className="relative text-sm font-semibold uppercase tracking-[0.14em] text-white/70">Untuk UMKM kuliner</p>
+          className="ub-kenburns absolute inset-0 h-full w-full object-cover opacity-50" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/80 to-obsidian/45" />
+        <p className="relative text-sm font-semibold uppercase tracking-[0.14em] text-accent">Untuk UMKM kuliner</p>
         <div className="relative">
           <p className="text-4xl font-extrabold leading-[1.1] tracking-[-0.03em]">
-            Omzet besar belum tentu <span className="text-brand-light">untung besar.</span>
+            Omzet besar belum tentu <span className="text-accent">untung besar.</span>
           </p>
-          <ul className="mt-8 space-y-3 text-white/80">
+          <ul className="mt-8 space-y-3 text-white/85">
             {['Untung bersih per kanal setelah komisi', 'Modal per porsi dari harga bahan', 'Gaji Aman yang masih boleh diambil'].map((t) => (
               <li key={t} className="flex items-center gap-3">
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-profit" /> {t}
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-accent" /> {t}
               </li>
             ))}
           </ul>

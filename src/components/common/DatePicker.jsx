@@ -121,9 +121,9 @@ export default function DatePicker({
       {open && (
         <div ref={panelRef} id={`${id}-panel`} role="dialog" aria-label={`Pilih ${label.toLowerCase()}`}
           style={inline ? undefined : { maxWidth: 'calc(100vw - 2rem)', translate: shift ? `${shift}px 0` : undefined }}
-          className={`rounded-2xl border border-line bg-surface p-3 text-ink ${inline
-            ? 'mt-2 w-full max-w-[21rem]'
-            : 'ub-pop absolute left-0 top-full z-50 mt-2 w-[21rem] shadow-card-lg'}`}>
+          className={`rounded-2xl border border-line p-3 text-ink ${inline
+            ? 'mt-2 w-full max-w-[21rem] bg-surface'
+            : 'ios-glass ub-pop absolute left-0 top-full z-50 mt-2 w-[21rem] shadow-popover'}`}>
           <div className="flex items-center justify-between">
             <button type="button" className={arrow} onClick={() => setView(prevView)}
               disabled={Boolean(min) && prevView < min.slice(0, 7)} aria-label={`Bulan sebelumnya, ${formatMonthYear(`${prevView}-01`)}`}>

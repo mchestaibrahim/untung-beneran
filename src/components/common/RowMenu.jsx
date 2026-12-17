@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 
-// L1: satu tombol "⋯" per baris menggantikan deretan ikon aksi (Ubah, Hapus). Menu kecil di bawah
-// tombol; Esc / klik di luar menutup, panah atas/bawah berpindah item, fokus kembali ke tombol.
-// items: [{ label, icon: Komponen, onSelect, danger? }]
+// iOS Context Menu Popover (frosted glass, hairline dividers, tactile press, red destructive).
 export default function RowMenu({ label, items }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef(null);
@@ -29,20 +27,35 @@ export default function RowMenu({ label, items }) {
 
   return (
     <div ref={wrap} className="relative" onKeyDown={open ? onKey : undefined}>
-      <button ref={trigger} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open}
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink">
-        <MoreHorizontal size={18} aria-hidden="true" />
+        className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-panel hover:text-ink active:scale-95"
+      >
+        <MoreHorizontal size={18} strokeWidth={1.9} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" aria-label={label}
-          className="absolute right-0 top-full z-30 mt-1 min-w-[10rem] overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg">
+        <div
+          role="menu"
+          aria-label={label}
+          className="ios-glass ub-pop absolute right-0 top-full z-30 mt-1.5 min-w-[12rem] divide-y divide-line overflow-hidden rounded-[14px] border border-line shadow-popover"
+        >
           {items.map(({ label: l, icon: Icon, onSelect, danger }) => (
-            <button key={l} type="button" role="menuitem"
+            <button
+              key={l}
+              type="button"
+              role="menuitem"
               onClick={() => { setOpen(false); onSelect(); }}
-              className={`flex min-h-[44px] w-full items-center gap-2.5 px-3.5 text-left text-sm font-medium hover:bg-canvas focus-visible:bg-canvas ${
-                danger ? 'text-loss-strong' : 'text-ink'}`}>
-              {Icon && <Icon size={16} aria-hidden="true" />}{l}
+              className={`flex min-h-[44px] w-full items-center justify-between gap-3 px-4 text-left text-[15px] font-medium transition-colors hover:bg-black/[0.04] focus-visible:bg-black/[0.04] active:bg-black/[0.08] ${
+                danger ? 'text-loss' : 'text-ink'
+              }`}
+            >
+              <span>{l}</span>
+              {Icon && <Icon size={17} strokeWidth={1.8} aria-hidden="true" />}
             </button>
           ))}
         </div>

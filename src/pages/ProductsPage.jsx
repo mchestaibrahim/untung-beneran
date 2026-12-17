@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Pencil, Trash2, X, PackagePlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, PackagePlus, Package } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
@@ -100,9 +100,14 @@ export default function ProductsPage() {
             return (
               <Reveal soft key={p.id} delay={(i % 2) * 80} className="ub-card p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-bold">{p.name}</h3>
-                    <p className="text-xs text-muted">{p.ingredients?.length || 0} bahan</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className="ub-avatar">
+                      <Package size={17} aria-hidden="true" className="text-accent" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="truncate font-bold">{p.name}</h3>
+                      <p className="text-xs text-muted">{p.ingredients?.length || 0} bahan</p>
+                    </div>
                   </div>
                   <div className="-mr-2 -mt-2 flex">
                     <button type="button" onClick={() => setEditing(p)} aria-label={`Ubah ${p.name}`}
@@ -205,7 +210,7 @@ function ProductModal({ businessId, product, onClose, onSaved }) {
       onMouseDown={onBackdrop}>
       {confirm}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="product-modal-title"
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl">
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-surface sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-3 sm:px-6">
           <h2 id="product-modal-title" className="text-lg font-bold">{product ? 'Edit Produk' : 'Produk Baru'}</h2>
           <button type="button" onClick={requestClose} aria-label="Tutup"

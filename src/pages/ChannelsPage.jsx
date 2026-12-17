@@ -339,7 +339,7 @@ function ChannelModal({ businessId, channel, onClose, onSaved }) {
       onMouseDown={onBackdrop}>
       {confirm}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="channel-modal-title"
-        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 id="channel-modal-title" className="text-lg font-bold">{channel ? 'Edit Kanal' : 'Kanal Baru'}</h2>
           <button type="button" onClick={requestClose} aria-label="Tutup"

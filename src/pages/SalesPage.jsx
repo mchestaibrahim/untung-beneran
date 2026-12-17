@@ -59,8 +59,8 @@ const datePresets = () => {
   ];
 };
 const DAYS_PER_PAGE = 7;
-const chip = (active) => `min-h-[44px] rounded-xl border px-3.5 text-sm font-medium transition-colors ${
-  active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-canvas'}`;
+const chip = (active) => `min-h-[44px] rounded-pill px-4 text-sm font-semibold transition-all active:scale-95 ${
+  active ? 'bg-accent text-white shadow-pop' : 'bg-surface text-ink shadow-card hover:bg-panel'}`;
 
 export default function SalesPage() {
   const { business } = useAuth();
@@ -294,7 +294,7 @@ export default function SalesPage() {
             </div></div>
           <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} aria-controls="filter-panel"
             className={`min-h-[44px] shrink-0 rounded-xl border px-3.5 text-sm font-semibold lg:hidden ${
-              activeFilterCount ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'}`}>
+              activeFilterCount ? 'bg-accent text-white shadow-pop' : 'border border-line bg-surface text-ink'}`}>
             <SlidersHorizontal size={16} aria-hidden="true" className="mr-1.5 inline" />
             Filter{activeFilterCount ? ` · ${activeFilterCount}` : ''}
           </button>
@@ -418,7 +418,7 @@ export default function SalesPage() {
 
       {/* F7c: bilah hapus-massal menempel di bawah selama mode pilih (menimpa tombol Catat). */}
       {selectMode && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t lg:left-64 border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t lg:left-64 border-line bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <span className="text-sm font-medium text-ink" aria-live="polite">{selected.size} dipilih</span>
           <div className="flex gap-2">
             <button type="button" onClick={exitSelect} className="ub-btn-ghost min-h-[44px]">Batal</button>
@@ -432,7 +432,7 @@ export default function SalesPage() {
 
       {/* L1: HP: tombol aksi utama menempel di bawah, sama seperti di Ringkasan. */}
       {canRecord && !selectMode && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
           <button type="button" onClick={openForm} className="ub-btn-primary w-full py-3" aria-haspopup="dialog">
             <Plus size={18} aria-hidden="true" /> Catat Penjualan
           </button>

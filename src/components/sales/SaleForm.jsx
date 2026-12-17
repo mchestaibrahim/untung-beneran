@@ -182,14 +182,15 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
           Simpan lagi hanya kalau memang ada pembeli kedua.
         </ConfirmDialog>
       )}
-      {/* Header & footer tetap; hanya isi form yang digulir, jadi "Simpan" selalu terlihat di HP. */}
+      {/* iOS Bottom Sheet (mobile) / Rounded Modal (desktop) dengan grabber handle. */}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="sale-form-title"
-        className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-2xl bg-white sm:rounded-2xl">
+        className="ios-sheet-in flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-sheet bg-surface shadow-sheet sm:rounded-sheet">
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-line sm:hidden" />
         <div className="flex items-center justify-between border-b border-line px-5 py-3 sm:px-6">
-          <h2 id="sale-form-title" className="text-lg font-bold">{editMode ? 'Ubah Penjualan' : 'Catat Penjualan'}</h2>
+          <h2 id="sale-form-title" className="text-[19px] font-bold">{editMode ? 'Ubah Penjualan' : 'Catat Penjualan'}</h2>
           <button type="button" onClick={requestClose} aria-label="Tutup"
-            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas">
-            <X size={20} aria-hidden="true" />
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full bg-panel text-muted hover:text-ink">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
@@ -223,7 +224,7 @@ export default function SaleForm({ businessId, products, channels, recentSales, 
                       <button key={`${c.productId}|${c.channelId}`} type="button" aria-pressed={active}
                         onClick={() => { setProductId(c.productId); setChannelId(c.channelId); clearError('sale-product'); clearError('sale-channel'); }}
                         className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border border-dashed px-3 text-left text-sm transition-colors ${
-                          active ? 'border-ink bg-canvas font-semibold text-ink' : 'border-line bg-white text-ink hover:bg-canvas'}`}>
+                          active ? 'border-ink bg-canvas font-semibold text-ink' : 'border-line bg-surface text-ink hover:bg-canvas'}`}>
                         {c.p.name} <span className="text-muted">· {c.ch.name}</span>
                       </button>
                     );
@@ -413,7 +414,7 @@ function ChipGroup({ label, name, value, onChange, options, error }) {
             {/* id di opsi pertama: target fokus saat grup ini belum dipilih. */}
             <input type="radio" name={name} id={i === 0 ? name : undefined} value={o.value} checked={value === o.value}
               onChange={() => onChange(o.value)} className="peer sr-only" />
-            <span className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors hover:border-brand/40 peer-checked:border-brand peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
+            <span className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:border-brand/40 peer-checked:border-brand peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
               {o.label}
             </span>
           </label>
@@ -427,7 +428,7 @@ function ChipGroup({ label, name, value, onChange, options, error }) {
 // Jumlah porsi: tombol − / + 44px untuk satu tangan, tetap bisa diketik. Minimal 1.
 function QuantityStepper({ id, value, onChange, inputProps }) {
   const n = Number(value) || 0;
-  const btn = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-brand hover:bg-canvas disabled:opacity-40';
+  const btn = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-brand hover:bg-canvas disabled:opacity-40';
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" className={btn} onClick={() => onChange((q) => Math.max(1, (Number(q) || 0) - 1))} disabled={n <= 1} aria-label="Kurangi satu porsi">

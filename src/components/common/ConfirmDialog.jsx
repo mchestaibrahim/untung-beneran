@@ -1,22 +1,44 @@
 import { useDialog, closeOnBackdrop } from '../../hooks/useDialog.js';
 
-// Pengganti confirm() bawaan browser: berbahasa Indonesia, fokus terkunci, Esc = batal.
-// Fokus awal di tombol Batal (pilihan aman), bukan di tombol yang menghapus.
+// iOS 18 Alert Dialog: frosted card rounded-[14px], centered title & message,
+// separated by hairline dividers, system blue cancel, system red destructive.
 export default function ConfirmDialog({
   title, children, confirmLabel = 'Hapus', cancelLabel = 'Batal', busy = false, danger = true, onConfirm, onCancel,
 }) {
   const ref = useDialog(onCancel);
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
-      onMouseDown={closeOnBackdrop(onCancel)}>
-      <div ref={ref} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc"
-        className="w-full max-w-sm rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
-        <h2 id="confirm-title" className="text-lg font-bold">{title}</h2>
-        <div id="confirm-desc" className="mt-1.5 text-sm text-muted">{children}</div>
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className="ub-btn-secondary min-h-[44px]">{cancelLabel}</button>
-          <button type="button" onClick={onConfirm} disabled={busy}
-            className={`ub-btn min-h-[44px] text-white hover:brightness-90 ${danger ? 'bg-loss-strong' : 'bg-brand-action'}`}>
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 p-6 backdrop-blur-xs"
+      onMouseDown={closeOnBackdrop(onCancel)}
+    >
+      <div
+        ref={ref}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-desc"
+        className="ios-glass ub-pop w-full max-w-[280px] overflow-hidden rounded-alert text-center text-ink shadow-popover sm:max-w-[300px]"
+      >
+        <div className="px-4 pb-4 pt-5">
+          <h2 id="confirm-title" className="text-[17px] font-semibold leading-snug text-ink">{title}</h2>
+          <div id="confirm-desc" className="mt-1.5 text-[13px] leading-relaxed text-muted">{children}</div>
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-line border-t border-line">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-[44px] px-3 py-2.5 text-[17px] font-normal text-accent transition-colors active:bg-black/5"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className={`min-h-[44px] px-3 py-2.5 text-[17px] font-semibold transition-colors active:bg-black/5 disabled:opacity-40 ${
+              danger ? 'text-loss' : 'text-accent'
+            }`}
+          >
             {busy ? 'Memproses…' : confirmLabel}
           </button>
         </div>

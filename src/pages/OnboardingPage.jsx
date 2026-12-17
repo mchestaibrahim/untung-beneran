@@ -57,7 +57,7 @@ export default function OnboardingPage() {
           <div className="mt-5 flex items-center gap-3">
             <ol className="flex flex-1 gap-1.5" aria-hidden="true">
               {[1, 2, 3].map((n) => (
-                <li key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${step >= n ? 'bg-ink' : 'bg-line'}`} />
+                <li key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${step >= n ? 'bg-accent' : 'bg-line'}`} />
               ))}
             </ol>
             <p className="shrink-0 text-sm font-semibold text-muted" aria-live="polite">Langkah {step} dari 3</p>
@@ -90,8 +90,8 @@ export default function OnboardingPage() {
                   const active = channels.includes(name);
                   return (
                     <button key={name} type="button" onClick={() => toggleChannel(name)} aria-pressed={active}
-                      className={`flex min-h-[48px] items-center gap-2 rounded-xl border px-3 text-left text-sm font-semibold transition-colors ${
-                        active ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-brand/40'
+                      className={`flex min-h-[48px] items-center gap-2 rounded-xl border px-3.5 text-left text-sm font-semibold transition-all active:scale-[0.98] ${
+                        active ? 'border-accent bg-accent text-white shadow-pop' : 'border-line bg-surface text-ink hover:bg-panel'
                       }`}>
                       <Store size={16} className="shrink-0" aria-hidden="true" /> {name}
                       {active && <Check size={16} className="ml-auto shrink-0" aria-hidden="true" />}

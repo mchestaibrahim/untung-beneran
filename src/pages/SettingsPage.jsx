@@ -12,20 +12,26 @@ import { validatePercentInput, validateWalletAllocation, clampShare, parseDecima
 const toPct = (ratio) => Math.round(Number(ratio || 0) * 1000) / 10;
 const toRatio = (pct) => Math.round(parseDecimal(pct) * 100) / 10000;
 
-// Satu bagian pengaturan: ikon kecil sebaris dengan judul (tanpa kotak warna).
-// F3: badge "Belum disimpan" muncul saat isi bagian ini berubah tapi belum ditekan Simpan.
-function Section({ icon: Icon, title, desc, dirty, children }) {
+// iOS Settings App section card: colored squircle icon badge + inset grouped surface.
+function Section({ icon: Icon, iconBg = 'bg-accent', title, desc, dirty, children }) {
   return (
     <Reveal soft as="section" className="ub-card p-5 sm:p-6">
-      <h2 className="flex flex-wrap items-center gap-2 text-base font-bold">
-        <Icon size={18} className="shrink-0 text-brand" aria-hidden="true" /> {title}
-        {dirty && (
-          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning" aria-live="polite">
-            Belum disimpan
-          </span>
-        )}
-      </h2>
-      {desc && <p className="mt-0.5 text-sm text-muted">{desc}</p>}
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white ${iconBg}`}>
+          <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
+            {title}
+            {dirty && (
+              <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning-strong" aria-live="polite">
+                Belum disimpan
+              </span>
+            )}
+          </h2>
+          {desc && <p className="mt-0.5 text-[13px] text-muted">{desc}</p>}
+        </div>
+      </div>
       <div className="mt-4">{children}</div>
     </Reveal>
   );
@@ -142,7 +148,7 @@ export default function SettingsPage() {
         </p>
       )}
 
-      <Section icon={Store} title="Profil Usaha" dirty={dirtyProfile}>
+      <Section icon={Store} iconBg="bg-accent" title="Profil Usaha" dirty={dirtyProfile}>
         <label htmlFor="set-name" className="ub-label">Nama usaha</label>
         <div className="flex gap-2">
           <input id="set-name" className="ub-input" value={name} onChange={(e) => setName(e.target.value)} />
@@ -152,7 +158,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Section icon={Wallet} title="Alokasi Dompet Usaha" desc="Pembagian untung bersih tiap bulan." dirty={dirtyWallet}>
+      <Section icon={Wallet} iconBg="bg-profit" title="Alokasi Dompet Usaha" desc="Pembagian untung bersih tiap bulan." dirty={dirtyWallet}>
         <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
           <span className="h-full bg-alloc-reserve transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, Number(reserve) || 0))}%` }} />
           <span className="h-full bg-alloc-salary transition-[width] duration-300" style={{ width: `${Math.min(100 - Math.min(100, Number(reserve) || 0), Math.max(0, Number(salary) || 0))}%` }} />
@@ -186,7 +192,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Section icon={Target} title="Target Margin Untung" desc="Dipakai untuk menghitung harga jual minimum per kanal." dirty={dirtyMargin}>
+      <Section icon={Target} iconBg="bg-warning" title="Target Margin Untung" desc="Dipakai untuk menghitung harga jual minimum per kanal." dirty={dirtyMargin}>
         <label htmlFor="set-margin" className="ub-label">Target margin (%)</label>
         <div className="flex gap-2">
           <input id="set-margin" type="number" inputMode="decimal" min="0" max="99" className="ub-input tabular-nums" value={margin} onChange={(e) => setMargin(e.target.value)} />
@@ -197,18 +203,21 @@ export default function SettingsPage() {
       </Section>
 
       <Reveal soft>
-        <Link to="/kanal" className="ub-card group flex items-center justify-between gap-3 p-5 transition-shadow hover:shadow-card-lg sm:p-6">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-bold">
-              <ChannelIcon size={18} className="shrink-0 text-brand" aria-hidden="true" /> Kanal, Komisi & Biaya Kemasan
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">Atur komisi, kemasan, promo, dan harga per kanal.</p>
+        <Link to="/kanal" className="ub-card group flex min-h-[44px] items-center justify-between gap-3 p-5 transition-all active:scale-[0.99] sm:p-6">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ios-indigo text-white">
+              <ChannelIcon size={18} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-[17px] font-semibold">Kanal, Komisi &amp; Biaya Kemasan</h2>
+              <p className="mt-0.5 text-[13px] text-muted">Atur komisi, kemasan, promo, dan harga per kanal.</p>
+            </div>
           </div>
-          <ChevronRight className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <ChevronRight className="shrink-0 text-tertiary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       </Reveal>
 
-      <Section icon={UserCircle} title="Akun">
+      <Section icon={UserCircle} iconBg="bg-ios-gray" title="Akun">
         <p className="text-sm"><span className="text-muted">Email:</span> <b className="break-all">{user?.email}</b></p>
         <button type="button" onClick={onLogout} className="ub-btn-ghost mt-4 min-h-[44px] text-loss hover:bg-loss/10">
           <LogOut size={18} aria-hidden="true" /> Keluar

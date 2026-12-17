@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wallet, ShieldCheck, Store, HandCoins, X, Info, RefreshCw, ChevronDown } from 'lucide-react';
+import { Wallet, ShieldCheck, Store, HandCoins, X, Info, RefreshCw, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import CalcExplainer from '../components/common/CalcExplainer.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { Bone } from '../components/common/Skeleton.jsx';
@@ -13,7 +13,6 @@ import { toLocalISODate, formatShortDate } from '../utils/date.js';
 import RupiahInput from '../components/common/RupiahInput.jsx';
 import MonthPicker, { monthLabel } from '../components/common/MonthPicker.jsx';
 import SalaryStateNote, { salaryStateOf } from '../components/dashboard/SalaryStateNote.jsx';
-import { TAKEN_STRIPE } from '../components/dashboard/ProfitPanel.jsx';
 import FieldError, { errorProps } from '../components/common/FieldError.jsx';
 import { friendlyError } from '../services/errorMessage.js';
 import { currentPeriod, getWalletSummary, listWithdrawals, withdrawSalary } from '../services/walletService.js';
@@ -34,6 +33,13 @@ export default function WalletPage() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [hidden, setHidden] = useState(() => localStorage.getItem('ub-hide-balance') === '1');
+  const toggleHidden = () => setHidden((prev) => {
+    const next = !prev;
+    localStorage.setItem('ub-hide-balance', next ? '1' : '0');
+    return next;
+  });
+  const mask = (text) => (hidden ? 'Rp ••••••' : text);
 
   const load = async () => {
     const period = periodFromMonth(month);
@@ -69,7 +75,7 @@ export default function WalletPage() {
       {loading ? (
         <div role="status" className="space-y-4">
           <span className="sr-only">Memuat…</span>
-          <div className="ub-card space-y-4 bg-ink p-5 sm:p-6">
+          <div className="ub-card space-y-4 bg-surface p-5 sm:p-6">
             <span aria-hidden="true" className="ub-skel-dark block h-4 w-44 rounded-lg" />
             <span aria-hidden="true" className="ub-skel-dark block h-10 w-60 max-w-full rounded-lg" />
             <span aria-hidden="true" className="ub-skel-dark block h-2 w-full rounded-full" />
@@ -88,41 +94,80 @@ export default function WalletPage() {
         </section>
       ) : (
         <>
-          {/* Gaji Aman: kartu utama. Kondisi kosong/hampir habis dijelaskan SalaryStateNote di bawahnya. */}
-          <div className="ub-card bg-ink p-5 text-white sm:p-6">
-            <h2 className="text-sm font-bold text-white">Gaji Aman</h2>
-            <p className="text-xs text-white/80">masih boleh kamu ambil {isCurrentMonth ? 'bulan ini' : `di ${monthLabel(month)}`}</p>
-            <p className="mt-1.5 text-3xl font-bold tabular-nums sm:text-4xl">{formatRupiah(n('safe_salary'))}</p>
-            {/* Encoding sama dengan panel Ringkasan: garis ungu = sudah diambil, ungu solid = Gaji Aman (sisa). */}
-            <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+          {/* Kartu Gaji Aman bergaya Apple Wallet (putih bersih + aksen iOS System Blue) */}
+          <div className="ub-card p-6 sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-1">
+                  <h2 className="text-[13px] font-semibold uppercase tracking-[0.02em] text-muted">
+                    Gaji Aman · {isCurrentMonth ? 'bulan ini' : monthLabel(month)}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={toggleHidden}
+                    aria-pressed={hidden}
+                    aria-label={hidden ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+                    className="-my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted transition-colors hover:bg-panel hover:text-ink"
+                  >
+                    {hidden ? <EyeOff size={17} strokeWidth={1.8} aria-hidden="true" /> : <Eye size={17} strokeWidth={1.8} aria-hidden="true" />}
+                  </button>
+                </div>
+                <p className="mt-2 text-3xl font-bold tracking-[-0.03em] tabular-nums text-ink sm:text-[2.75rem] sm:leading-none">
+                  {mask(formatRupiah(n('safe_salary')))}
+                </p>
+              </div>
+              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-accent">
+                <HandCoins size={22} strokeWidth={1.85} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="mt-5 flex h-2 gap-0.5 overflow-hidden rounded-full bg-panel" aria-hidden="true">
               {salaryUsedPct > 0 && (
-                <span className="h-full" style={{ width: `${salaryUsedPct * 100}%`, ...TAKEN_STRIPE }} />
+                <span
+                  className="h-full"
+                  style={{
+                    width: `${salaryUsedPct * 100}%`,
+                    backgroundImage: 'repeating-linear-gradient(45deg, var(--color-accent) 0 2px, transparent 2px 5px)',
+                    backgroundColor: 'rgba(0, 122, 255, 0.14)',
+                  }}
+                />
               )}
               {n('salary_allocation') > 0 && salaryUsedPct < 1 && (
-                <span className="h-full bg-alloc-salary" style={{ width: `${(1 - salaryUsedPct) * 100}%` }} />
+                <span className="h-full bg-accent" style={{ width: `${(1 - salaryUsedPct) * 100}%` }} />
               )}
             </div>
-            <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/80">
+            <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
               <div className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ ...TAKEN_STRIPE, outline: '1px solid var(--color-alloc-salary)', outlineOffset: '-1px' }} />
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{
+                    backgroundImage: 'repeating-linear-gradient(45deg, var(--color-accent) 0 2px, transparent 2px 5px)',
+                    outline: '1px solid var(--color-accent)',
+                    outlineOffset: '-1px',
+                  }}
+                />
                 <dt>Sudah diambil</dt>
-                <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('total_withdrawals'))}</dd>
+                <dd className="font-semibold tabular-nums text-ink">{mask(formatRupiah(n('total_withdrawals')))}</dd>
               </div>
               <div className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-alloc-salary" />
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-accent" />
                 <dt className="sr-only">Keterangan warna</dt>
-                <dd>Gaji Aman</dd>
+                <dd className="font-medium text-ink">Gaji Aman</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <dt>Jatah gaji</dt>
-                <dd className="font-semibold tabular-nums text-white">{formatRupiah(n('salary_allocation'))}</dd>
+                <dd className="font-semibold tabular-nums text-ink">{mask(formatRupiah(n('salary_allocation')))}</dd>
               </div>
             </dl>
-            <button type="button" onClick={() => setShowForm(true)} disabled={!isCurrentMonth || n('safe_salary') <= 0}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand disabled:cursor-not-allowed disabled:opacity-50">
-              <HandCoins size={18} aria-hidden="true" /> Ambil Gaji
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              disabled={!isCurrentMonth || n('safe_salary') <= 0}
+              className="ub-btn-primary mt-5 min-h-[44px] rounded-full px-6"
+            >
+              <HandCoins size={18} strokeWidth={1.9} aria-hidden="true" /> Ambil Gaji
             </button>
-            {!isCurrentMonth && <p className="mt-2 text-xs text-white/80">Penarikan hanya untuk bulan berjalan.</p>}
+            {!isCurrentMonth && <p className="mt-2 text-xs text-muted">Penarikan hanya untuk bulan berjalan.</p>}
           </div>
 
           <SalaryStateNote
@@ -130,15 +175,15 @@ export default function WalletPage() {
             safe={n('safe_salary')} salaryAlloc={n('salary_allocation')} canRecord={isCurrentMonth} />
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
-            <StatCard label="Untung Bersih" value={formatRupiah(n('net_profit'))} icon={Wallet} tone="profit" />
-            <StatCard label="Dana Cadangan" value={formatRupiah(n('reserve_fund'))} icon={ShieldCheck} tone="secondary"
+            <StatCard label="Untung Bersih" value={mask(formatRupiah(n('net_profit')))} icon={Wallet} tone="profit" />
+            <StatCard label="Dana Cadangan" value={mask(formatRupiah(n('reserve_fund')))} icon={ShieldCheck} tone="ocean"
               hint={`${formatPercent(Number(business.reserve_percentage))} dari untung`} />
-            <StatCard label="Sisa untuk Usaha" value={formatRupiah(n('remaining_funds'))} icon={Store} tone="primary"
+            <StatCard label="Sisa untuk Usaha" value={mask(formatRupiah(n('remaining_funds')))} icon={Store} tone="primary"
               hint={`${formatPercent(remainingPct)} dari untung`} />
           </div>
 
           {/* H10: rumus yang sama dengan Ringkasan (CalcExplainer), termasuk tautan ke Pengaturan. */}
-          <details className="group rounded-xl bg-white px-3.5 text-sm ring-1 ring-inset ring-line">
+          <details className="group rounded-xl border border-line bg-surface px-3.5 text-sm">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-ink">
               Cara hitung
               <ChevronDown size={16} aria-hidden="true" className="text-muted transition-transform group-open:rotate-180" />
@@ -157,12 +202,17 @@ export default function WalletPage() {
               <div className="ub-card divide-y divide-line">
                 {withdrawals.map((w) => (
                   <div key={w.id} className="flex items-center justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{formatShortDate(w.withdrawal_date)}</p>
-                      {w.notes && <p className="truncate text-xs text-muted">“{w.notes}”</p>}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span aria-hidden="true" className="ub-avatar bg-brand/15 text-brand-strong">
+                        <HandCoins size={17} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">{formatShortDate(w.withdrawal_date)}</p>
+                        {w.notes && <p className="truncate text-xs text-muted">“{w.notes}”</p>}
+                      </div>
                     </div>
                     {/* Penarikan gaji bukan rugi: warna tinta biasa, tanda minus sudah cukup. */}
-                    <span className="font-semibold tabular-nums text-ink">−{formatRupiah(w.amount)}</span>
+                    <span className="shrink-0 font-bold tabular-nums text-ink">−{mask(formatRupiah(w.amount))}</span>
                   </div>
                 ))}
               </div>
@@ -214,7 +264,7 @@ function WithdrawForm({ businessId, max, onClose, onSaved }) {
       onMouseDown={onBackdrop}>
       {confirm}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby="withdraw-desc"
-        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 id="withdraw-title" className="text-lg font-bold">Ambil Gaji</h2>
           <button type="button" onClick={requestClose} aria-label="Tutup"

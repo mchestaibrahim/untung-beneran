@@ -100,12 +100,10 @@ export default function MonthPicker({
     requestAnimationFrame(() => gridRef.current?.querySelector(`[data-month="${target}"]`)?.focus());
   };
 
-  const arrow = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-30';
-  // L8: dua peran, dua ukuran (lihat DESIGN.md). "lg" = bulan ADALAH judul halaman (Ringkasan);
-  // selain itu = filter periode: pil kecil 14px yang sama di Dompet dan Penjualan.
+  const arrow = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-accent transition-colors hover:bg-accent/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30';
   const trigger = size === 'lg'
-    ? 'flex min-h-[44px] items-center gap-2 rounded-lg px-1.5 text-2xl font-bold tracking-[-0.02em] text-ink hover:bg-white'
-    : 'flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-ink hover:bg-canvas';
+    ? 'flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-[28px] font-bold tracking-[-0.025em] text-ink transition-colors hover:bg-black/[0.04] sm:text-[34px]'
+    : 'flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-semibold text-ink shadow-card transition-colors hover:bg-panel active:scale-[0.98]';
 
   return (
     <div ref={rootRef} className="relative flex items-center gap-0.5">
@@ -130,7 +128,7 @@ export default function MonthPicker({
       {open && (
         <div ref={panelRef} id={`${id}-panel`} role="dialog" aria-label="Pilih bulan"
           style={{ maxWidth: 'calc(100vw - 2rem)', translate: shift ? `${shift}px 0` : undefined }}
-          className={`ub-pop absolute top-full z-40 mt-2 w-[17.5rem] rounded-2xl border border-line bg-surface p-3 text-ink shadow-card-lg ${
+          className={`ios-glass ub-pop absolute top-full z-40 mt-2 w-[17.5rem] rounded-2xl border border-line p-3 text-ink shadow-popover ${
             align === 'right' ? 'right-0 origin-top-right' : 'left-0'}`}>
           <div className="flex items-center justify-between">
             <button type="button" className={arrow} disabled={year <= minYear} onClick={() => setYear((y) => y - 1)}
@@ -153,11 +151,11 @@ export default function MonthPicker({
                 <button key={k} type="button" data-month={k} disabled={disabled} onClick={() => pick(k)}
                   aria-current={selected ? 'true' : undefined}
                   aria-label={`${monthLabel(k)}${isNow ? ', bulan berjalan' : ''}${disabled ? ', di luar rentang' : ''}`}
-                  className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${
-                    selected ? 'bg-ink text-white'
-                      : disabled ? 'cursor-not-allowed text-muted/40'
-                        : 'text-ink hover:bg-canvas'
-                  } ${isNow && !selected ? 'ring-2 ring-inset ring-brand/60' : ''}`}>
+                  className={`min-h-[44px] rounded-xl text-sm font-semibold transition-all active:scale-95 ${
+                    selected ? 'bg-accent text-white shadow-pop'
+                      : disabled ? 'cursor-not-allowed text-muted/35'
+                        : 'text-ink hover:bg-black/[0.05]'
+                  } ${isNow && !selected ? 'ring-2 ring-inset ring-accent/40' : ''}`}>
                   {label}
                 </button>
               );

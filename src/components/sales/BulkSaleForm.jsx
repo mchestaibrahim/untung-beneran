@@ -81,7 +81,7 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
   const { requestClose, onBackdrop, confirm } = useGuardedClose(entries.length > 0 && !busy, onClose, 'rekap ini');
   const dialogRef = useDialog(requestClose);
   const channel = channels.find((c) => c.id === channelId);
-  const step = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-brand hover:bg-canvas disabled:opacity-40';
+  const step = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-brand hover:bg-canvas disabled:opacity-40';
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={onBackdrop}>
@@ -95,15 +95,16 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
         </ConfirmDialog>
       )}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="bulk-title"
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl">
+        className="ios-sheet-in flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-sheet bg-surface shadow-sheet sm:rounded-sheet">
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-line sm:hidden" />
         <div className="flex items-center justify-between border-b border-line px-5 py-3 sm:px-6">
           <div>
-            <h2 id="bulk-title" className="text-lg font-bold">Rekap harian</h2>
+            <h2 id="bulk-title" className="text-[19px] font-bold">Rekap harian</h2>
             <p className="text-xs text-muted">Isi jumlah porsi yang terjual per kanal, lalu simpan sekaligus.</p>
           </div>
           <button type="button" onClick={requestClose} aria-label="Tutup"
-            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-canvas">
-            <X size={20} aria-hidden="true" />
+            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-panel text-muted hover:text-ink">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -122,8 +123,8 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
               return (
                 <button key={c.id} type="button" role="tab" aria-selected={active} aria-controls="bulk-products"
                   onClick={() => setChannelId(c.id)}
-                  className={`min-h-[44px] rounded-xl border px-3.5 text-sm font-medium transition-colors ${
-                    active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:bg-canvas'}`}>
+                  className={`min-h-[44px] rounded-pill px-4 text-sm font-semibold transition-all active:scale-95 ${
+                    active ? 'bg-accent text-white shadow-pop' : 'bg-panel text-ink hover:bg-line'}`}>
                   {c.name}{n > 0 && <span className="ml-1.5 tabular-nums opacity-80">· {n}</span>}
                 </button>
               );

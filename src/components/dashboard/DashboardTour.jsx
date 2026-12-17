@@ -75,7 +75,7 @@ export default function DashboardTour({ businessId, onDone }) {
 
   return (
     <div ref={cardRef} role="dialog" aria-modal="false" tabIndex={-1} aria-labelledby="tour-title" aria-describedby="tour-body"
-      className={`ub-pop fixed inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-ink p-4 text-white shadow-card-lg focus:outline-none ${
+      className={`ios-glass-dark ub-pop fixed inset-x-3 z-40 mx-auto max-w-sm rounded-2xl p-4 text-white shadow-popover focus:outline-none ${
         edge === 'top' ? 'top-3' : 'bottom-24 sm:bottom-6'}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -99,7 +99,7 @@ export default function DashboardTour({ businessId, onDone }) {
             </button>
           )}
           <button type="button" onClick={() => (last ? finish() : setI(i + 1))}
-            className="min-h-[44px] rounded-xl bg-white px-4 text-sm font-semibold text-ink hover:bg-white/90">
+            className="min-h-[44px] rounded-pill bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-deep">
             {last ? 'Selesai' : 'Lanjut'}
           </button>
         </div>

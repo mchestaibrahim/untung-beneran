@@ -38,9 +38,12 @@ export default function LandingPage() {
   return (
     <div className={`min-h-screen text-ink ${ready ? 'is-ready' : ''}`}>
       {intro && <Preloader onDone={() => setIntro(false)} />}
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
-          <span className="text-lg font-extrabold tracking-tight text-brand-strong">Untung Beneran</span>
+      <header className="ios-glass sticky top-0 z-30 border-b border-line">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2 sm:px-6">
+          <span className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
+            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-accent" />
+            Untung Beneran
+          </span>
           <nav aria-label="Bagian halaman" className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
             <a href="#hitungan" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Hitungannya</a>
             <a href="#fitur" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Fitur</a>
@@ -99,7 +102,7 @@ export default function LandingPage() {
               sizes="(min-width: 1024px) 44vw, 100vw"
               width={1600} height={1067} priority active={ready}
               alt="Gerobak oranye penjual sempolan dan cilor di pinggir jalan"
-              className="aspect-[4/5] rounded-[1.75rem] sm:aspect-[16/11] lg:aspect-[4/5]"
+              className="aspect-[4/5] rounded-card border border-line sm:aspect-[16/11] lg:aspect-[4/5]"
             />
             <div className="relative -mt-28 px-3 sm:-mt-36 sm:px-10 lg:absolute lg:-left-6 lg:bottom-10 lg:mt-0 lg:w-[23rem] lg:px-0">
               <ReceiptBreakdown active={ready} />
@@ -111,7 +114,7 @@ export default function LandingPage() {
             Dua salinan bersebelahan supaya sambungannya mulus; tiap salinan berisi daftar 3x supaya
             selalu lebih lebar dari layar (tanpa celah). Pembaca layar membaca daftar sekali saja.
             Bisa dijeda (tombol, hover). Saat "kurangi animasi": diam, daftar tunggal yang membungkus. */}
-        <section aria-label="Kanal yang dihitung" className="relative overflow-hidden border-y border-ink bg-ink py-4 text-white sm:py-5">
+        <section aria-label="Kanal yang dihitung" className="relative overflow-hidden border-y border-line bg-surface py-4 text-ink sm:py-5">
           {/* Jarak seragam: tiap item diberi padding kiri yang sama (pl-6/pl-10), bukan gap di
               pembungkus, supaya jarak di sambungan antar-salinan sama dengan jarak antar-item. */}
           <div className="ub-marquee-lane mr-16 overflow-hidden">
@@ -195,7 +198,7 @@ export default function LandingPage() {
             sizes="(min-width: 1024px) 42vw, 100vw"
             width={1600} height={906}
             alt="Pembeli memesan di depan etalase warung makan"
-            className="aspect-[4/3] rounded-[1.75rem] lg:sticky lg:top-24 lg:aspect-[4/5] lg:self-start"
+            className="aspect-[4/3] rounded-card border border-line lg:sticky lg:top-24 lg:aspect-[4/5] lg:self-start"
           />
           <div>
           <Reveal>
@@ -233,7 +236,7 @@ export default function LandingPage() {
                 ['Lihat untung dan Gaji Aman','Ringkasan langsung menampilkan angka sebenarnya.'],
               ].map(([title, desc], i) => (
                 <Reveal as="li" key={title} delay={i * 120} className="relative">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-lg font-bold text-white ring-8 ring-surface">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-lg font-bold text-white shadow-pop ring-8 ring-surface">
                     {i + 1}
                   </span>
                   <h3 className="mt-4 text-lg font-bold">{title}</h3>
@@ -245,22 +248,22 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
-          <Reveal className="rounded-[1.75rem] bg-ink px-6 py-12 text-center sm:px-12 sm:py-16">
-            <h2 className="text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-4xl">Siap tahu untung aslimu?</h2>
+          <Reveal className="rounded-sheet bg-obsidian px-6 py-12 text-center text-white shadow-card-lg sm:px-12 sm:py-16">
+            <h2 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">Siap tahu untung aslimu?</h2>
             <p className="mx-auto mt-3 max-w-md text-white/75">
               Gratis dicoba. Mau lihat dulu? Buka akun demo yang sudah berisi contoh penjualan.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               {user ? (
-                <Link to="/dashboard" className="ub-btn-primary min-h-[48px] px-5">
+                <Link to="/dashboard" className="ub-btn-primary min-h-[48px] rounded-full px-7">
                   Ke Ringkasan <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               ) : (
                 <>
-                  <Link to="/daftar" className="ub-btn-primary min-h-[48px] px-5">
+                  <Link to="/daftar" className="ub-btn-primary min-h-[48px] rounded-full px-7">
                     Buat Akun <ArrowRight size={18} aria-hidden="true" />
                   </Link>
-                  <Link to="/masuk?demo=1" className="ub-btn min-h-[48px] border border-white/25 px-5 text-white hover:bg-white/10">
+                  <Link to="/masuk?demo=1" className="ub-btn min-h-[48px] rounded-full bg-white/15 px-7 text-white hover:bg-white/25">
                     Coba Akun Demo
                   </Link>
                 </>
