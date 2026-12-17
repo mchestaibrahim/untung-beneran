@@ -9,6 +9,7 @@ import { useShortcut } from '../../hooks/useShortcut.js';
 import { useDialog, closeOnBackdrop } from '../../hooks/useDialog.js';
 import { useOnline } from '../../hooks/useOnline.js';
 import { isDemoUser } from '../../services/demo.js';
+import BrandLogo from '../common/BrandLogo.jsx';
 
 const NAV = [
   { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -63,6 +64,9 @@ export default function AppLayout() {
   const sidebarContent = (
     <div className="ios-glass-grouped flex h-full flex-col border-r border-line text-ink">
       <div className="px-4 pb-3 pt-5">
+        <div className="mb-3 px-1">
+          <BrandLogo size={26} withText />
+        </div>
         <div className="flex items-center gap-3 rounded-2xl bg-surface p-3 shadow-card">
           <span
             aria-hidden="true"

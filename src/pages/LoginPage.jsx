@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogIn, PlayCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import BrandLogo from '../components/common/BrandLogo.jsx';
 import { friendlyAuthError } from '../services/authService.js';
 import { DEMO_CREDENTIALS } from '../services/supabaseClient.js';
 import { getBusiness } from '../services/businessService.js';
@@ -103,8 +104,8 @@ export function AuthShell({ title, subtitle, children }) {
     <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(0,34rem)]">
       <main className="flex items-center justify-center px-4 py-10 sm:px-6">
         <div className="ub-rise w-full max-w-md">
-          <Link to="/" className="mb-6 inline-flex min-h-[44px] items-center text-xl font-extrabold tracking-tight text-brand-strong">
-            Untung Beneran
+          <Link to="/" className="mb-6 inline-flex min-h-[44px] items-center">
+            <BrandLogo size={30} withText />
           </Link>
           <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{title}</h1>
           {subtitle && <p className="mt-1.5 text-muted">{subtitle}</p>}

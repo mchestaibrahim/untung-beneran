@@ -6,6 +6,7 @@ import { createBusiness, DEFAULT_CHANNELS } from '../services/businessService.js
 import { friendlyError } from '../services/errorMessage.js';
 import { validateWalletAllocation } from '../utils/validators.js';
 import { useToast } from '../components/common/Toast.jsx';
+import BrandLogo from '../components/common/BrandLogo.jsx';
 
 const CHANNEL_OPTIONS = DEFAULT_CHANNELS.map((c) => c.name);
 
@@ -53,7 +54,7 @@ export default function OnboardingPage() {
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-lg">
         <div className="mb-6">
-          <span className="text-xl font-extrabold tracking-tight text-brand-strong">Untung Beneran</span>
+          <BrandLogo size={30} withText />
           <div className="mt-5 flex items-center gap-3">
             <ol className="flex flex-1 gap-1.5" aria-hidden="true">
               {[1, 2, 3].map((n) => (

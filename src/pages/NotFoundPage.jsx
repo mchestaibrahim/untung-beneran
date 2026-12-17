@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import BrandLogo from '../components/common/BrandLogo.jsx';
 
 // H9: alamat yang tidak ada dijelaskan, bukan diam-diam dilempar ke Landing.
 export default function NotFoundPage() {
@@ -11,7 +12,9 @@ export default function NotFoundPage() {
       {/* L15: header sederhana, supaya halaman ini tetap terasa bagian dari aplikasi. */}
       <header className="ios-glass sticky top-0 z-20 border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <Link to={user ? '/dashboard' : '/'} className="inline-flex min-h-[44px] items-center font-bold text-brand-strong">Untung Beneran</Link>
+          <Link to={user ? '/dashboard' : '/'} className="inline-flex min-h-[44px] items-center">
+            <BrandLogo size={26} withText />
+          </Link>
           {user && (
             <Link to="/bantuan" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink underline-offset-2 hover:underline">Bantuan</Link>
           )}

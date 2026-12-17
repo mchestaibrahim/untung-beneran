@@ -4,6 +4,7 @@ import { ArrowRight, Store, PackageCheck, Calculator, PiggyBank, Pause, Play } f
 import Reveal from '../components/common/Reveal.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import Preloader, { shouldShowIntro } from '../components/common/Preloader.jsx';
+import BrandLogo from '../components/common/BrandLogo.jsx';
 import ParallaxImage from '../components/common/ParallaxImage.jsx';
 import { formatRupiah, formatPercent } from '../utils/currency.js';
 import { calculateChannelProfit } from '../utils/calculations.js';
@@ -40,10 +41,7 @@ export default function LandingPage() {
       {intro && <Preloader onDone={() => setIntro(false)} />}
       <header className="ios-glass sticky top-0 z-30 border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2 sm:px-6">
-          <span className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-accent" />
-            Untung Beneran
-          </span>
+          <BrandLogo size={28} withText />
           <nav aria-label="Bagian halaman" className="hidden items-center gap-1 text-sm font-medium text-muted md:flex">
             <a href="#hitungan" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Hitungannya</a>
             <a href="#fitur" className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-ink">Fitur</a>
