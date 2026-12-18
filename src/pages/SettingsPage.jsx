@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Store, Wallet, Target, UserCircle, Store as ChannelIcon, ChevronRight, LogOut } from 'lucide-react';
+import { Store, Wallet, Target, UserCircle, Store as ChannelIcon, ChevronRight, LogOut, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useToast } from '../components/common/Toast.jsx';
 import { updateBusiness } from '../services/businessService.js';
@@ -211,6 +211,21 @@ export default function SettingsPage() {
             <div>
               <h2 className="text-[17px] font-semibold">Kanal, Komisi &amp; Biaya Kemasan</h2>
               <p className="mt-0.5 text-[13px] text-muted">Atur komisi, kemasan, promo, dan harga per kanal.</p>
+            </div>
+          </div>
+          <ChevronRight className="shrink-0 text-tertiary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      </Reveal>
+
+      <Reveal soft>
+        <Link to="/survey?edit=1" className="ub-card group flex min-h-[44px] items-center justify-between gap-3 p-5 transition-all active:scale-[0.99] sm:p-6">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
+              <Sparkles size={18} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-[17px] font-semibold">Perbarui Survey Kebutuhan</h2>
+              <p className="mt-0.5 text-[13px] text-muted">Ubah jawaban agar rekomendasi fitur menyesuaikan kebutuhanmu.</p>
             </div>
           </div>
           <ChevronRight className="shrink-0 text-tertiary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

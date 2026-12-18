@@ -6,6 +6,7 @@ const AuthContext = createContext(null);
 // tanpa menunggunya; status login menyusul. Halaman yang butuh login tetap menunggu `loading`.
 const loadAuth = () => import('../services/authService.js');
 const loadBusiness = () => import('../services/businessService.js');
+const loadSurvey = () => import('../services/surveyService.js');
 
 /**
  * Pertahankan objek usaha lama bila isinya sama. Event auth (refresh token tiap jam, fokus tab,
@@ -25,8 +26,28 @@ export function mergeBusiness(prev, next) {
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [business, setBusiness] = useState(null);
+  // null = belum diketahui (masih memuat / belum ada usaha); true/false = status survey.
+  const [surveyDone, setSurveyDone] = useState(null);
   const [loading, setLoading] = useState(true);
   const businessRef = useRef(null);
+
+  // Status survey dipakai routing untuk mengarahkan pengguna baru ke /survey
+  // satu kali. Dipisah dari refreshBusiness supaya bisa dipanggil ulang sendiri
+  // (mis. setelah survey selesai) tanpa memuat ulang objek usaha.
+  const refreshSurvey = useCallback(async (biz = businessRef.current) => {
+    if (!biz?.id) { setSurveyDone(null); return null; }
+    try {
+      const { hasCompletedSurvey } = await loadSurvey();
+      const done = await hasCompletedSurvey(biz.id);
+      setSurveyDone(done);
+      return done;
+    } catch {
+      // Gagal sesaat: jangan paksa pengguna ke survey karena error jaringan.
+      // Anggap sudah selesai agar tidak menghalangi akses; dicek ulang nanti.
+      setSurveyDone(true);
+      return true;
+    }
+  }, []);
 
   const refreshBusiness = useCallback(async () => {
     try {
@@ -59,8 +80,12 @@ export function AuthProvider({ children }) {
         setSession(s);
         setTimeout(async () => {
           if (!active) return;
-          if (s) await refreshBusiness();
-          else { businessRef.current = null; setBusiness(null); }
+          if (s) {
+            const biz = await refreshBusiness();
+            if (active) await refreshSurvey(biz);
+          } else {
+            businessRef.current = null; setBusiness(null); setSurveyDone(null);
+          }
           if (active) setLoading(false);
         }, 0);
       });
@@ -74,18 +99,21 @@ export function AuthProvider({ children }) {
       active = false;
       sub?.unsubscribe?.();
     };
-  }, [refreshBusiness]);
+  }, [refreshBusiness, refreshSurvey]);
 
   const value = {
     session,
     user: session?.user ?? null,
     business,
+    surveyDone,
     loading,
     refreshBusiness,
+    refreshSurvey,
     login: async (email, password) => {
       const { signIn } = await loadAuth();
       const data = await signIn(email, password);
-      await refreshBusiness();
+      const biz = await refreshBusiness();
+      await refreshSurvey(biz);
       return data;
     },
     register: async (email, password) => (await loadAuth()).signUp(email, password),
@@ -94,6 +122,7 @@ export function AuthProvider({ children }) {
       await signOut();
       businessRef.current = null;
       setBusiness(null);
+      setSurveyDone(null);
     },
   };
 

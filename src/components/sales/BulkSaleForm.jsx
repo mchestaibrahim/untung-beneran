@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Plus, Minus, X } from 'lucide-react';
 import { useToast } from '../common/Toast.jsx';
 import Money from '../common/Money.jsx';
@@ -23,10 +23,27 @@ import { isRecentDuplicate, rememberSaved } from './SaleForm.jsx';
 const today = () => toLocalISODate();
 const keyOf = (productId, channelId) => `${productId}|${channelId}`;
 
-export default function BulkSaleForm({ businessId, products, channels, onClose, onSaved }) {
+export default function BulkSaleForm({ businessId, products, channels, sales = [], onClose, onSaved }) {
   const toast = useToast();
   const online = useOnline();
   const [date, setDate] = useState(today());
+
+  // Produk yang paling sering dicatat muncul teratas supaya cepat ditemukan.
+  // Frekuensi = berapa kali product_id muncul di riwayat `sales` (bukan jumlah
+  // porsi). SEMUA produk tetap ditampilkan; yang jarang/belum pernah dicatat
+  // mengikuti urutan asli sebagai tie-break (stabil). Hanya mengurutkan
+  // tampilan -- tidak menyentuh jumlah (tetap diisi manual) atau perhitungan.
+  const orderedProducts = useMemo(() => {
+    const freq = new Map();
+    for (const s of sales) {
+      if (s?.product_id) freq.set(s.product_id, (freq.get(s.product_id) || 0) + 1);
+    }
+    const idx = new Map(products.map((p, i) => [p.id, i]));
+    return [...products].sort((a, b) => {
+      const d = (freq.get(b.id) || 0) - (freq.get(a.id) || 0);
+      return d !== 0 ? d : idx.get(a.id) - idx.get(b.id);
+    });
+  }, [products, sales]);
   const [channelId, setChannelId] = useState(channels[0]?.id || '');
   const [counts, setCounts] = useState({}); // { "produk|kanal": jumlah }
   const [progress, setProgress] = useState(null); // { done, total } saat menyimpan
@@ -133,7 +150,7 @@ export default function BulkSaleForm({ businessId, products, channels, onClose, 
 
           {channel && (
             <ul id="bulk-products" role="tabpanel" aria-label={`Produk di ${channel.name}`} className="divide-y divide-line rounded-xl border border-line">
-              {products.map((p) => {
+              {orderedProducts.map((p) => {
                 const q = counts[keyOf(p.id, channelId)] || 0;
                 const u = unitProfit(p, channel);
                 const inputId = `bulk-${p.id}`;

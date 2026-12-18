@@ -13,6 +13,9 @@ const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage.jsx'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const SurveyPage = lazy(() => import('./pages/SurveyPage.jsx'));
+const SurveyResultPage = lazy(() => import('./pages/SurveyResultPage.jsx'));
+const ProductSetupPage = lazy(() => import('./pages/ProductSetupPage.jsx'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'));
 const ChannelsPage = lazy(() => import('./pages/ChannelsPage.jsx'));
 const SalesPage = lazy(() => import('./pages/SalesPage.jsx'));
@@ -58,6 +61,26 @@ export default function App() {
           }
         />
 
+        {/* Smart Onboarding: butuh usaha, TAPI tidak butuh survey selesai
+            (justru halaman untuk menyelesaikannya) -- requireSurvey=false
+            supaya tidak memantul ke dirinya sendiri. */}
+        <Route
+          path="/survey"
+          element={
+            <ProtectedRoute requireSurvey={false}>
+              <SurveyPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/survey/hasil"
+          element={
+            <ProtectedRoute requireSurvey={false}>
+              <SurveyResultPage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* Butuh login + usaha, pakai layout bersidebar */}
         <Route
           element={
@@ -68,6 +91,9 @@ export default function App() {
         >
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/produk" element={<ProductsPage />} />
+          {/* Smart Product Setup: butuh usaha (requireSurvey default true tidak
+              masalah — dibuka setelah survey selesai). */}
+          <Route path="/produk/setup" element={<ProductSetupPage />} />
           <Route path="/kanal" element={<ChannelsPage />} />
           <Route path="/penjualan" element={<SalesPage />} />
           <Route path="/dompet" element={<WalletPage />} />

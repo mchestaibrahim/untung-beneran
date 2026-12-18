@@ -73,6 +73,7 @@ export default function SalesPage() {
   // bukan dari daftar yang sedang terfilter — kalau tidak, saran berubah tergantung filter aktif.
   const [recentForSuggest, setRecentForSuggest] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [showBulk, setShowBulk] = useState(false);
   const [filters, setFilters] = useState({ from: '', to: '', channelId: '', search: '' });
 
   // H6: kelompokkan riwayat per hari dengan subtotal untung harian. `sales` sudah urut
@@ -139,6 +140,14 @@ export default function SalesPage() {
       session.current = { net: 0, count: 0 };
       setShowForm(true);
     }
+    setParams({}, { replace: true });
+  }, [loading, params, products.length, channels.length, setParams]);
+
+  // Dari hasil survey (/penjualan?rekap=1): langsung buka Rekap harian. Pola sama
+  // dengan ?baru=1; parameter dihapus agar refresh/back tidak membukanya lagi.
+  useEffect(() => {
+    if (loading || params.get('rekap') !== '1') return;
+    if (products.length && channels.length) setShowBulk(true);
     setParams({}, { replace: true });
   }, [loading, params, products.length, channels.length, setParams]);
 
@@ -217,7 +226,6 @@ export default function SalesPage() {
   }, [sales]);
 
   const canRecord = products.length > 0 && channels.length > 0;
-  const [showBulk, setShowBulk] = useState(false);
   const openForm = () => { session.current = { net: 0, count: 0 }; setShowForm(true); };
   // Shortcut "N" = buka form Catat Penjualan.
   useShortcut('n', openForm, { enabled: !loading && canRecord && !showForm && !editing });
@@ -458,7 +466,7 @@ export default function SalesPage() {
       )}
 
       {showBulk && (
-        <BulkSaleForm businessId={business.id} products={products} channels={channels}
+        <BulkSaleForm businessId={business.id} products={products} channels={channels} sales={sales}
           onClose={() => setShowBulk(false)}
           onSaved={(_, { done }) => { loadSales(); if (done) setShowBulk(false); }} />
       )}

@@ -42,7 +42,10 @@ export default function OnboardingPage() {
       });
       await refreshBusiness();
       toast.success('Usaha berhasil dibuat!');
-      navigate('/dashboard');
+      // Alur Smart Onboarding: setelah usaha dibuat, lanjut ke survey kebutuhan
+      // (bukan langsung dashboard). ProtectedRoute juga menjaga ini, tapi navigasi
+      // langsung tidak bergantung pada status survey yang mungkin belum termuat.
+      navigate('/survey', { replace: true });
     } catch (e) {
       setError(friendlyError(e, 'Gagal menyimpan. Coba lagi.'));
     } finally {

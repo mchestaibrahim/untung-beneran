@@ -32,6 +32,7 @@ function ChartSkeleton() {
 import ChannelBreakdown from '../components/dashboard/ChannelBreakdown.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import ProfitPanel from '../components/dashboard/ProfitPanel.jsx';
+import PriorityPanel from '../components/dashboard/PriorityPanel.jsx';
 import { DashboardSkeleton } from '../components/common/Skeleton.jsx';
 import Reveal, { useInView } from '../components/common/Reveal.jsx';
 import Money from '../components/common/Money.jsx';
@@ -339,6 +340,10 @@ export default function DashboardPage() {
           justSaved={isCurrentMonth ? justSaved : null} comparison={comparison} monthTitle={monthName(month)}
           canRecord={isCurrentMonth} onRecord={openForm} needsProduct={needsProduct} />
       </Reveal>
+
+      {/* Personalisasi Smart Onboarding: shortcut fitur prioritas dari hasil survey.
+          Tidak merender apa pun bila survey belum ada, jadi dashboard lama utuh. */}
+      <PriorityPanel businessId={business?.id} />
 
       {/* Status "Sehat" cukup lewat pill di header. Banner hanya muncul saat perlu tindakan. */}
       {health.label !== 'Sehat' && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Pencil, Trash2, X, PackagePlus, Package } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, Pencil, Trash2, X, PackagePlus, Package, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { PageSkeleton } from '../components/common/Skeleton.jsx';
 import { useToast } from '../components/common/Toast.jsx';
@@ -83,9 +84,14 @@ export default function ProductsPage() {
           <PackagePlus className="text-muted" size={32} aria-hidden="true" />
           <h2 className="mt-3 font-bold">Belum ada produk</h2>
           <p className="mt-1 max-w-sm text-sm text-muted">Tambahkan produk beserta bahannya. Modal per porsi dihitung otomatis.</p>
-          <button type="button" onClick={() => setEditing({})} className="ub-btn-primary mt-5 min-h-[44px]">
-            <Plus size={18} aria-hidden="true" /> Tambah Produk Pertama
-          </button>
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+            <Link to="/produk/setup" className="ub-btn-primary min-h-[44px] justify-center">
+              <Sparkles size={18} aria-hidden="true" /> Setup cepat dari template
+            </Link>
+            <button type="button" onClick={() => setEditing({})} className="ub-btn-secondary min-h-[44px] justify-center">
+              <Plus size={18} aria-hidden="true" /> Tambah satu per satu
+            </button>
+          </div>
         </div>
       ) : (
         <section aria-labelledby="produk-daftar-heading">
