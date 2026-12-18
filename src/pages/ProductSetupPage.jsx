@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, ChevronDown, Sparkles, PackagePlus, ArrowRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -25,6 +25,10 @@ const nextId = () => `d${uid++}`;
 
 function newDraft(category, name = '') {
   return { localId: nextId(), name, base_price: 0, description: '', open: true, category,
+    // ingredientsTouched: true setelah pengguna mengedit/menambah/menghapus bahan
+    // secara manual. Selama false, mengetik nama produk boleh menimpa daftar bahan
+    // dengan usulan baru; setelah disentuh, jangan diganggu.
+    ingredientsTouched: false,
     ingredients: draftIngredientsFor(name, category) };
 }
 
@@ -40,7 +44,7 @@ export default function ProductSetupPage() {
   const [busy, setBusy] = useState(false);
 
   // Ambil kategori survey sekali untuk menyempurnakan usulan bahan (opsional).
-  useMemo(() => {
+  useEffect(() => {
     if (!business?.id) return;
     getSurvey(business.id).then((row) => { categoryRef.current = row?.answers?.category || ''; }).catch(() => {});
   }, [business?.id]);
@@ -55,14 +59,10 @@ export default function ProductSetupPage() {
   const aiTimers = useRef({});
   const aiAborts = useRef({});
 
-  // Apakah bahan draft masih template awal yang belum disentuh pengguna?
-  // Kalau ya, aman menimpanya dengan usulan baru; kalau tidak, jangan ganggu.
-  const ingredientsUntouched = (d) =>
-    JSON.stringify(d.ingredients) === JSON.stringify(draftIngredientsFor(d.name, d.category));
-
   // Minta usulan bahan (AI bila tersedia, else template). Hanya mengganti NAMA
-  // bahan; harga & takaran tetap kosong untuk diisi pengguna.
-  const requestSuggestions = (localId, name, category, untouchedAtCall) => {
+  // bahan; harga & takaran tetap kosong. Tidak menimpa bila pengguna sudah
+  // menyentuh bahan (ingredientsTouched) -- dicek lagi saat hasil tiba.
+  const requestSuggestions = (localId, name, category) => {
     aiAborts.current[localId]?.abort();
     const controller = new AbortController();
     aiAborts.current[localId] = controller;
@@ -70,10 +70,7 @@ export default function ProductSetupPage() {
     suggestIngredientsAI(name, category, controller.signal).then(({ names, source }) => {
       setDrafts((list) => list.map((d) => {
         if (d.localId !== localId) return d;
-        // Jangan timpa kalau pengguna sudah menyentuh bahan sejak panggilan dimulai.
-        if (!untouchedAtCall || !ingredientsUntouched({ ...d, name, category })) {
-          return { ...d, aiLoading: false };
-        }
+        if (d.ingredientsTouched) return { ...d, aiLoading: false }; // jangan ganggu editan pengguna
         return {
           ...d, aiLoading: false, aiSource: source,
           ingredients: names.map((n) => ({ name: n, price: 0, quantity_per_serving: 1 })),
@@ -83,25 +80,26 @@ export default function ProductSetupPage() {
   };
 
   // Nama produk berubah: perbarui nama segera; usulan bahan menyusul (debounce 600ms)
-  // HANYA bila bahannya masih template yang belum disentuh.
+  // selama pengguna belum mengedit bahan secara manual.
   const onName = (d, name) => {
-    const untouched = ingredientsUntouched(d);
     patch(d.localId, { name });
     clearTimeout(aiTimers.current[d.localId]);
-    if (!untouched || name.trim().length < 2) return;
+    if (d.ingredientsTouched || name.trim().length < 2) return;
     aiTimers.current[d.localId] = setTimeout(
-      () => requestSuggestions(d.localId, name, d.category, true), 600,
+      () => requestSuggestions(d.localId, name, d.category), 600,
     );
   };
 
+  // Mengedit/menambah/menghapus bahan menandai draft sebagai "disentuh" supaya
+  // mengetik nama tidak lagi menimpa daftar bahannya.
   const setIng = (localId, idx, key, val) => setDrafts((list) => list.map((d) =>
     d.localId === localId
-      ? { ...d, ingredients: d.ingredients.map((it, i) => (i === idx ? { ...it, [key]: val } : it)) }
+      ? { ...d, ingredientsTouched: true, ingredients: d.ingredients.map((it, i) => (i === idx ? { ...it, [key]: val } : it)) }
       : d));
   const addIng = (localId) => setDrafts((list) => list.map((d) =>
-    d.localId === localId ? { ...d, ingredients: [...d.ingredients, { name: '', price: 0, quantity_per_serving: 1 }] } : d));
+    d.localId === localId ? { ...d, ingredientsTouched: true, ingredients: [...d.ingredients, { name: '', price: 0, quantity_per_serving: 1 }] } : d));
   const removeIng = (localId, idx) => setDrafts((list) => list.map((d) =>
-    d.localId === localId ? { ...d, ingredients: d.ingredients.filter((_, i) => i !== idx) } : d));
+    d.localId === localId ? { ...d, ingredientsTouched: true, ingredients: d.ingredients.filter((_, i) => i !== idx) } : d));
 
   // Validasi: tiap produk butuh nama & harga jual > 0. Bahan tanpa nama diabaikan
   // saat simpan (replaceIngredients memfilter), jadi tidak wajib semua terisi.
